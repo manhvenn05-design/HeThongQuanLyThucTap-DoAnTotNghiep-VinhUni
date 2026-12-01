@@ -41,7 +41,7 @@ def lay_hoac_khoi_tao_ban_phan_cong(dot_obj: dot, nguoi_dung) -> ban_phan_cong:
 
 def lay_du_lieu_dashboard_sprint2(
     dot_obj: dot,
-    ban_phan_cong_obj: ban_phan_cong,
+    ban_phan_cong_obj: Optional[ban_phan_cong],
     bo_mon_filter: Optional[int] = None,
     gpa_filter: Optional[str] = None,
     search_query: Optional[str] = None
@@ -53,9 +53,12 @@ def lay_du_lieu_dashboard_sprint2(
     max_sv_per_gv = dot_obj.so_sv_toi_da_moi_gv
 
     # 1. Lấy toàn bộ các dòng phân công hiện tại của bản phân công
-    cac_dong_phan_cong = phan_cong_huong_dan.objects.filter(
-        ban_phan_cong=ban_phan_cong_obj
-    ).select_related(
+    cac_dong_phan_cong = phan_cong_huong_dan.objects.none()
+    if ban_phan_cong_obj:
+        cac_dong_phan_cong = phan_cong_huong_dan.objects.filter(
+            ban_phan_cong=ban_phan_cong_obj
+        )
+    cac_dong_phan_cong = cac_dong_phan_cong.select_related(
         "ho_so__sinh_vien__nguoi_dung",
         "ho_so__diem_dau_vao",
         "giang_vien__nguoi_dung",

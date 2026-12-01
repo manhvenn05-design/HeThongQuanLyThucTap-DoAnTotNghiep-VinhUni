@@ -6,6 +6,7 @@ Prepared for Vibe Coding (MVT architecture + Google Stitch UI workflow).
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -14,12 +15,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-u%y&&2ugsqw4or_j0tjoz@17xg3@1u8-xxnvt^w2b=&3yt+^z%')
+SECRET_KEY = os.getenv('SECRET_KEY', '').strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+DEBUG = os.getenv('DEBUG', 'False').strip().lower() in {'1', 'true', 'yes', 'on'}
+if not SECRET_KEY or SECRET_KEY.lower() in {'your-secret-key-here', 'change-me'}:
+    if not DEBUG:
+        raise ImproperlyConfigured("SECRET_KEY must be set to a private value when DEBUG is disabled.")
+    SECRET_KEY = 'insecure-development-only-key-do-not-use-in-production'
 
-ALLOWED_HOSTS = ['*'] if DEBUG else os.getenv('ALLOWED_HOSTS', '').split(',')
+configured_hosts = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if host.strip()]
+ALLOWED_HOSTS = ['*'] if DEBUG and '*' in configured_hosts else configured_hosts
+if not DEBUG and (not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS):
+    raise ImproperlyConfigured("Set ALLOWED_HOSTS to explicit host names when DEBUG is disabled.")
 
 
 # Application definition
@@ -127,6 +135,14 @@ MINH_CHUNG_MAX_UPLOAD_BYTES = int(os.getenv('MINH_CHUNG_MAX_UPLOAD_BYTES', str(2
 MINH_CHUNG_ALLOWED_EXTENSIONS = {
     '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip', '.png', '.jpg', '.jpeg', '.sql', '.txt'
 }
+
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

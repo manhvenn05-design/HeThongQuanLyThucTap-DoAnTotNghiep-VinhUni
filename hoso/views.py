@@ -1,8 +1,9 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
+from accounts.decorators import role_required
+from accounts.permissions import require_dean_for_dot
 from dots.models import dot
-from accounts.models import nguoi_dung
 from hoso.models import ho_so, lan_nhap_danh_sach, dong_nhap_danh_sach
 from hoso.services.excel_service import (
     boc_tach_file_excel,
@@ -19,11 +20,7 @@ from core.state import chuyen_trang_thai_dot, StateTransitionError
 from core.constants import DotTrangThai
 
 
-def get_default_truong_khoa():
-    """Lấy tài khoản Trưởng khoa demo (TS. Nguyễn Văn An)"""
-    return nguoi_dung.objects.filter(ma_dinh_danh_cong="CB_TK01").first()
-
-
+@role_required("dean")
 def sprint1_dashboard(request, dot_id=None):
     """Màn hình Bảng điều khiển chính của Sprint 1 (CHUAN_BI)"""
     if dot_id:
@@ -35,6 +32,7 @@ def sprint1_dashboard(request, dot_id=None):
 
     if not current_dot:
         return render(request, "sprint1/dashboard.html", {"error": "Chưa có đợt thực tập nào được khởi tạo!"})
+    require_dean_for_dot(request.user, current_dot)
 
     # Bộ lọc tìm kiếm & điều kiện tốt nghiệp (UC06)
     q = request.GET.get("q", "").strip()
@@ -73,9 +71,11 @@ def sprint1_dashboard(request, dot_id=None):
     return render(request, "sprint1/dashboard.html", context)
 
 
+@role_required("dean")
 def upload_excel_view(request, dot_id):
     """Xử lý tải lên file Excel danh sách sinh viên (UC04)"""
     current_dot = get_object_or_404(dot, id=dot_id)
+    current_user = require_dean_for_dot(request.user, current_dot)
     if request.method == "POST":
         file_excel = request.FILES.get("file_excel")
         if not file_excel:
@@ -87,8 +87,7 @@ def upload_excel_view(request, dot_id):
             return redirect("sprint1_dashboard_dot", dot_id=dot_id)
 
         try:
-            tk = get_default_truong_khoa()
-            lan_nhap = boc_tach_file_excel(current_dot, tk, file_excel)
+            lan_nhap = boc_tach_file_excel(current_dot, current_user, file_excel)
             messages.success(request, f"Đã bóc tách thành công file '{file_excel.name}': {lan_nhap.tong_dong} dòng ({lan_nhap.dong_hop_le} hợp lệ, {lan_nhap.dong_loi} lỗi).")
             return redirect("preview_excel", lan_nhap_id=lan_nhap.id)
         except Exception as e:
@@ -98,9 +97,11 @@ def upload_excel_view(request, dot_id):
     return redirect("sprint1_dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 def preview_excel_view(request, lan_nhap_id):
     """Màn hình xem trước kết quả bóc tách file Excel (UC05)"""
     lan_nhap = get_object_or_404(lan_nhap_danh_sach, id=lan_nhap_id)
+    require_dean_for_dot(request.user, lan_nhap.dot)
     dong_qs = lan_nhap.cac_dong_boc_tach.all().order_by("so_dong")
 
     filter_trang_thai = request.GET.get("trang_thai", "")
@@ -116,13 +117,14 @@ def preview_excel_view(request, lan_nhap_id):
     return render(request, "sprint1/preview_import.html", context)
 
 
+@role_required("dean")
 def confirm_excel_view(request, lan_nhap_id):
     """Xác nhận nạp các dòng hợp lệ vào đợt (UC05)"""
     lan_nhap = get_object_or_404(lan_nhap_danh_sach, id=lan_nhap_id)
+    current_user = require_dean_for_dot(request.user, lan_nhap.dot)
     if request.method == "POST":
         try:
-            tk = get_default_truong_khoa()
-            count = xac_nhan_nhap_danh_sach(lan_nhap, tk)
+            count = xac_nhan_nhap_danh_sach(lan_nhap, current_user)
             messages.success(request, f"Xác nhận thành công! Đã thêm {count} hồ sơ sinh viên vào đợt.")
         except Exception as e:
             messages.error(request, f"Lỗi khi xác nhận danh sách: {str(e)}")
@@ -131,13 +133,14 @@ def confirm_excel_view(request, lan_nhap_id):
     return redirect("preview_excel", lan_nhap_id=lan_nhap_id)
 
 
+@role_required("dean")
 def sync_usmart_view(request, dot_id):
     """Đồng bộ điểm TB tích lũy từ USMART (UC06)"""
     current_dot = get_object_or_404(dot, id=dot_id)
+    current_user = require_dean_for_dot(request.user, current_dot)
     if request.method == "POST":
         try:
-            tk = get_default_truong_khoa()
-            res = dong_bo_diem_usmart(current_dot, tk)
+            res = dong_bo_diem_usmart(current_dot, current_user)
             messages.success(
                 request,
                 f"Đồng bộ USMART hoàn tất: {res['so_co_diem']} sinh viên có điểm, {res['so_thieu']} sinh viên chưa có điểm."
@@ -148,16 +151,17 @@ def sync_usmart_view(request, dot_id):
     return redirect("sprint1_dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 def advance_phase_view(request, dot_id):
     """Chuyển đợt sang bước Phân công hướng dẫn (UC03)"""
     current_dot = get_object_or_404(dot, id=dot_id)
+    current_user = require_dean_for_dot(request.user, current_dot)
     if request.method == "POST":
         try:
-            tk = get_default_truong_khoa()
             chuyen_trang_thai_dot(
                 dot_obj=current_dot,
                 trang_thai_moi=DotTrangThai.PHAN_CONG,
-                nguoi_thuc_hien=tk,
+                nguoi_thuc_hien=current_user,
                 ly_do="Trưởng khoa duyệt hoàn tất khâu chuẩn bị, chuyển sang phân công GVHD."
             )
             messages.success(request, f"Đã chuyển đợt {current_dot.ma_dot} sang giai đoạn: '2. Phân công hướng dẫn' thành công!")

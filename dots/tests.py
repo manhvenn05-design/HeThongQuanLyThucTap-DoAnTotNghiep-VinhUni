@@ -1,5 +1,6 @@
 from datetime import datetime
 from django.test import TestCase, Client
+from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 from core.constants import (
@@ -38,6 +39,14 @@ class DotWeightConfigurationTestCase(TestCase):
     """
     def setUp(self):
         self.client = Client()
+        self.auth_admin = User.objects.create_superuser(
+            username="test_admin_dots", email="admin-dots@example.test", password="test-password"
+        )
+        nguoi_dung.objects.create(
+            ma_dinh_danh_cong=self.auth_admin.username,
+            ho_ten="Quản trị kiểm thử",
+            loai_nguoi_dung="QUAN_TRI",
+        )
 
         # 1. Tạo khoa CNTT
         self.khoa_cntt = khoa.objects.create(
@@ -266,6 +275,7 @@ class DotWeightConfigurationTestCase(TestCase):
 
     def test_view_update_dot_weights_post_thanh_cong(self):
         """Test HTTP POST endpoint lưu trọng số thành công và chuyển hướng"""
+        self.client.force_login(self.auth_admin)
         url = reverse("update_dot_weights", kwargs={"dot_id": self.dot_do_an.id})
         response = self.client.post(url, {
             "weight_HUONG_DAN": "45",
@@ -279,6 +289,7 @@ class DotWeightConfigurationTestCase(TestCase):
 
     def test_view_update_dot_weights_post_sai_tong_khong_crash(self):
         """Test HTTP POST endpoint với tổng != 100% xử lý an toàn, thông báo lỗi qua message"""
+        self.client.force_login(self.auth_admin)
         url = reverse("update_dot_weights", kwargs={"dot_id": self.dot_do_an.id})
         response = self.client.post(url, {
             "weight_HUONG_DAN": "50",

@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
+import os
 from django.utils import timezone
 from datetime import timedelta
 from core.constants import (
@@ -20,10 +21,19 @@ class Command(BaseCommand):
     help = "Khởi tạo dữ liệu nền tảng ban đầu (Khoa, Bộ môn, Vai trò, Trưởng khoa, Giảng viên, Đợt mẫu)"
 
     def handle(self, *args, **options):
-        # 1. Superuser Django Admin
+        # 1. Create a local superuser only when an explicit password is provided.
         if not User.objects.filter(username="admin").exists():
-            User.objects.create_superuser("admin", "admin@vinhuni.edu.vn", "admin123456")
-            self.stdout.write("[OK] Created Superuser: admin / admin123456")
+            initial_admin_password = os.getenv("DJANGO_SUPERUSER_PASSWORD", "").strip()
+            if initial_admin_password:
+                User.objects.create_superuser(
+                    "admin", "admin@vinhuni.edu.vn", initial_admin_password
+                )
+                self.stdout.write("[OK] Created local superuser: admin")
+            else:
+                self.stdout.write(
+                    "[SKIP] No default administrator was created. Set DJANGO_SUPERUSER_PASSWORD "
+                    "or use `manage.py createsuperuser`."
+                )
 
         # 2. Danh mục Vai trò
         vai_tro_list = [
@@ -36,6 +46,19 @@ class Command(BaseCommand):
             r, _ = vai_tro.objects.get_or_create(ma_vai_tro=ma, defaults={"ten_vai_tro": ten, "mo_ta": mo_ta})
             roles[ma] = r
         self.stdout.write("[OK] Created 3 system roles")
+
+        admin_user = User.objects.filter(username="admin", is_superuser=True).first()
+        if admin_user:
+            admin_identity, _ = nguoi_dung.objects.get_or_create(
+                ma_dinh_danh_cong=admin_user.username,
+                defaults={
+                    "ho_ten": "Quản trị hệ thống",
+                    "email": admin_user.email or "",
+                    "loai_nguoi_dung": LoaiNguoiDung.QUAN_TRI,
+                    "trang_thai": NguoiDungTrangThai.HOAT_DONG,
+                },
+            )
+            self.stdout.write(f"[OK] Linked local administrator identity: {admin_identity.ma_dinh_danh_cong}")
 
         # 3. Khoa CNTT
         khoa_cntt, _ = khoa.objects.get_or_create(

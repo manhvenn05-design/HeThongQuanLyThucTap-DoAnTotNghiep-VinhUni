@@ -77,7 +77,7 @@ class Sprint4ProgressTestCase(TestCase):
         self.user_gv1 = nguoi_dung.objects.create(
             ma_dinh_danh_cong="CB_GV01",
             ho_ten="ThS. Nguyễn Văn Thầy",
-            loai_nguoi_dung="CAN_BO"
+            loai_nguoi_dung="GIANG_VIEN"
         )
         self.auth_gv1 = User.objects.create_user(username="CB_GV01")
         self.gv1 = giang_vien.objects.create(
@@ -92,7 +92,7 @@ class Sprint4ProgressTestCase(TestCase):
         self.user_gv2 = nguoi_dung.objects.create(
             ma_dinh_danh_cong="CB_GV02",
             ho_ten="TS. Trần Văn Khác",
-            loai_nguoi_dung="CAN_BO"
+            loai_nguoi_dung="GIANG_VIEN"
         )
         self.auth_gv2 = User.objects.create_user(username="CB_GV02")
         self.gv2 = giang_vien.objects.create(

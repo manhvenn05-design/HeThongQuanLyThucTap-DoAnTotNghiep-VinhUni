@@ -106,7 +106,10 @@
                     <span class="material-symbols-outlined text-blue-700 text-base">verified_user</span>
                     <span>Phiên làm việc gần nhất: <strong>{{ request.user.username }}</strong></span>
                 </div>
-                <a href="{% url 'logout' %}" class="text-rose-600 font-bold hover:underline">Đăng xuất</a>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="text-rose-600 font-bold hover:underline">Đăng xuất</button>
+                </form>
             </div>
             {% endif %}
 

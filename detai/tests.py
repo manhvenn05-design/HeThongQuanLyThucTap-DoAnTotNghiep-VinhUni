@@ -1,4 +1,5 @@
 from django.test import TestCase, Client
+from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 from core.constants import (
@@ -30,6 +31,15 @@ from detai.services.topic_service import (
 class Sprint3TopicTestCase(TestCase):
     def setUp(self):
         self.client = Client()
+        self.auth_admin = User.objects.create_superuser(
+            username="test_admin_detai", email="admin-detai@example.test", password="test-password"
+        )
+        nguoi_dung.objects.create(
+            ma_dinh_danh_cong=self.auth_admin.username,
+            ho_ten="Quản trị kiểm thử",
+            loai_nguoi_dung="QUAN_TRI",
+        )
+        self.client.force_login(self.auth_admin)
 
         # 1. Tạo khoa CNTT & Trưởng khoa
         self.khoa_cntt = khoa.objects.create(
@@ -39,7 +49,7 @@ class Sprint3TopicTestCase(TestCase):
         self.user_tk = nguoi_dung.objects.create(
             ma_dinh_danh_cong="CB_TK01",
             ho_ten="TS. Nguyễn Văn An",
-            loai_nguoi_dung="CAN_BO"
+            loai_nguoi_dung="GIANG_VIEN"
         )
         self.gv_tk = giang_vien.objects.create(
             nguoi_dung=self.user_tk,
@@ -54,7 +64,7 @@ class Sprint3TopicTestCase(TestCase):
         self.user_gv1 = nguoi_dung.objects.create(
             ma_dinh_danh_cong="CB_GV01",
             ho_ten="ThS. Trần Văn B",
-            loai_nguoi_dung="CAN_BO"
+            loai_nguoi_dung="GIANG_VIEN"
         )
         self.gv1 = giang_vien.objects.create(
             nguoi_dung=self.user_gv1,
@@ -63,11 +73,14 @@ class Sprint3TopicTestCase(TestCase):
             bo_mon=self.bm_ktpm,
             hoc_vi="ThS"
         )
+        self.auth_gv1 = User.objects.create_user(
+            username="CB_GV01", email="gv1@example.test", password="test-password"
+        )
 
         self.user_gv2 = nguoi_dung.objects.create(
             ma_dinh_danh_cong="CB_GV02",
             ho_ten="ThS. Lê Thị C",
-            loai_nguoi_dung="CAN_BO"
+            loai_nguoi_dung="GIANG_VIEN"
         )
         self.gv2 = giang_vien.objects.create(
             nguoi_dung=self.user_gv2,
@@ -75,6 +88,9 @@ class Sprint3TopicTestCase(TestCase):
             khoa=self.khoa_cntt,
             bo_mon=self.bm_ktpm,
             hoc_vi="ThS"
+        )
+        self.auth_gv2 = User.objects.create_user(
+            username="CB_GV02", email="gv2@example.test", password="test-password"
         )
 
         # 3. Tạo đợt ở giai đoạn CHOT_DE_TAI
@@ -352,6 +368,7 @@ class Sprint3TopicTestCase(TestCase):
         self.assertContains(response, "Giám sát Tiến độ")
 
     def test_action_tao_de_tai_goi_y(self):
+        self.client.force_login(self.auth_gv1)
         url = reverse("detai:tao_de_tai_goi_y")
         response = self.client.post(url, {
             "dot_id": self.dot_test.id,
@@ -363,6 +380,7 @@ class Sprint3TopicTestCase(TestCase):
         self.assertTrue(de_tai_goi_y.objects.filter(ten_de_tai="Đề tài tạo từ Form Web").exists())
 
     def test_action_gvhd_phe_duyet_view(self):
+        self.client.force_login(self.auth_gv1)
         dt = sinh_vien_de_xuat_de_tai(ho_so_obj=self.hs1, ten_de_tai="Đề tài test view")
         url = reverse("detai:gvhd_phe_duyet", kwargs={"de_tai_id": dt.id})
         response = self.client.post(url, {

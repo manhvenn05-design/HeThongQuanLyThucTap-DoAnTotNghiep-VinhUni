@@ -1,4 +1,5 @@
 from django.test import TestCase
+from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 from accounts.models import nguoi_dung
@@ -33,6 +34,14 @@ class HosoUC06SelectorTestCase(TestCase):
             khoa=self.khoa_ktcn,
             trang_thai=DotTrangThai.CHUAN_BI,
             nguoi_tao=self.tk_user
+        )
+        self.auth_admin = User.objects.create_superuser(
+            username="test_admin_hoso", email="admin-hoso@example.test", password="test-password"
+        )
+        nguoi_dung.objects.create(
+            ma_dinh_danh_cong=self.auth_admin.username,
+            ho_ten="Quản trị kiểm thử",
+            loai_nguoi_dung="QUAN_TRI",
         )
 
         # 3. Tạo sinh viên 1: Đủ điều kiện (120 TC, GPA 3.2)
@@ -90,6 +99,7 @@ class HosoUC06SelectorTestCase(TestCase):
         self.assertEqual(qs_ineligible.count(), 2)
 
     def test_sprint1_dashboard_renders_for_preparation_dot(self):
+        self.client.force_login(self.auth_admin)
         response = self.client.get(reverse(
             "sprint1_dashboard_dot",
             kwargs={"dot_id": self.dot_test.id},
@@ -100,6 +110,7 @@ class HosoUC06SelectorTestCase(TestCase):
         self.assertContains(response, 'id="batchConfigModal"')
 
     def test_sprint1_configuration_controls_are_hidden_after_preparation(self):
+        self.client.force_login(self.auth_admin)
         self.dot_test.trang_thai = DotTrangThai.PHAN_CONG
         self.dot_test.save(update_fields=["trang_thai"])
 

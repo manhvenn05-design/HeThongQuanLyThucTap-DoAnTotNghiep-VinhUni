@@ -7,6 +7,9 @@ from django.shortcuts import redirect
 from django.http import Http404
 from django.contrib import messages
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from accounts.decorators import role_required
+from accounts.permissions import require_dean_for_dot, require_user_access_to_dot
 from dots.selectors import get_dot_by_id
 from dots.services import (
     DotConfigurationError,
@@ -15,9 +18,9 @@ from dots.services import (
     cap_nhat_trong_so_dot,
 )
 from core.constants import ThanhPhanDiem
-from accounts.models import nguoi_dung
 
 
+@role_required("dean", "lecturer", "student", "admin")
 def switch_dot_view(request, dot_id):
     """
     Chuyển đổi đợt làm việc trong session của người dùng (UC01, UC03).
@@ -26,6 +29,8 @@ def switch_dot_view(request, dot_id):
     dot_obj = get_dot_by_id(dot_id)
     if not dot_obj:
         raise Http404("Không tìm thấy đợt được yêu cầu.")
+
+    require_user_access_to_dot(request.user, dot_obj)
 
     request.session['active_dot_id'] = dot_obj.id
 
@@ -36,11 +41,14 @@ def switch_dot_view(request, dot_id):
     )
 
     referer = request.META.get('HTTP_REFERER')
-    if referer:
+    if referer and url_has_allowed_host_and_scheme(
+        referer, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         return redirect(referer)
     return redirect('/')
 
 
+@role_required("dean")
 def update_batch_preset_view(request, dot_id):
     """
     Xử lý lưu cấu hình thời lượng đợt và tự động sinh mốc tiến độ (UC03).
@@ -52,6 +60,7 @@ def update_batch_preset_view(request, dot_id):
     dot_obj = get_dot_by_id(dot_id)
     if not dot_obj:
         raise Http404("Không tìm thấy đợt.")
+    current_user = require_dean_for_dot(request.user, dot_obj)
 
     preset_option = request.POST.get('preset_option', 'DO_AN_15_TUAN')
     raw_start_date = request.POST.get('start_date', '')
@@ -65,14 +74,12 @@ def update_batch_preset_view(request, dot_id):
     if raw_start_date:
         try:
             start_date = timezone.make_aware(datetime.strptime(raw_start_date, '%Y-%m-%d'))
-        except Exception:
+        except ValueError:
             start_date = timezone.now()
     else:
         start_date = timezone.now()
 
     # Lấy tài khoản người thực hiện (Trưởng khoa)
-    current_user = nguoi_dung.objects.filter(ma_dinh_danh_cong='CB_TK01').first()
-
     # Gọi service nghiệp vụ tập trung
     try:
         _, ten_preset, so_tuan = cap_nhat_cau_hinh_dot_preset(
@@ -95,6 +102,7 @@ def update_batch_preset_view(request, dot_id):
     return redirect(f"/sprint1/?section=milestones")
 
 
+@role_required("dean")
 def update_dot_weights_view(request, dot_id):
     """
     Trưởng khoa lưu cấu hình tùy biến phân phối trọng số điểm cho đợt (UC03).
@@ -106,8 +114,7 @@ def update_dot_weights_view(request, dot_id):
     dot_obj = get_dot_by_id(dot_id)
     if not dot_obj:
         raise Http404("Không tìm thấy đợt.")
-
-    current_user = nguoi_dung.objects.filter(ma_dinh_danh_cong='CB_TK01').first()
+    current_user = require_dean_for_dot(request.user, dot_obj)
 
     raw_weights = {}
     for tp in [ThanhPhanDiem.HUONG_DAN, ThanhPhanDiem.NOI_THUC_TAP, ThanhPhanDiem.PHAN_BIEN, ThanhPhanDiem.HOI_DONG]:

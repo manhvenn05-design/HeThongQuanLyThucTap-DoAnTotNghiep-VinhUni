@@ -1,5 +1,6 @@
 from django.test import TestCase, Client
 from django.urls import reverse
+from django.contrib.auth.models import User
 from core.constants import DotTrangThai, DotLoai, HoSoTrangThai, BanPhanCongTrangThai, PhanCongHuongDanTrangThai
 from accounts.models import nguoi_dung
 from organization.models import khoa, bo_mon, giang_vien, sinh_vien
@@ -13,6 +14,15 @@ from core.state import chuyen_trang_thai_dot
 class Sprint2PhanCongTestCase(TestCase):
     def setUp(self):
         self.client = Client()
+        self.auth_admin = User.objects.create_superuser(
+            username="test_admin_phancong", email="admin-phancong@example.test", password="test-password"
+        )
+        nguoi_dung.objects.create(
+            ma_dinh_danh_cong=self.auth_admin.username,
+            ho_ten="Quản trị kiểm thử",
+            loai_nguoi_dung="QUAN_TRI",
+        )
+        self.client.force_login(self.auth_admin)
 
         # 1. Tạo khoa & Trưởng khoa
         self.khoa_cntt = khoa.objects.create(
@@ -22,7 +32,7 @@ class Sprint2PhanCongTestCase(TestCase):
         self.user_tk = nguoi_dung.objects.create(
             ma_dinh_danh_cong="CB_TK01",
             ho_ten="TS. Nguyễn Văn An",
-            loai_nguoi_dung="CAN_BO"
+            loai_nguoi_dung="GIANG_VIEN"
         )
         self.gv_tk = giang_vien.objects.create(
             nguoi_dung=self.user_tk,
@@ -34,11 +44,16 @@ class Sprint2PhanCongTestCase(TestCase):
         # 2. Tạo 4 giảng viên
         self.bm_ktpm = bo_mon.objects.create(ma_bo_mon="KTPM", ten_bo_mon="Kỹ thuật phần mềm", khoa=self.khoa_cntt)
         self.ds_gv = []
+        self.auth_gv = {
+            self.gv_tk.id: User.objects.create_user(
+                username="CB_TK01", email="tkhoa@example.test", password="test-password"
+            )
+        }
         for i in range(1, 5):
             u = nguoi_dung.objects.create(
                 ma_dinh_danh_cong=f"CB_GV0{i}",
                 ho_ten=f"Giảng viên {i}",
-                loai_nguoi_dung="CAN_BO"
+                loai_nguoi_dung="GIANG_VIEN"
             )
             gv = giang_vien.objects.create(
                 nguoi_dung=u,
@@ -48,6 +63,9 @@ class Sprint2PhanCongTestCase(TestCase):
                 hoc_vi="ThS"
             )
             self.ds_gv.append(gv)
+            self.auth_gv[gv.id] = User.objects.create_user(
+                username=f"CB_GV0{i}", email=f"gv0{i}@example.test", password="test-password"
+            )
 
         # 3. Tạo đợt ở giai đoạn PHAN_CONG (Tối đa 5 SV/GV)
         self.dot_test = dot.objects.create(
@@ -104,6 +122,7 @@ class Sprint2PhanCongTestCase(TestCase):
         self.assertContains(response, "Phân công Hướng dẫn Đồ án")
         self.assertContains(response, "cân bằng GPA")
         self.assertContains(response, "Sinh viên chưa phân công giảng viên hướng dẫn")
+        self.assertFalse(ban_phan_cong.objects.filter(dot=self.dot_test).exists())
 
     def test_snake_draft_allocation_balance(self):
         """Kiểm tra thuật toán Snake-draft chia đều 20 sinh viên cho 5 GV trong khoa (mỗi GV đúng 4 SV) (UC07)"""
@@ -120,7 +139,7 @@ class Sprint2PhanCongTestCase(TestCase):
         self.assertEqual(dong_qs.count(), 20)
 
         # 5 giảng viên nhận đúng 4 sinh viên mỗi người (20 / 5 = 4)
-        tat_ca_gv = giang_vien.objects.filter(khoa=self.khoa_cntt)
+        tat_ca_gv = giang_vien.objects.filter(pk__in=[gv.id for gv in self.ds_gv])
         for gv in tat_ca_gv:
             cnt = dong_qs.filter(giang_vien=gv).count()
             self.assertEqual(cnt, 4, f"Giảng viên {gv.nguoi_dung.ho_ten} nhận {cnt} SV, không bằng 4!")
@@ -163,6 +182,7 @@ class Sprint2PhanCongTestCase(TestCase):
         self.client.post(reverse("phancong:gui_ban_phan_cong", kwargs={"dot_id": self.dot_test.id}))
 
         gv_1 = self.ds_gv[0]
+        self.client.force_login(self.auth_gv[gv_1.id])
         # Xem màn hình xác nhận
         url_view = reverse("phancong:xac_nhan_giang_vien_dot", kwargs={"gv_id": gv_1.id, "dot_id": self.dot_test.id})
         resp = self.client.get(url_view)
@@ -185,6 +205,7 @@ class Sprint2PhanCongTestCase(TestCase):
         self.client.post(reverse("phancong:gui_ban_phan_cong", kwargs={"dot_id": self.dot_test.id}))
 
         gv_1 = self.ds_gv[0]
+        self.client.force_login(self.auth_gv[gv_1.id])
         pc = phan_cong_huong_dan.objects.filter(giang_vien=gv_1).first()
         hs = pc.ho_so
 
@@ -214,9 +235,23 @@ class Sprint2PhanCongTestCase(TestCase):
         # Cho toàn bộ GV trong khoa đồng ý tất cả
         tat_ca_gv = giang_vien.objects.filter(khoa=self.khoa_cntt)
         for gv in tat_ca_gv:
-            self.client.post(reverse("phancong:gv_dong_y_tat_ca", kwargs={"gv_id": gv.id, "dot_id": self.dot_test.id}))
+            self.client.force_login(self.auth_gv[gv.id])
+            response = self.client.post(
+                reverse("phancong:gv_dong_y_tat_ca", kwargs={"gv_id": gv.id, "dot_id": self.dot_test.id}),
+                follow=True,
+            )
+            self.assertEqual(response.status_code, 200)
+            errors = [str(message) for message in response.context["messages"] if message.level_tag == "error"]
+            self.assertFalse(errors, errors)
+
+        self.assertFalse(
+            phan_cong_huong_dan.objects.filter(ban_phan_cong__dot=self.dot_test)
+            .exclude(trang_thai=PhanCongHuongDanTrangThai.DONG_Y).exists(),
+            list(phan_cong_huong_dan.objects.filter(ban_phan_cong__dot=self.dot_test).values_list("giang_vien_id", "trang_thai")),
+        )
 
         # Trưởng khoa công bố
+        self.client.force_login(self.auth_admin)
         url_publish = reverse("phancong:cong_bo_chinh_thuc", kwargs={"dot_id": self.dot_test.id})
         resp = self.client.post(url_publish, follow=True)
         self.assertEqual(resp.status_code, 200)

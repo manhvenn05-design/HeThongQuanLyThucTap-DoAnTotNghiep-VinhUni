@@ -6,6 +6,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.views.decorators.http import require_POST, require_http_methods
 from django.http import HttpResponse, Http404
+from django.core.exceptions import PermissionDenied
+from accounts.decorators import role_required
+from accounts.permissions import require_dean_for_dot, require_lecturer_identity
 from dots.models import dot
 from organization.models import giang_vien
 from hoso.models import ho_so
@@ -27,43 +30,27 @@ from phancong.services.allocation_service import (
     cong_bo_danh_sach_chinh_thuc,
 )
 from phancong.services.excel_export import xuat_excel_du_thao_phan_cong
-from accounts.selectors import get_nguoi_dung_by_identifier
+from accounts.selectors import get_nguoi_dung_for_user
 from core.state import chuyen_trang_thai_dot, StateTransitionError
 
 
 def _lay_nguoi_thuc_hien(request, dot_obj):
-    """Lấy bản ghi nguoi_dung từ request hoặc fallback người tạo đợt nếu chưa login"""
-    if request.user.is_authenticated:
-        nd = get_nguoi_dung_by_identifier(request.user.username)
-        if not nd and request.user.email:
-            nd = get_nguoi_dung_by_identifier(request.user.email)
-        if nd:
-            return nd
-    return dot_obj.nguoi_tao
+    """Lấy người thao tác thực tế; không ghi nhận người tạo đợt thay người dùng."""
+    identity = get_nguoi_dung_for_user(request.user)
+    if not identity:
+        raise PermissionDenied("Tài khoản cần được liên kết với hồ sơ người dùng trước khi thao tác.")
+    return identity
 
 
+@role_required("dean")
 def sprint2_dashboard_view(request, dot_id=None):
     """Màn hình chính Sprint 2: Bảng điều khiển phân công hướng dẫn (Dành cho Trưởng khoa)"""
     dot_obj = lay_dot_phan_cong(dot_id)
     if not dot_obj:
         messages.error(request, "Chưa có đợt thực tập / đồ án nào trong hệ thống!")
         return redirect("/dots/")
-
-    # Tự động nâng trạng thái từ CHUAN_BI lên PHAN_CONG nếu đợt đã có hồ sơ và đang xem Sprint 2
-    if dot_obj.trang_thai == DotTrangThai.CHUAN_BI and dot_obj.cac_ho_so.exists():
-        try:
-            nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
-            chuyen_trang_thai_dot(
-                dot_obj=dot_obj,
-                trang_thai_moi=DotTrangThai.PHAN_CONG,
-                nguoi_thuc_hien=nguoi_dung,
-                ly_do="Khởi động Phân công Hướng dẫn"
-            )
-        except Exception:
-            pass
-
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
-    bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
+    require_dean_for_dot(request.user, dot_obj)
+    bpc = ban_phan_cong.objects.filter(dot=dot_obj).order_by("-id").first()
 
     bo_mon_id = request.GET.get("bo_mon")
     bo_mon_id = int(bo_mon_id) if bo_mon_id and bo_mon_id.isdigit() else None
@@ -86,11 +73,12 @@ def sprint2_dashboard_view(request, dot_id=None):
     return render(request, "sprint2/dashboard.html", context_data)
 
 
+@role_required("dean")
 @require_POST
 def chay_snake_draft_action(request, dot_id):
     """Kích hoạt thuật toán Snake-draft chia đều theo GPA (UC07, UC08)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     if bpc.trang_thai == BanPhanCongTrangThai.DA_CONG_BO:
@@ -107,11 +95,12 @@ def chay_snake_draft_action(request, dot_id):
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def gan_thu_cong_action(request, dot_id):
     """Trưởng khoa ghép thủ công một sinh viên cho giảng viên"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     ho_so_id = request.POST.get("ho_so_id")
@@ -131,11 +120,12 @@ def gan_thu_cong_action(request, dot_id):
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def xoa_phan_cong_action(request, dot_id, ho_so_id):
     """Gỡ sinh viên khỏi giảng viên để trả về danh sách chưa phân công"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     if bpc.trang_thai == BanPhanCongTrangThai.DA_CONG_BO:
@@ -152,11 +142,12 @@ def xoa_phan_cong_action(request, dot_id, ho_so_id):
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def gui_ban_phan_cong_action(request, dot_id):
     """Trưởng khoa gửi bản phân công cho toàn thể GVHD xác nhận (UC07)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     try:
@@ -169,11 +160,12 @@ def gui_ban_phan_cong_action(request, dot_id):
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def cong_bo_chinh_thuc_action(request, dot_id):
     """Trưởng khoa công bố danh sách phân công chính thức (UC09)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     try:
@@ -186,17 +178,21 @@ def cong_bo_chinh_thuc_action(request, dot_id):
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 def xuat_excel_du_thao_action(request, dot_id):
     """Tải file Excel dự thảo phân công hướng dẫn (UC08)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
     return xuat_excel_du_thao_phan_cong(bpc)
 
 
+@role_required("lecturer")
 def xac_nhan_giang_vien_view(request, gv_id, dot_id=None):
     """Giao diện dành cho Giảng viên xác nhận hoặc từ chối sinh viên được phân công (UC10)"""
     try:
+        gv = get_object_or_404(giang_vien, id=gv_id)
+        require_lecturer_identity(request.user, gv)
         context_data = lay_danh_sach_xac_nhan_cho_giang_vien(gv_id, dot_id)
         context_data["active_sprint"] = 2
         context_data["current_dot"] = context_data.get("dot")
@@ -207,10 +203,12 @@ def xac_nhan_giang_vien_view(request, gv_id, dot_id=None):
     return render(request, "sprint2/lecturer_confirm.html", context_data)
 
 
+@role_required("lecturer")
 @require_POST
 def gv_dong_y_tat_ca_action(request, gv_id, dot_id):
     """Giảng viên bấm nút Đồng ý tất cả sinh viên được phân công"""
     gv = get_object_or_404(giang_vien, id=gv_id)
+    require_lecturer_identity(request.user, gv)
     dot_obj = get_object_or_404(dot, id=dot_id)
     bpc = get_object_or_404(ban_phan_cong, dot=dot_obj)
     nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
@@ -225,10 +223,12 @@ def gv_dong_y_tat_ca_action(request, gv_id, dot_id):
     return redirect("phancong:xac_nhan_giang_vien_dot", gv_id=gv_id, dot_id=dot_id)
 
 
+@role_required("lecturer")
 @require_POST
 def gv_phan_hoi_don_le_action(request, gv_id, pc_id):
     """Giảng viên đồng ý hoặc từ chối từng sinh viên"""
     pc = get_object_or_404(phan_cong_huong_dan, id=pc_id, giang_vien_id=gv_id)
+    require_lecturer_identity(request.user, pc.giang_vien)
     dot_id = pc.ban_phan_cong.dot_id
     nguoi_dung = _lay_nguoi_thuc_hien(request, pc.ban_phan_cong.dot)
 

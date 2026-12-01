@@ -99,7 +99,7 @@
                     Bảng Điểm Tốt Nghiệp Chính Thức (Tích hợp Điểm Hệ 10, Hệ 4 & Điểm Chữ)
                 </h2>
             </div>
-            <span class="text-xs text-slate-400">Đã kiểm toán & ký số vĩnh viễn</span>
+            <span class="text-xs text-slate-400">Chưa có dữ liệu khóa sổ cho đợt này</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -152,6 +152,8 @@
                             </span>
                         </td>
                     </tr>
+                    {% empty %}
+                    <tr><td colspan="14" class="py-8 px-4 text-center text-slate-500">Chưa có kết quả chấm điểm để tổng hợp.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

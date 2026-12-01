@@ -14,9 +14,9 @@
 | **Lần cập nhật cuối** | 2026-12-01 — Codex |
 | **Người cập nhật** | Codex, theo đặc tả `docs/Mô Tả Dự Án.md` và xác nhận của người dùng |
 | **Trạng thái server** | Sẵn sàng chạy (`python manage.py runserver`) |
-| **Test suite** | **96/96 PASS** (`manage.py test`); `manage.py check` sạch |
+| **Test suite** | **107/107 PASS** (`manage.py test`); `manage.py check` sạch |
 
-**Tình trạng Git:** Các thay đổi Sprint 4 đang nằm trong working tree, chưa commit/push. `origin/feature/sprint3-detai` vẫn ở commit gốc trước khi tạo nhánh Sprint 4; không được coi remote đã đồng bộ.
+**Tình trạng Git:** Codex đang rà soát và sửa một nhóm vấn đề bảo mật/quyền truy cập trên các sprint, chưa commit. Nhánh hiện tại là `feature/sprint4-thuchien`, theo dõi `origin/feature/sprint4-thuchien`.
 
 ---
 
@@ -170,8 +170,8 @@ CHUAN_BI → PHAN_CONG → CHOT_DE_TAI → THUC_HIEN → CHAM_DIEM → HOAN_TAT
 ## 📝 GHI CHÚ PHIÊN LÀM VIỆC CUỐI
 
 **Phiên**: 2026-12-01 | **Nền tảng**: VS Code Codex
-**Đã làm:** Hoàn thiện rà soát Sprint 4; phát hiện và sửa lỗi thiếu import `timezone` khiến dashboard Sprint 1 có thể lỗi khi render ngày mặc định. Bổ sung test render dashboard Sprint 1 ở trạng thái chuẩn bị/đã khóa và tăng khẳng định test dashboard Sprint 4 với fixture `THUC_HIEN`. Khóa preset sau khi đợt rời `CHUAN_BI` hoặc mốc đã có minh chứng; UC16 dùng `ngay_mo` để chặn nộp quá sớm. Không phát hiện thay đổi CSDL nào cần thêm ngoài migration cộng dồn đã áp dụng; dữ liệu cũ giữ `ngay_mo=NULL`.
+**Đã làm:** Rà soát các luồng xác thực, phân quyền, trạng thái, điều hướng và seed; bỏ fallback vai trò/persona giả; bảo vệ thao tác theo vai trò/khoa/hồ sơ; sửa chuyển trạng thái hồ sơ để chỉ chấp nhận luồng hợp lệ; chuyển đăng xuất sang POST; chặn redirect ngoài trang; bỏ mật khẩu quản trị mặc định; đặt cấu hình production an toàn hơn. Dashboard Sprint 2 không còn tạo bản phân công trên GET. Sprint 5/6 không còn hiển thị điểm, hội đồng và KPI dữ liệu mẫu như dữ liệu thật. Không sửa schema hay thao tác dữ liệu SQLite.
 
-**Xác minh phiên này:** `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected`; `migrate --check` không phát hiện migration chưa áp dụng; `manage.py test` — 96 tests PASS; `dots.0003_add_moc_opening_time` đã áp dụng. Đã sao lưu CSDL vào `local_backups/db.sqlite3.pre_ngay_mo_20261128` (được `.gitignore` bỏ qua); SHA-256 bản sao trùng file gốc trước migration. So sánh chỉ thấy thêm bản ghi migration; số lượng và nội dung 6 mốc hiện có được giữ nguyên, các mốc cũ có `ngay_mo=NULL`.
+**Xác minh:** Sau toàn bộ thay đổi, `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected`; `migrate --check` thành công; `manage.py test` — 107/107 PASS. Template Sprint 5/6 compile thành công; `git diff --check` không báo lỗi nội dung (chỉ có cảnh báo đổi CRLF của Git trên Windows).
 
-**Git handoff:** Mã Sprint 4 đã commit tại `5a8fde0` và nhánh `feature/sprint4-thuchien` đã được đẩy lên `origin`; working tree sạch sau khi hoàn tất cập nhật handoff này. Antigravity có thể checkout/pull nhánh đó để tiếp tục. Không chuyển UC16–UC18 sang cách gán của handoff cũ; luôn lấy `docs/Mô Tả Dự Án.md` làm chuẩn. Triển khai Sprint 4 đã sẵn sàng để chuyển sang lập kế hoạch Sprint 5; trước phát hành vẫn cần kiểm tra trực quan trên một đợt `THUC_HIEN` thật. Chưa rà soát toàn bộ route ngoài phạm vi Sprint 4.
+**Git handoff:** Thay đổi hiện chưa commit/push. Sprint 5 (`CHAM_DIEM`) và Sprint 6 (`KHOA_SO`) vẫn chưa có nghiệp vụ thật; dashboard hiện để trống đến khi các luồng đó được triển khai. Lấy `docs/Mô Tả Dự Án.md` làm chuẩn nghiệp vụ Sprint 4. Kiểm tra trực quan Sprint 4 trên một đợt `THUC_HIEN` thật vẫn cần trước phát hành.

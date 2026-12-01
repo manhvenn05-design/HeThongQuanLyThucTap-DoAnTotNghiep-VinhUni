@@ -15,6 +15,12 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from accounts.decorators import role_required
+from accounts.permissions import (
+    require_dean_for_dot,
+    require_lecturer_identity,
+    require_student_identity,
+)
 from core.constants import DotTrangThai, HoSoTrangThai, MinhChungLoai, MaVaiTro
 from dots.models import dot, dot_moc_thoi_gian
 from organization.models import giang_vien, sinh_vien
@@ -103,7 +109,7 @@ def _duoc_tai_tep_minh_chung(request, tep):
         return False
 
 
-@login_required
+@role_required("dean")
 def sprint4_dashboard_view(request, dot_id=None):
     """
     Màn hình Bảng điều khiển Giám sát tiến độ & Minh chứng đồ án toàn khoa (Dành cho Trưởng khoa - UC18, UC31).
@@ -136,7 +142,7 @@ def sprint4_dashboard_view(request, dot_id=None):
     return render(request, "sprint4/dashboard.html", context)
 
 
-@login_required
+@role_required("student")
 @require_POST
 def sinh_vien_nop_minh_chung_action(request):
     """
@@ -145,6 +151,7 @@ def sinh_vien_nop_minh_chung_action(request):
     sv = _lay_sinh_vien_cua_request(request)
     if not sv:
         raise PermissionDenied
+    require_student_identity(request.user, sv)
 
     current_dot = lay_dot_thuc_hien()
     hs = ho_so.objects.filter(sinh_vien=sv, dot=current_dot).first()
@@ -198,7 +205,7 @@ def sinh_vien_nop_minh_chung_action(request):
     return redirect("/sinhvien/?step=3&sub=logs")
 
 
-@login_required
+@role_required("student")
 @require_POST
 def sinh_vien_luu_noi_thuc_tap_action(request):
     """
@@ -207,6 +214,7 @@ def sinh_vien_luu_noi_thuc_tap_action(request):
     sv = _lay_sinh_vien_cua_request(request)
     if not sv:
         raise PermissionDenied
+    require_student_identity(request.user, sv)
 
     current_dot = lay_dot_thuc_hien()
     hs = ho_so.objects.filter(sinh_vien=sv, dot=current_dot).first()
@@ -244,7 +252,7 @@ def sinh_vien_luu_noi_thuc_tap_action(request):
     return redirect("/sinhvien/?step=3&sub=enterprise")
 
 
-@login_required
+@role_required("lecturer")
 @require_POST
 def gvhd_nhan_xet_action(request, minh_chung_id):
     """
@@ -254,6 +262,7 @@ def gvhd_nhan_xet_action(request, minh_chung_id):
     gv = _lay_giang_vien_cua_request(request)
     if not gv:
         raise PermissionDenied
+    require_lecturer_identity(request.user, gv)
 
     noi_dung = request.POST.get("noi_dung", "").strip()
     nguoi_dung = gv.nguoi_dung
@@ -283,7 +292,7 @@ def gvhd_nhan_xet_action(request, minh_chung_id):
     return redirect("/giangvien/?tab=huongdan&sub=tiendo")
 
 
-@login_required
+@role_required("dean")
 @require_POST
 def truong_khoa_nhac_nho_action(request, dot_id):
     """
@@ -323,7 +332,7 @@ def truong_khoa_nhac_nho_action(request, dot_id):
     return redirect(f"/thuchien/{dot_id}/")
 
 
-@login_required
+@role_required("dean")
 @require_POST
 def chuyen_sang_cham_diem_action(request, dot_id):
     """
@@ -346,7 +355,7 @@ def chuyen_sang_cham_diem_action(request, dot_id):
         return redirect(f"/thuchien/{dot_id}/")
 
 
-@login_required
+@role_required("dean", "lecturer", "student", "admin")
 def tai_tep_minh_chung_view(request, tep_id):
     """Chỉ phục vụ tệp sau khi xác minh SV sở hữu, GVHD được phân công hoặc Trưởng khoa."""
     tep = get_object_or_404(
