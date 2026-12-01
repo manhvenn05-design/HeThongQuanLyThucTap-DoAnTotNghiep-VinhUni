@@ -8,7 +8,12 @@ from django.http import Http404
 from django.contrib import messages
 from django.utils import timezone
 from dots.selectors import get_dot_by_id
-from dots.services import cap_nhat_cau_hinh_dot_preset, cap_nhat_trong_so_dot, TrongSoValidationError
+from dots.services import (
+    DotConfigurationError,
+    TrongSoValidationError,
+    cap_nhat_cau_hinh_dot_preset,
+    cap_nhat_trong_so_dot,
+)
 from core.constants import ThanhPhanDiem
 from accounts.models import nguoi_dung
 
@@ -69,14 +74,18 @@ def update_batch_preset_view(request, dot_id):
     current_user = nguoi_dung.objects.filter(ma_dinh_danh_cong='CB_TK01').first()
 
     # Gọi service nghiệp vụ tập trung
-    _, ten_preset, so_tuan = cap_nhat_cau_hinh_dot_preset(
-        dot_obj=dot_obj,
-        preset_key=preset_option,
-        ngay_bat_dau=start_date,
-        tong_so_tuan=total_weeks,
-        nguoi_thuc_hien=current_user,
-        ip_address=request.META.get('REMOTE_ADDR')
-    )
+    try:
+        _, ten_preset, so_tuan = cap_nhat_cau_hinh_dot_preset(
+            dot_obj=dot_obj,
+            preset_key=preset_option,
+            ngay_bat_dau=start_date,
+            tong_so_tuan=total_weeks,
+            nguoi_thuc_hien=current_user,
+            ip_address=request.META.get('REMOTE_ADDR')
+        )
+    except DotConfigurationError as exc:
+        messages.error(request, str(exc))
+        return redirect('sprint1_dashboard_dot', dot_id=dot_id)
 
     messages.success(
         request,

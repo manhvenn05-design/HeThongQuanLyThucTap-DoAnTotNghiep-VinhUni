@@ -442,12 +442,17 @@
                     </h2>
                     <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Trưởng khoa có thể chọn nhanh theo 3 mẫu chuẩn mực của Nhà trường hoặc tự do tùy chỉnh số tuần</p>
                 </div>
+                {% if current_dot.trang_thai == 'CHUAN_BI' %}
                 <button type="button" onclick="openBatchConfigModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs flex items-center gap-2">
                     <span class="material-symbols-outlined text-sm">settings</span>
                     <span>Hiệu chỉnh mốc chi tiết</span>
                 </button>
+                {% else %}
+                <span class="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium">Mốc đã khóa sau giai đoạn chuẩn bị</span>
+                {% endif %}
             </div>
 
+            {% if current_dot.trang_thai == 'CHUAN_BI' %}
             <!-- 4 Thẻ Mẫu Preset chọn nhanh -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <!-- Mẫu 1: Đồ án chính quy 15 tuần -->
@@ -488,6 +493,7 @@
                     <p class="text-[11px] text-slate-500 leading-relaxed">Nhập ngày bắt đầu + số tuần mong muốn $\rightarrow$ hệ thống tự động tính toán sinh đều các mốc nộp bài.</p>
                 </div>
             </div>
+            {% endif %}
         </div>
 
         <!-- Danh sách mốc thời gian trọng yếu của đợt -->
@@ -511,6 +517,8 @@
                             <p class="text-sm font-bold text-slate-900 font-sans">{{ m.ten_moc }}</p>
                         </div>
                         <p class="text-xs text-slate-500 mt-2">Phân loại: <span class="font-medium text-slate-700">{{ m.get_loai_moc_display }}</span></p>
+                        <p class="text-xs text-slate-500 mt-1">Bắt đầu nhận bài:</p>
+                        <p class="text-sm font-mono font-semibold text-slate-700 mt-0.5">{{ m.ngay_mo|date:"d/m/Y H:i"|default:"Không giới hạn theo ngày mở" }}</p>
                         <p class="text-xs text-slate-500 mt-1">Hạn chót:</p>
                         <p class="text-sm font-mono font-bold text-blue-900 mt-0.5">{{ m.han_cuoi|date:"d/m/Y H:i" }}</p>
                     </div>
@@ -617,6 +625,7 @@
 </div>
 
 <!-- ================= MODAL CẤU HÌNH THỜI LƯỢNG ĐỢT & 4 MẪU PRESETS (UC03) ================= -->
+{% if current_dot.trang_thai == 'CHUAN_BI' %}
 <div id="batchConfigModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-4 border-b border-slate-200">
@@ -682,7 +691,7 @@
                     <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1.5 font-heading">
                         Ngày bắt đầu đợt:
                     </label>
-                    <input type="date" name="start_date" id="inputStartDate" value="2026-09-01" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-medium text-slate-800">
+                    <input type="date" name="start_date" id="inputStartDate" value="{{ default_start_date|date:'Y-m-d' }}" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-medium text-slate-800">
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1.5 font-heading">
@@ -740,6 +749,7 @@
         </form>
     </div>
 </div>
+{% endif %}
 
 <script>
     function openBatchConfigModal() {

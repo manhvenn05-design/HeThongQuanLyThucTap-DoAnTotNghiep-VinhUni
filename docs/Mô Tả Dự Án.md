@@ -10,6 +10,7 @@
 1. **Thứ tự ưu tiên khi có mâu thuẫn:** (1) mục 5 vòng đời và mục 7 quy tắc nghiệp vụ; (2) mục 10 CSDL; (3) mục 6 use case; (4) mục 13 màn hình; (5) các tài liệu khác của người dùng (sơ đồ, sprint giao diện). Nếu sprint giao diện của người dùng mâu thuẫn với tài liệu này, **dừng lại và hỏi**, không tự chọn.
 2. **Không tự thêm tính năng** ngoài 31 use case ở mục 6. Mục 2 liệt kê những gì nằm ngoài phạm vi.
 3. **Không đổi tên** bảng, cột, giá trị liệt kê (enum), mã trạng thái. Tên bảng và cột viết tiếng Việt không dấu, dạng `snake_case`, giữ đúng như mục 10 và 11.
+   Chỉ bổ sung cột khi đặc tả nghiệp vụ cần mà schema hiện tại không thể biểu diễn an toàn; cập nhật mục 10, giữ dữ liệu cũ, tạo migration Django cộng dồn và kiểm tra trên CSDL thử nghiệm trước khi áp dụng.
 4. Khi gặp điểm chưa rõ, dùng giá trị mặc định ghi ở mục 19 và đánh dấu trong code bằng comment `# ASSUMPTION: ...`. Không im lặng chọn một cách khác.
 5. **Quy tắc bất di bất dịch (không bao giờ vi phạm):**
    - Không lưu mật khẩu của cổng sinh viên USMART ở bất kỳ đâu (CSDL, log, session).
@@ -517,7 +518,8 @@ Các mốc thời gian của đợt (nộp minh chứng, nộp báo cáo, chấm
 | `ten_moc` | VARCHAR(150) | NOT NULL | Tên mốc |
 | `loai_moc` | VARCHAR(20) | NOT NULL, CHECK | PHAN_CONG / CHOT_DE_TAI / NOP_TIEN_DO / NOP_BAO_CAO / CHAM_DIEM |
 | `thu_tu` | SMALLINT | NOT NULL | Thứ tự trong đợt |
-| `han_cuoi` | TIMESTAMPTZ | NOT NULL | Hạn cuối của mốc |
+| `ngay_mo` | TIMESTAMPTZ | NULL với dữ liệu cũ; mốc mới có thời điểm mở | Thời điểm bắt đầu nhận bài; NULL nghĩa là không chặn theo ngày mở |
+| `han_cuoi` | TIMESTAMPTZ | NOT NULL; `ngay_mo` không được sau hạn cuối | Hạn cuối; sau hạn vẫn nhận và gắn `tre_han = TRUE` (BR15) |
 
 ##### 11. `dot_trong_so`
 

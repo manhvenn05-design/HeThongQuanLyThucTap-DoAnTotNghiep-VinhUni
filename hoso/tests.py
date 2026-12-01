@@ -1,4 +1,5 @@
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 from accounts.models import nguoi_dung
 from organization.models import khoa, sinh_vien
@@ -87,3 +88,26 @@ class HosoUC06SelectorTestCase(TestCase):
         # Lọc chưa đủ điều kiện
         qs_ineligible = get_hoso_queryset_for_dot(self.dot_test, status_filter="ineligible")
         self.assertEqual(qs_ineligible.count(), 2)
+
+    def test_sprint1_dashboard_renders_for_preparation_dot(self):
+        response = self.client.get(reverse(
+            "sprint1_dashboard_dot",
+            kwargs={"dot_id": self.dot_test.id},
+        ))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["default_start_date"], timezone.localdate())
+        self.assertContains(response, 'id="batchConfigModal"')
+
+    def test_sprint1_configuration_controls_are_hidden_after_preparation(self):
+        self.dot_test.trang_thai = DotTrangThai.PHAN_CONG
+        self.dot_test.save(update_fields=["trang_thai"])
+
+        response = self.client.get(reverse(
+            "sprint1_dashboard_dot",
+            kwargs={"dot_id": self.dot_test.id},
+        ))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="batchConfigModal"')
+        self.assertNotContains(response, "selectPreset('DO_AN_15_TUAN')")

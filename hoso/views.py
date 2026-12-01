@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.utils import timezone
 from dots.models import dot
 from accounts.models import nguoi_dung
 from hoso.models import ho_so, lan_nhap_danh_sach, dong_nhap_danh_sach
@@ -67,6 +68,7 @@ def sprint1_dashboard(request, dot_id=None):
         "lop_filter": lop_filter,
         "status_filter": status_filter,
         "active_section": active_section,
+        "default_start_date": timezone.localdate(),
     }
     return render(request, "sprint1/dashboard.html", context)
 

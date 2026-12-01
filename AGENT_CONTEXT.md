@@ -9,12 +9,14 @@
 
 | Mục | Giá trị |
 | :--- | :--- |
-| **Giai đoạn hiện tại** | Đã hoàn thành cấu hình phân phối điểm (UC03 bổ sung) → Chuẩn bị Sprint 4 (`THUC_HIEN`) |
-| **Nhánh Git hiện tại** | `feature/sprint3-detai` |
-| **Lần cập nhật cuối** | 2026-11-28 12:55 — Antigravity |
-| **Người cập nhật** | Antigravity |
+| **Giai đoạn hiện tại** | Sprint 4 đã hoàn tất triển khai và kiểm thử; giai đoạn kế tiếp là Sprint 5 (`CHAM_DIEM`), chưa bắt đầu |
+| **Nhánh Git hiện tại** | `feature/sprint4-thuchien` |
+| **Lần cập nhật cuối** | 2026-12-01 — Codex |
+| **Người cập nhật** | Codex, theo đặc tả `docs/Mô Tả Dự Án.md` và xác nhận của người dùng |
 | **Trạng thái server** | Sẵn sàng chạy (`python manage.py runserver`) |
-| **Test suite** | **47/47 PASS (100%)** — `dots` 10/10, `detai` 17/17, `phancong` 7/7, `hoso` 6/6, `organization` 7/7 |
+| **Test suite** | **96/96 PASS** (`manage.py test`); `manage.py check` sạch |
+
+**Tình trạng Git:** Các thay đổi Sprint 4 đang nằm trong working tree, chưa commit/push. `origin/feature/sprint3-detai` vẫn ở commit gốc trước khi tạo nhánh Sprint 4; không được coi remote đã đồng bộ.
 
 ---
 
@@ -54,23 +56,50 @@
 
 ---
 
-## 🚧 BƯỚC TIẾP THEO — SPRINT 4 (`THUC_HIEN`)
+## 🚧 SPRINT 4 (`THUC_HIEN`) — TRẠNG THÁI TRIỂN KHAI
 
-**Use Cases**: UC16, UC17, UC18, UC31  
-**Nhánh Git**: `feature/sprint4-thuchien` (tạo từ `feature/sprint3-detai`)  
-**Mục tiêu Sprint 4**:
-1. **UC16**: GVHD ban hành danh mục yêu cầu minh chứng / sản phẩm nộp theo tuần (Bắt buộc / Khuyến khích).
-2. **UC17**: Sinh viên nộp minh chứng định kỳ hàng tuần (File, Git URL, ERD, Video demo).
-3. **UC18**: GVHD theo dõi, đánh giá tiến độ sinh viên từng tuần (Đạt / Cần bổ sung / Chậm tiến độ).
-4. **UC31**: Trưởng khoa giám sát toàn cảnh tiến độ các nhóm, phát hiện và cảnh báo sinh viên chậm nộp.
+**Đặc tả chuẩn:** `docs/Mô Tả Dự Án.md`, đã được người dùng xác nhận. Không dùng ghi chú handoff cũ nếu trái đặc tả.
+
+- **UC16:** Sinh viên nộp minh chứng theo mốc; quá hạn vẫn được nộp và gắn `tre_han`. Hồ sơ thực tập có thông tin đơn vị và giấy xác nhận.
+- **UC17:** GVHD nhận xét minh chứng; minh chứng chuyển `CO_NHAN_XET`, sinh viên nhận thông báo.
+- **UC18:** Trưởng khoa theo dõi toàn khoa, lọc hồ sơ, thấy cờ quá mốc/nộp trễ và nhắc hàng loạt.
+- **UC19:** Nộp báo cáo cuối thuộc Sprint 5 (`chamdiem`), không mở trong form nộp tiến độ Sprint 4.
+- **UC31:** Theo bảng UC trong tài liệu hiện tại là xác minh điểm với nơi thực tập, thuộc luồng UC20/UC31 ở Sprint chấm điểm; không đồng nhất với chức năng giám sát khoa của UC18.
+
+**Code Sprint 4 hiện có:** dùng 4 bảng thực hiện/minh chứng đã có; bổ sung có chủ đích cột `dots.dot_moc_thoi_gian.ngay_mo` (migration cộng dồn, không thêm bảng) để UC16 biết thời điểm nhận bài. Services ở `thuchien/services/progress_service.py`; selectors ở `thuchien/selectors.py`; view/routes ở `thuchien/views.py` và `thuchien/urls.py`; giao diện dashboard và portal nằm trong `templates/sprint4/dashboard.html`, `templates/portals/student_portal.html`, `templates/portals/lecturer_portal.html`.
+
+**Các chốt nghiệp vụ/bảo mật đã xử lý:**
+- Sinh viên chỉ nộp cho hồ sơ của mình trong đợt `THUC_HIEN`; loại minh chứng giới hạn `TIEN_DO` và `GIAY_XAC_NHAN` (không thay UC19).
+- Cổng GVHD/SV ưu tiên đợt `THUC_HIEN`; không hiển thị hồ sơ của đợt cũ thay cho hồ sơ đang thực hiện.
+- Nơi thực tập và giấy xác nhận chỉ dùng cho đợt `THUC_TAP`; form bị ẩn với đồ án. Cổng SV chỉ hiện thao tác nộp khi hồ sơ và đợt đều đang thực hiện.
+- File lưu ở `PRIVATE_MEDIA_ROOT`, không nằm trong public media; giới hạn dung lượng/đuôi file; tải qua view có xác thực quyền SV sở hữu, GVHD phụ trách, Trưởng khoa cùng khoa hoặc superuser.
+- Không dùng demo identity cho tài khoản đăng nhập không liên kết hồ sơ; hành động Sprint 4 yêu cầu login và vai trò phù hợp.
+- Quyền Trưởng khoa được kiểm tra theo khoa của đợt và thời gian hiệu lực vai trò.
+- Nhắc tự động mặc định nhắm hồ sơ thiếu minh chứng ở mốc `NOP_TIEN_DO` đã quá hạn; có thể chọn hồ sơ cụ thể trên dashboard.
+
+**Logic đối chiếu mốc quá hạn:** dashboard và nhắc mặc định dùng chung selector để đối chiếu từng mốc `NOP_TIEN_DO` đã hết hạn với minh chứng gắn đúng mốc; chỉ hồ sơ `DANG_THUC_HIEN` bị xét thiếu mốc. Minh chứng của mốc khác không che lấp mốc bị bỏ lỡ. Dashboard hiển thị tên các mốc đang thiếu.
+
+**Kết quả rà soát phiên Codex 2026-11-28:** `manage.py check` sạch; `makemigrations --check --dry-run` không phát hiện thay đổi model; `migrate --check` và toàn bộ migration đang áp dụng; 74/74 test pass. Smoke test runserver: `/` trả 200; `/thuchien/`, `/sinhvien/`, `/giangvien/` chuyển hướng khi chưa đăng nhập. SQLite cục bộ có 2 đợt (`PHAN_CONG`, `HOAN_TAT`), 20 hồ sơ, 0 minh chứng và không có đợt `THUC_HIEN`, nên chưa thể xác minh trực quan dữ liệu Sprint 4 thật.
+
+**Đã xử lý trong lượt code sau rà soát:** selector không còn fallback sang đợt mới nhất; service nộp minh chứng và cập nhật nơi thực tập kiểm tra cả `ho_so.DANG_THUC_HIEN` lẫn `dot.THUC_HIEN`; minh chứng tiến độ bắt buộc gắn mốc `NOP_TIEN_DO`; giấy xác nhận thực tập có thể nộp riêng nhưng không gắn vào mốc `NOP_BAO_CAO` của UC19. BR15 vẫn cho phép nộp trễ, được đánh dấu theo `han_cuoi`. Không thêm bảng; có một migration cộng dồn bổ sung ngày mở mốc.
+
+**Quy tắc mở mốc:** mốc mới được sinh có `ngay_mo` và `han_cuoi`; mốc đầu mở từ ngày bắt đầu đợt, mốc sau mở khi hạn mốc trước đến. Trước ngày mở thì chưa nhận; sau hạn vẫn nhận và gắn cờ trễ theo BR15. `ngay_mo=NULL` chỉ để tương thích với dữ liệu cũ chưa xác định được ngày mở.
+
+**Rà soát portal trong lượt này:** dashboard yêu cầu vai trò Trưởng khoa đúng khoa; thao tác GVHD giới hạn theo hồ sơ được hướng dẫn; tải file giới hạn theo chủ hồ sơ, GVHD, Trưởng khoa cùng khoa hoặc superuser; cổng SV chỉ ánh xạ tài khoản vào hồ sơ của chính SV. Có test cho SV/GVHD, dean khác khoa, tài khoản sai vai trò và cổng đăng nhập. Các bộ dữ liệu mẫu không còn dùng đã được xóa khỏi `organization/views.py`.
+
+**Trạng thái đóng Sprint 4:** luồng chính, quyền truy cập, selector/dashboard, form, trạng thái, thông báo, mốc thời gian và private file download đã được kiểm tra tự động; dashboard đã render qua test client với fixture `THUC_HIEN`. SQLite làm việc hiện không có đợt `THUC_HIEN`, vì vậy kiểm tra trực quan bằng trình duyệt trên dữ liệu thật còn để trước phát hành. Rà soát này không bao quát mọi route của các Sprint khác.
 
 ### Checklist Sprint 4
-- [ ] Tạo nhánh `git checkout -b feature/sprint4-thuchien`
-- [ ] Kiểm tra bảng CSDL: `minh_chung` (Bảng 24), `tuan_theo_doi` hoặc tương đương theo `docs/CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`
-- [ ] Viết models/migrations nếu cần
-- [ ] Viết `thuchien/services.py`, `thuchien/selectors.py`, `thuchien/views.py`
-- [ ] Cập nhật giao diện: Cổng GV (Tab Tiến độ), Cổng SV (Bước 3: Nộp tiến độ), Dashboard Sprint 4
-- [ ] Viết `thuchien/tests.py` và chạy full test suite (phải 0 lỗi)
+- [x] Tạo nhánh `feature/sprint4-thuchien` từ Sprint 3
+- [x] Tái sử dụng 32 bảng; bổ sung cột ngày mở mốc bằng migration cộng dồn, không tạo bảng mới
+- [x] Viết services, selectors, views và routes Sprint 4
+- [x] Tích hợp form nộp minh chứng, nhận xét GVHD, dashboard Trưởng khoa
+- [x] Bảo vệ tệp minh chứng bằng private storage và quyền tải tệp
+- [x] Chạy full suite: 96/96 pass; `manage.py check` sạch; migration hiện hành, không còn thay đổi model chưa tạo migration
+- [x] Đối chiếu trạng thái dashboard và nhắc mặc định theo từng mốc quá hạn, chỉ tính hồ sơ đang thực hiện
+- [x] Rà phân quyền cho các luồng Sprint 4 (SV, GVHD, Trưởng khoa, tải tệp)
+- [x] Render dashboard Sprint 4 qua test client với fixture `THUC_HIEN`, xác nhận template, đợt và danh sách mốc
+- [ ] Kiểm tra trực quan bằng trình duyệt trên dữ liệu thật có đợt `THUC_HIEN` trước khi phát hành
 
 ---
 
@@ -105,7 +134,7 @@ CHUAN_BI → PHAN_CONG → CHOT_DE_TAI → THUC_HIEN → CHAM_DIEM → HOAN_TAT
 
 ## 🔒 QUY TẮC BẤT DI BẤT DỊCH (AI PHẢI TUÂN THỦ)
 
-1. **CSDL 32 bảng**: Không đổi tên bảng, không đổi tên cột. Tên `snake_case` tiếng Việt không dấu.
+1. **Schema 32 bảng**: Không tự ý đổi/xóa bảng, cột hoặc enum. Chỉ bổ sung cột khi đặc tả yêu cầu và schema hiện tại không thể biểu diễn an toàn; cập nhật tài liệu, tạo migration cộng dồn và bảo vệ dữ liệu trước khi áp dụng.
 2. **Single State Transition**: Mọi thay đổi trạng thái `dot` và `ho_so` **BẮT BUỘC** gọi qua `core.state.chuyen_trang_thai_dot` / `chuyen_trang_thai_ho_so`.
 3. **Bảo mật `diem_dau_vao`**: Chỉ Trưởng khoa thấy GPA đầu vào.
 4. **Sinh viên không nhập điểm**: Điểm chỉ do GVHD, GVPB, Hội đồng nhập.
@@ -140,17 +169,9 @@ CHUAN_BI → PHAN_CONG → CHOT_DE_TAI → THUC_HIEN → CHAM_DIEM → HOAN_TAT
 
 ## 📝 GHI CHÚ PHIÊN LÀM VIỆC CUỐI
 
-**Phiên**: 2026-11-28 12:55 | **Nền tảng**: Antigravity  
-**Đã làm**:
-- Triển khai trọn vẹn yêu cầu cấu hình phân phối điểm linh hoạt theo góp ý của Thầy (UC03):
-  * Cập nhật `PRESETS_CONFIG` với cơ cấu chuẩn: Đồ án (40% HD - 20% PB - 40% HĐ), Thực tập (40% HD - 30% NTT - 30% PB).
-  * Viết service nghiệp vụ `cap_nhat_trong_so_dot`, `khoi_tao_trong_so_mac_dinh`, `lay_trong_so_mac_dinh` và exception `TrongSoValidationError` tại `dots/services.py`.
-  * Thêm selector `get_dot_weights` tự động khởi tạo trọng số nếu chưa có.
-  * Thêm view `update_dot_weights_view` và route URL `update_dot_weights`.
-  * Tích hợp giao diện: Thẻ hiển thị tỷ lệ % + Modal tùy chỉnh `#updateWeightsModal` với thanh báo động realtime tính tổng trọng số.
-  * Viết 10 unit tests mới trong `dots/tests.py` đạt 100% PASS.
-  * Chạy toàn bộ test suite dự án: **47/47 tests PASS (0 errors)**.
+**Phiên**: 2026-12-01 | **Nền tảng**: VS Code Codex
+**Đã làm:** Hoàn thiện rà soát Sprint 4; phát hiện và sửa lỗi thiếu import `timezone` khiến dashboard Sprint 1 có thể lỗi khi render ngày mặc định. Bổ sung test render dashboard Sprint 1 ở trạng thái chuẩn bị/đã khóa và tăng khẳng định test dashboard Sprint 4 với fixture `THUC_HIEN`. Khóa preset sau khi đợt rời `CHUAN_BI` hoặc mốc đã có minh chứng; UC16 dùng `ngay_mo` để chặn nộp quá sớm. Không phát hiện thay đổi CSDL nào cần thêm ngoài migration cộng dồn đã áp dụng; dữ liệu cũ giữ `ngay_mo=NULL`.
 
-**Chưa làm / Bước tiếp theo**:
-- Tạo nhánh `feature/sprint4-thuchien` từ `feature/sprint3-detai`.
-- Bắt đầu triển khai Sprint 4 (UC16, UC17, UC18, UC31).
+**Xác minh phiên này:** `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected`; `migrate --check` không phát hiện migration chưa áp dụng; `manage.py test` — 96 tests PASS; `dots.0003_add_moc_opening_time` đã áp dụng. Đã sao lưu CSDL vào `local_backups/db.sqlite3.pre_ngay_mo_20261128` (được `.gitignore` bỏ qua); SHA-256 bản sao trùng file gốc trước migration. So sánh chỉ thấy thêm bản ghi migration; số lượng và nội dung 6 mốc hiện có được giữ nguyên, các mốc cũ có `ngay_mo=NULL`.
+
+**Working tree chưa commit/push.** Các thay đổi trên nhánh `feature/sprint4-thuchien` gồm Sprint 4 và phần tích hợp portal liên quan; chưa xóa/restore hàng loạt. Không chuyển UC16–UC18 sang cách gán của handoff cũ; luôn lấy `docs/Mô Tả Dự Án.md` làm chuẩn. Triển khai Sprint 4 đã sẵn sàng để chuyển sang lập kế hoạch Sprint 5; trước phát hành vẫn cần kiểm tra trực quan trên một đợt `THUC_HIEN` thật. Chưa rà soát toàn bộ route ngoài phạm vi Sprint 4.

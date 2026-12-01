@@ -369,28 +369,47 @@
         </div>
 
         {% if active_sub == 'enterprise' or not active_sub %}
+        {% if la_dot_thuc_tap %}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
             <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                 <h2 class="text-sm font-bold font-heading text-slate-900 flex items-center gap-2">
                     <span class="material-symbols-outlined text-blue-600">apartment</span>
                     <span>Đơn Vị Thực Tập Doanh Nghiệp (UC16)</span>
                 </h2>
-                <span class="text-xs text-emerald-700 font-semibold">{{ doanh_nghiep.trang_thai_text }}</span>
+                {% if noi_thuc_tap_obj %}
+                <span class="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Đã cập nhật đơn vị</span>
+                {% else %}
+                <span class="text-xs text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Chưa khai báo đơn vị</span>
+                {% endif %}
             </div>
+
+            {% if noi_thuc_tap_obj %}
             <div class="text-xs text-slate-600 grid grid-cols-1 md:grid-cols-3 gap-3">
-                <p>Công ty: <strong class="text-slate-900">{{ doanh_nghiep.ten_cong_ty }}</strong></p>
-                <p>Địa chỉ: <strong class="text-slate-800">{{ doanh_nghiep.dia_chi }}</strong></p>
-                <p>Cán bộ hướng dẫn DN: <strong class="text-slate-900">{{ doanh_nghiep.nguoi_huong_dan }}</strong></p>
+                <p>Công ty / Đơn vị: <strong class="text-slate-900 block mt-0.5">{{ noi_thuc_tap_obj.ten_don_vi }}</strong></p>
+                <p>Địa chỉ thực tập: <strong class="text-slate-800 block mt-0.5">{{ noi_thuc_tap_obj.dia_chi|default:"Chưa có" }}</strong></p>
+                <p>Cán bộ xác nhận DN: <strong class="text-slate-900 block mt-0.5">{{ noi_thuc_tap_obj.nguoi_xac_nhan }} ({{ noi_thuc_tap_obj.chuc_vu|default:"Cán bộ" }})</strong></p>
+                <p>Số điện thoại: <strong class="text-slate-800">{{ noi_thuc_tap_obj.so_dien_thoai|default:"--" }}</strong></p>
+                <p>Email liên hệ: <strong class="text-slate-800">{{ noi_thuc_tap_obj.email|default:"--" }}</strong></p>
+                <p>Ngày tiếp nhận: <strong class="text-slate-800">{{ noi_thuc_tap_obj.ngay_tiep_nhan|date:"d/m/Y"|default:"--" }}</strong></p>
             </div>
+            {% else %}
+            <div class="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
+                Bạn chưa cập nhật thông tin đơn vị thực tập tiếp nhận. Vui lòng bấm <strong>"Cập nhật thông tin DN"</strong> để lưu thông tin công ty và cán bộ hướng dẫn tại doanh nghiệp.
+            </div>
+            {% endif %}
+
             <div class="pt-2 flex items-center gap-2">
-                <button type="button" onclick="showToast('Tải biểu mẫu', 'Đang tải mẫu Giấy tiếp nhận thực tập của Trường ĐH Vinh...', 'info');" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <button type="button" onclick="showToast('Tải biểu mẫu', 'Đang tải mẫu Giấy tiếp nhận thực tập của Trường ĐH Vinh...', 'info');" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
                     Tải mẫu Giấy tiếp nhận
                 </button>
-                <button type="button" onclick="showToast('Đơn vị thực tập', 'Đang mở biểu mẫu cập nhật thông tin doanh nghiệp tiếp nhận...', 'info');" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                {% if co_the_nop_minh_chung %}
+                <button type="button" onclick="document.getElementById('svEnterpriseModal').classList.remove('hidden');" class="px-3 py-1.5 bg-blue-700 text-white rounded-lg text-xs font-semibold hover:bg-blue-800 cursor-pointer shadow-xs">
                     Cập nhật thông tin DN
                 </button>
+                {% endif %}
             </div>
         </section>
+        {% endif %}
         {% endif %}
 
         {% if active_sub == 'logs' or not active_sub %}
@@ -400,115 +419,129 @@
                 <div>
                     <h2 class="text-sm font-bold font-heading text-slate-900 flex items-center gap-2">
                         <span class="material-symbols-outlined text-blue-600">checklist</span>
-                        <span>Danh Mục Tài Liệu Thầy Hướng Dẫn (TS. Cao Thanh Sơn) Yêu Cầu Nộp</span>
+                        <span>Danh Mục Mốc Thời Gian & Yêu Cầu Tiến Độ Của Đợt (UC16)</span>
                     </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Sinh viên cần chuẩn bị đầy đủ các sản phẩm dưới đây theo đúng hướng dẫn của thầy</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Sinh viên chuẩn bị đầy đủ các sản phẩm và nộp minh chứng trước hạn cuối</p>
                 </div>
-                <div class="space-y-1 sm:w-48 self-start sm:self-auto shrink-0">
-                    <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
-                        <span>Tiến độ hoàn thành</span>
-                        <span class="text-emerald-700 font-bold">75%</span>
-                    </div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 border border-slate-200 overflow-hidden">
-                        <div class="bg-emerald-600 h-2 rounded-full transition-all duration-500" style="width: 75%"></div>
-                    </div>
-                    <span class="text-[11px] text-slate-500 block text-right">Đã nộp 3 / 4 yêu cầu</span>
-                </div>
+                {% if co_the_nop_minh_chung %}
+                <button type="button" onclick="document.getElementById('svSubmitEvidenceModal').classList.remove('hidden');" class="px-3.5 py-1.5 bg-blue-700 text-white rounded-xl text-xs font-semibold hover:bg-blue-800 transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer shadow-xs">
+                    <span class="material-symbols-outlined text-sm">upload_file</span>
+                    <span>Nộp minh chứng mới</span>
+                </button>
+                {% else %}
+                <span class="text-xs text-slate-500">Hồ sơ hiện ở chế độ xem; chưa thể nộp minh chứng.</span>
+                {% endif %}
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <!-- Mục 1: Báo cáo PDF -->
-                <div class="p-3.5 bg-emerald-50/50 border border-emerald-200 rounded-xl space-y-2">
+                {% for moc in mocs_tien_do %}
+                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                     <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="font-bold text-slate-900 block">1. Báo cáo tiến độ định kỳ (.PDF)</span>
-                            <p class="text-slate-500 text-[11px] mt-0.5">Trình bày mục tiêu, kết quả tuần và khó khăn</p>
-                        </div>
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">Đã nộp</span>
+                        <span class="font-bold text-slate-900 block font-heading">{{ moc.ten_moc }}</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                            Hạn: {{ moc.han_cuoi|date:"d/m/Y H:i" }}
+                        </span>
                     </div>
-                    <div class="text-[11px] text-slate-600 pt-1 border-t border-emerald-200/60 flex items-center justify-between">
-                        <span class="truncate font-mono">Bao_cao_tuan8_Manh.pdf</span>
-                        <a href="javascript:void(0)" onclick="showToast('Xem file', 'Đang mở tệp báo cáo PDF đã nộp...', 'info')" class="text-blue-600 font-semibold hover:underline">Xem lại</a>
-                    </div>
+                    {% if moc.mo_ta %}
+                    <p class="text-slate-500 text-[11px]">{{ moc.mo_ta }}</p>
+                    {% endif %}
                 </div>
-
-                <!-- Mục 2: Git Repo -->
-                <div class="p-3.5 bg-emerald-50/50 border border-emerald-200 rounded-xl space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="font-bold text-slate-900 block">2. Mã nguồn & Kho lưu trữ Git</span>
-                            <p class="text-slate-500 text-[11px] mt-0.5">Đường dẫn GitHub / GitLab chính thức</p>
-                        </div>
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">Đã nộp</span>
-                    </div>
-                    <div class="text-[11px] text-slate-600 pt-1 border-t border-emerald-200/60 flex items-center justify-between">
-                        <span class="truncate font-mono">github.com/manhnt/kltn-2026</span>
-                        <a href="javascript:void(0)" onclick="showToast('Mã nguồn', 'Đang mở đường dẫn kho mã nguồn GitHub...', 'info')" class="text-blue-600 font-semibold hover:underline">Mở link</a>
-                    </div>
+                {% empty %}
+                <div class="col-span-2 p-3 bg-slate-50 rounded-xl text-slate-500 text-xs text-center">
+                    Đợt này hiện chưa thiết lập mốc tiến độ cụ thể. Sinh viên có thể nộp minh chứng tự do dưới đây.
                 </div>
-
-                <!-- Mục 3: CSDL -->
-                <div class="p-3.5 bg-emerald-50/50 border border-emerald-200 rounded-xl space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="font-bold text-slate-900 block">3. Bản vẽ CSDL & Kiến trúc hệ thống</span>
-                            <p class="text-slate-500 text-[11px] mt-0.5">Sơ đồ ERD hoặc script tạo bảng CSDL (.SQL, .PNG)</p>
-                        </div>
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">Đã nộp</span>
-                    </div>
-                    <div class="text-[11px] text-slate-600 pt-1 border-t border-emerald-200/60 flex items-center justify-between">
-                        <span class="truncate font-mono">CSDL_He_thong_v2.png</span>
-                        <a href="javascript:void(0)" onclick="showToast('Xem sơ đồ', 'Đang tải bản vẽ sơ đồ CSDL...', 'info')" class="text-blue-600 font-semibold hover:underline">Xem lại</a>
-                    </div>
-                </div>
-
-                <!-- Mục 4: Video Demo (Chưa nộp) -->
-                <div class="p-3.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="font-bold text-slate-900 block">4. Video demo tính năng sản phẩm</span>
-                            <p class="text-slate-500 text-[11px] mt-0.5">Quay màn hình chạy thử 3-5 phút (Drive / YouTube)</p>
-                        </div>
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">Chưa nộp</span>
-                    </div>
-                    <div class="text-[11px] pt-1 border-t border-amber-200 flex items-center justify-between">
-                        <span class="text-slate-400 italic">Chưa cập nhật link video</span>
-                        <button type="button" onclick="showToast('Nộp video demo', 'Đang mở biểu mẫu dán link Google Drive video demo...', 'info')" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold text-[11px]">
-                            Nộp mục này
-                        </button>
-                    </div>
-                </div>
+                {% endfor %}
             </div>
         </section>
 
-        <!-- Nhật ký nộp minh chứng -->
+        <!-- Nhật ký nộp minh chứng (UC16, UC17) -->
         <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
             <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
                 <h2 class="text-sm font-bold font-heading text-slate-900 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-blue-600">upload_file</span>
-                    <span>Nhật Ký Nộp Minh Chứng & Báo Cáo Tiến Độ (UC17)</span>
+                    <span class="material-symbols-outlined text-blue-600">history_edu</span>
+                    <span>Lịch Sử Nộp Minh Chứng & Nhận Xét Của GVHD (UC16, UC17)</span>
                 </h2>
-                <button type="button" onclick="showToast('Nộp minh chứng', 'Đang mở biểu mẫu tải lên minh chứng tiến độ tuần (PDF/ZIP)...', 'info');" class="px-3.5 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition">
-                    + Nộp minh chứng mới
-                </button>
+                <span class="text-xs text-slate-500 font-medium">Tổng số: {{ danh_sach_minh_chung|length }} lần nộp</span>
             </div>
 
             <div class="divide-y divide-slate-100">
-                {% for row in minh_chung_tuan %}
-                <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="font-mono font-bold bg-slate-100 px-2 py-0.5 rounded text-slate-800">{{ row.tuan }}</span>
-                            <span class="font-bold text-slate-900 text-sm font-heading">{{ row.tieu_de }}</span>
-                            <span class="text-slate-400">({{ row.ngay_nop }})</span>
+                {% for mc in danh_sach_minh_chung %}
+                <div class="p-4 space-y-2 text-xs hover:bg-slate-50/60 transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-900 text-sm font-heading">{{ mc.moc.ten_moc|default:"Minh chứng tiến độ" }}</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                                {{ mc.get_loai_display }}
+                            </span>
+                            {% if mc.tre_han %}
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                Nộp trễ hạn
+                            </span>
+                            {% else %}
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                Đúng hạn
+                            </span>
+                            {% endif %}
+                            <span class="text-slate-400 text-[11px]">{{ mc.ngay_nop|date:"d/m/Y H:i" }}</span>
                         </div>
-                        <p class="text-slate-600 mt-1 italic">
-                            Lời phê của TS. Cao Thanh Sơn: "{{ row.loi_phe }}"
-                        </p>
+                        <span class="px-2.5 py-0.5 rounded text-xs font-medium shrink-0 {% if mc.trang_thai == 'CO_NHAN_XET' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">
+                            {{ mc.get_trang_thai_display }}
+                        </span>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded text-xs font-medium shrink-0 bg-slate-100 text-slate-800 border border-slate-200">
-                        {{ row.trang_thai_text }}
-                    </span>
+
+                    {% if mc.ghi_chu %}
+                    <p class="text-slate-700 text-xs bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                        {{ mc.ghi_chu }}
+                    </p>
+                    {% endif %}
+
+                    <!-- Tệp đính kèm & Liên kết ngoài -->
+                    {% if mc.cac_tep_dinh_kem.all %}
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        {% for tep in mc.cac_tep_dinh_kem.all %}
+                        {% if tep.la_lien_ket_ngoai %}
+                        <a href="{{ tep.duong_dan }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-blue-300 rounded-lg text-blue-700 hover:bg-blue-50 text-xs font-semibold transition">
+                            <span class="material-symbols-outlined text-sm">open_in_new</span>
+                            <span>{{ tep.ten_tep|default:"Mở liên kết ngoài" }}</span>
+                        </a>
+                        {% else %}
+                        <a href="{% url 'thuchien:tai_tep_minh_chung' tep.id %}" class="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-300 rounded-lg text-slate-800 hover:bg-slate-50 text-xs font-medium transition">
+                            <span class="material-symbols-outlined text-sm text-slate-600">attachment</span>
+                            <span>{{ tep.ten_tep }}</span>
+                            {% if tep.kich_thuoc %}
+                            <span class="text-slate-400 text-[10px]">({{ tep.kich_thuoc|filesizeformat }})</span>
+                            {% endif %}
+                        </a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Nhận xét của Giảng viên hướng dẫn -->
+                    {% if mc.cac_nhan_xet_cua_gv.all %}
+                    <div class="mt-2 p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1">
+                        <span class="text-xs font-bold text-amber-900 flex items-center gap-1 font-heading">
+                            <span class="material-symbols-outlined text-sm">feedback</span>
+                            <span>Nhận xét của Giảng viên hướng dẫn:</span>
+                        </span>
+                        {% for nx in mc.cac_nhan_xet_cua_gv.all %}
+                        <div class="text-xs text-slate-800">
+                            <p class="italic leading-relaxed">"{{ nx.noi_dung }}"</p>
+                            <span class="text-[10px] text-slate-500 block mt-0.5">
+                                — {{ nx.giang_vien.nguoi_dung.ho_ten }} • {{ nx.thoi_gian|date:"d/m/Y H:i" }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="p-8 text-center text-xs text-slate-500 space-y-2">
+                    <span class="material-symbols-outlined text-3xl text-slate-400 block">assignment_late</span>
+                    <p>Bạn chưa nộp minh chứng nào cho đợt này.</p>
+                    <button type="button" onclick="document.getElementById('svSubmitEvidenceModal').classList.remove('hidden');" class="px-4 py-1.5 bg-blue-700 text-white rounded-lg font-semibold hover:bg-blue-800 cursor-pointer shadow-xs">
+                        Nộp minh chứng đầu tiên
+                    </button>
                 </div>
                 {% endfor %}
             </div>
@@ -598,4 +631,151 @@
     {% endif %}
 
 </div>
+
+{% if la_dot_thuc_tap and co_the_nop_minh_chung %}
+<!-- ================= MODAL CẬP NHẬT ĐƠN VỊ THỰC TẬP (UC16) ================= -->
+<div id="svEnterpriseModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <h3 class="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-600">apartment</span>
+                <span>Cập Nhật Đơn Vị Thực Tập Doanh Nghiệp (UC16)</span>
+            </h3>
+            <button type="button" onclick="document.getElementById('svEnterpriseModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <span class="material-symbols-outlined text-xl">close</span>
+            </button>
+        </div>
+
+        <form method="POST" action="{% url 'thuchien:sinh_vien_luu_noi_thuc_tap' %}" class="space-y-3 text-xs">
+            {% csrf_token %}
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                    Tên công ty / Doanh nghiệp tiếp nhận: <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="ten_don_vi" required value="{{ noi_thuc_tap_obj.ten_don_vi|default:'' }}" placeholder="Ví dụ: Công ty Cổ phần Công nghệ VNPT Nghệ An" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                    Địa chỉ trụ sở / Chi nhánh làm việc:
+                </label>
+                <input type="text" name="dia_chi" value="{{ noi_thuc_tap_obj.dia_chi|default:'' }}" placeholder="Ví dụ: Số 1 Hồ Tùng Mậu, TP. Vinh, Nghệ An" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                        Cán bộ hướng dẫn / Người ký xác nhận: <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" name="nguoi_xac_nhan" required value="{{ noi_thuc_tap_obj.nguoi_xac_nhan|default:'' }}" placeholder="Họ và tên cán bộ" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                        Chức vụ cán bộ:
+                    </label>
+                    <input type="text" name="chuc_vu" value="{{ noi_thuc_tap_obj.chuc_vu|default:'' }}" placeholder="Trưởng phòng KT / Giám đốc" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                        Số điện thoại liên hệ:
+                    </label>
+                    <input type="tel" name="so_dien_thoai" value="{{ noi_thuc_tap_obj.so_dien_thoai|default:'' }}" placeholder="0912..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                        Email liên hệ:
+                    </label>
+                    <input type="email" name="email" value="{{ noi_thuc_tap_obj.email|default:'' }}" placeholder="contact@company.com" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('svEnterpriseModal').classList.add('hidden')" class="px-4 py-2 border border-slate-300 rounded-xl text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    Hủy
+                </button>
+                <button type="submit" class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl font-bold shadow-xs cursor-pointer">
+                    Lưu thông tin doanh nghiệp
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if co_the_nop_minh_chung %}
+<!-- ================= MODAL NỘP MINH CHỨNG TIẾN ĐỘ (UC16) ================= -->
+<div id="svSubmitEvidenceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <h3 class="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-600">upload_file</span>
+                <span>Nộp Minh Chứng Báo Cáo Tiến Độ (UC16)</span>
+            </h3>
+            <button type="button" onclick="document.getElementById('svSubmitEvidenceModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <span class="material-symbols-outlined text-xl">close</span>
+            </button>
+        </div>
+
+        <form method="POST" action="{% url 'thuchien:sinh_vien_nop_minh_chung' %}" enctype="multipart/form-data" class="space-y-3 text-xs">
+            {% csrf_token %}
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                    Mốc tiến độ (bắt buộc với minh chứng tiến độ):
+                </label>
+                <select name="moc_id" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+                    <option value="">-- Chỉ dùng lựa chọn này cho giấy xác nhận thực tập --</option>
+                    {% for moc in mocs_tien_do %}
+                    <option value="{{ moc.id }}">{{ moc.ten_moc }} (Hạn: {{ moc.han_cuoi|date:"d/m/Y H:i" }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                    Loại minh chứng nộp: <span class="text-rose-500">*</span>
+                </label>
+                <select name="loai" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+                    <option value="TIEN_DO">Minh chứng tiến độ định kỳ</option>
+                    {% if la_dot_thuc_tap %}
+                    <option value="GIAY_XAC_NHAN">Giấy xác nhận của đơn vị thực tập</option>
+                    {% endif %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                    Đường dẫn liên kết ngoài (GitHub / Google Drive / Demo URL):
+                </label>
+                <input type="url" name="link_url" placeholder="https://github.com/... hoặc https://drive.google.com/..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                    Tệp tài liệu đính kèm (PDF, ZIP, PNG, SQL...):
+                </label>
+                <input type="file" name="file_minh_chung" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-200 file:text-slate-800 hover:file:bg-slate-300">
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1 font-heading">
+                    Ghi chú tóm tắt nội dung tiến độ đạt được:
+                </label>
+                <textarea name="ghi_chu" rows="3" placeholder="Tóm tắt công việc đã hoàn thành trong giai đoạn này, những khó khăn nếu có..." class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('svSubmitEvidenceModal').classList.add('hidden')" class="px-4 py-2 border border-slate-300 rounded-xl text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    Hủy
+                </button>
+                <button type="submit" class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl font-bold shadow-xs cursor-pointer">
+                    Gửi minh chứng cho GVHD
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

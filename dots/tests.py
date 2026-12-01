@@ -1,3 +1,4 @@
+from datetime import datetime
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.utils import timezone
@@ -5,19 +6,25 @@ from core.constants import (
     DotLoai,
     DotTrangThai,
     HinhThucCham,
+    MinhChungLoai,
     ThanhPhanDiem,
 )
 from accounts.models import nguoi_dung
 from organization.models import khoa
-from dots.models import dot, dot_trong_so
+from dots.models import dot, dot_moc_thoi_gian, dot_trong_so
 from dots.services import (
+    DotConfigurationError,
     TrongSoValidationError,
     lay_trong_so_mac_dinh,
     khoi_tao_trong_so_mac_dinh,
+    cap_nhat_cau_hinh_dot_preset,
     cap_nhat_trong_so_dot,
 )
 from dots.selectors import get_dot_weights
 from hethong.models import nhat_ky_he_thong
+from hoso.models import ho_so
+from organization.models import sinh_vien
+from thuchien.models import minh_chung
 
 
 class DotWeightConfigurationTestCase(TestCase):
@@ -72,6 +79,85 @@ class DotWeightConfigurationTestCase(TestCase):
             hinh_thuc_cham=HinhThucCham.PHAN_BIEN,
             nguoi_tao=self.user_tk
         )
+
+    def test_preset_assigns_open_time_and_deadline_in_order(self):
+        start = timezone.make_aware(datetime(2026, 1, 5, 9, 0))
+        cap_nhat_cau_hinh_dot_preset(
+            dot_obj=self.dot_do_an,
+            preset_key="DO_AN_15_TUAN",
+            ngay_bat_dau=start,
+            tong_so_tuan=15,
+            nguoi_thuc_hien=self.user_tk,
+        )
+        mocs = list(self.dot_do_an.cac_moc_thoi_gian.order_by("thu_tu"))
+
+        self.assertEqual(mocs[0].ngay_mo, start)
+        self.assertEqual(mocs[1].ngay_mo, mocs[0].han_cuoi)
+        self.assertEqual(mocs[2].ngay_mo, mocs[1].han_cuoi)
+        self.assertTrue(all(moc.ngay_mo <= moc.han_cuoi for moc in mocs))
+
+    def test_preset_cannot_rewrite_milestones_after_preparation(self):
+        cap_nhat_cau_hinh_dot_preset(
+            dot_obj=self.dot_do_an,
+            preset_key="DO_AN_15_TUAN",
+            ngay_bat_dau=timezone.now(),
+            tong_so_tuan=15,
+            nguoi_thuc_hien=self.user_tk,
+        )
+        original = list(self.dot_do_an.cac_moc_thoi_gian.values_list("id", "ma_moc"))
+        self.dot_do_an.trang_thai = DotTrangThai.PHAN_CONG
+        self.dot_do_an.save(update_fields=["trang_thai"])
+
+        with self.assertRaises(DotConfigurationError):
+            cap_nhat_cau_hinh_dot_preset(
+                dot_obj=self.dot_do_an,
+                preset_key="THUC_TAP_10_TUAN",
+                ngay_bat_dau=timezone.now(),
+                tong_so_tuan=10,
+                nguoi_thuc_hien=self.user_tk,
+            )
+
+        self.assertEqual(
+            list(self.dot_do_an.cac_moc_thoi_gian.values_list("id", "ma_moc")),
+            original,
+        )
+
+    def test_preset_cannot_delete_milestone_with_submitted_evidence(self):
+        cap_nhat_cau_hinh_dot_preset(
+            dot_obj=self.dot_do_an,
+            preset_key="DO_AN_15_TUAN",
+            ngay_bat_dau=timezone.now(),
+            tong_so_tuan=15,
+            nguoi_thuc_hien=self.user_tk,
+        )
+        moc = self.dot_do_an.cac_moc_thoi_gian.filter(loai_moc="NOP_TIEN_DO").first()
+        student_user = nguoi_dung.objects.create(
+            ma_dinh_danh_cong="SV_MOC_TEST",
+            ho_ten="Sinh viên kiểm thử",
+            loai_nguoi_dung="SINH_VIEN",
+        )
+        student = sinh_vien.objects.create(
+            nguoi_dung=student_user,
+            ma_sinh_vien="SV_MOC_TEST",
+            khoa=self.khoa_cntt,
+        )
+        dossier = ho_so.objects.create(dot=self.dot_do_an, sinh_vien=student)
+        minh_chung.objects.create(
+            ho_so=dossier,
+            moc=moc,
+            loai=MinhChungLoai.TIEN_DO,
+        )
+
+        with self.assertRaises(DotConfigurationError):
+            cap_nhat_cau_hinh_dot_preset(
+                dot_obj=self.dot_do_an,
+                preset_key="THUC_TAP_10_TUAN",
+                ngay_bat_dau=timezone.now(),
+                tong_so_tuan=10,
+                nguoi_thuc_hien=self.user_tk,
+            )
+
+        self.assertTrue(dot_moc_thoi_gian.objects.filter(pk=moc.pk).exists())
 
     def test_lay_trong_so_mac_dinh_do_an(self):
         """Đồ án mặc định: HUONG_DAN 40%, PHAN_BIEN 20%, HOI_DONG 40% (Tổng = 100%)"""

@@ -50,6 +50,8 @@ db.sqlite3-journal
 staticfiles/
 media/excel_imports/*
 !media/excel_imports/.gitkeep
+private_media/
+local_backups/
 
 # IDEs and Editors
 .idea/

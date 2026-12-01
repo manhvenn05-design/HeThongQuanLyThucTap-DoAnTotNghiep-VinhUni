@@ -9,6 +9,7 @@ from core.constants import (
     DotLoai,
     DotTrangThai,
     LoaiNguoiDung,
+    HoSoTrangThai,
     BanPhanCongTrangThai,
     PhanCongHuongDanTrangThai,
 )
@@ -127,11 +128,78 @@ class OrganizationPortalTests(TestCase):
         self.assertTrue(data["can_xac_nhan"])
         self.assertEqual(data["cho_xac_nhan_count"], 1)
 
+    def test_lecturer_portal_uses_active_implementation_dot_for_progress(self):
+        active_dot = dot.objects.create(
+            ma_dot="DOT26_THUC_HIEN",
+            ten_dot="Đợt thực hiện",
+            loai=DotLoai.THUC_TAP,
+            hoc_ky=2,
+            nam_hoc="2026-2027",
+            khoa=self.khoa,
+            trang_thai=DotTrangThai.THUC_HIEN,
+            nguoi_tao=self.nd_gv,
+        )
+        active_hs = ho_so.objects.create(
+            dot=active_dot,
+            sinh_vien=self.sv,
+            giang_vien_huong_dan=self.gv,
+            trang_thai=HoSoTrangThai.DANG_THUC_HIEN,
+        )
+
+        data = lay_du_lieu_cong_giang_vien(self.user_gv)
+        self.assertEqual(data["current_dot"], active_dot)
+        self.assertEqual(data["tien_do_sinh_vien_list"][0]["ho_so"], active_hs)
+
+    def test_student_portal_prefers_active_implementation_dossier(self):
+        active_dot = dot.objects.create(
+            ma_dot="DOT26_SV_THUC_HIEN",
+            ten_dot="Đợt thực hiện của sinh viên",
+            loai=DotLoai.THUC_TAP,
+            hoc_ky=2,
+            nam_hoc="2026-2027",
+            khoa=self.khoa,
+            trang_thai=DotTrangThai.THUC_HIEN,
+            nguoi_tao=self.nd_gv,
+        )
+        active_hs = ho_so.objects.create(
+            dot=active_dot,
+            sinh_vien=self.sv,
+            trang_thai=HoSoTrangThai.DANG_THUC_HIEN,
+        )
+
+        data = lay_du_lieu_cong_sinh_vien(self.user_sv)
+        self.assertEqual(data["current_dot"], active_dot)
+        self.assertEqual(data["ho_so"], active_hs)
+        self.assertTrue(data["co_the_nop_minh_chung"])
+        self.assertTrue(data["la_dot_thuc_tap"])
+
     def test_lay_du_lieu_cong_sinh_vien_uc11_truoc_khi_cong_bo(self):
         """UC11: Trước khi công bố chính thức, da_co_gvhd = False"""
         data = lay_du_lieu_cong_sinh_vien(self.user_sv, self.dot.id)
         self.assertFalse(data["thong_tin_sv"]["da_co_gvhd"])
         self.assertIsNone(data["thong_tin_sv"]["gvhd_ho_ten"])
+
+    def test_student_without_dossier_never_receives_another_students_dossier(self):
+        """Tài khoản SV có profile nhưng chưa có hồ sơ không bị fallback sang hồ sơ mẫu."""
+        nd_khac = nguoi_dung.objects.create(
+            ma_dinh_danh_cong="22A1999",
+            ho_ten="Sinh viên chưa có hồ sơ",
+            email="sv1999@student.vinhuni.edu.vn",
+            loai_nguoi_dung=LoaiNguoiDung.SINH_VIEN,
+        )
+        sinh_vien.objects.create(
+            nguoi_dung=nd_khac,
+            ma_sinh_vien="22A1999",
+            khoa=self.khoa,
+        )
+        user_khac = User.objects.create_user(
+            username="22A1999",
+            email="sv1999@student.vinhuni.edu.vn",
+        )
+
+        data = lay_du_lieu_cong_sinh_vien(user_khac, self.dot.id)
+        self.assertEqual(data["sinh_vien"].ma_sinh_vien, "22A1999")
+        self.assertIsNone(data["ho_so"])
 
     def test_lay_du_lieu_cong_sinh_vien_uc11_sau_khi_cong_bo(self):
         """UC11: Khi đã công bố chính thức và hồ sơ có GVHD, da_co_gvhd = True"""
@@ -144,9 +212,21 @@ class OrganizationPortalTests(TestCase):
         self.assertEqual(data["thong_tin_sv"]["gvhd_ma_cb"], "CB_GV01")
 
     def test_giangvien_portal_view_renders(self):
+        self.client.force_login(self.user_gv)
         response = self.client.get("/giangvien/")
         self.assertEqual(response.status_code, 200)
 
     def test_sinhvien_portal_view_renders(self):
+        self.client.force_login(self.user_sv)
         response = self.client.get("/sinhvien/")
         self.assertEqual(response.status_code, 200)
+
+    def test_student_portal_hides_internship_ui_for_thesis_dot(self):
+        self.dot.loai = DotLoai.DO_AN
+        self.dot.save(update_fields=["loai"])
+        self.client.force_login(self.user_sv)
+
+        response = self.client.get("/sinhvien/?step=3&sub=enterprise")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Cập nhật thông tin DN")
+        self.assertNotContains(response, "GIAY_XAC_NHAN")

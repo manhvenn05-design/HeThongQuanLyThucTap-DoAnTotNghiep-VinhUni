@@ -33,7 +33,7 @@ Mọi ứng dụng Django (`dots`, `hoso`, `phancong`, `detai`, `thuchien`, `cha
 
 | Tầng | Tên file | Trách nhiệm bắt buộc | Điều cấm tuyệt đối |
 | :--- | :--- | :--- | :--- |
-| **Model** | `models.py` | Định nghĩa bảng, kiểu dữ liệu, khóa ngoại, constraints | ❌ CẤM tự ý đổi tên bảng, đổi tên cột, thêm cột ngoài CSDL 32 bảng |
+| **Model** | `models.py` | Định nghĩa bảng, kiểu dữ liệu, khóa ngoại, constraints | ❌ CẤM tự ý đổi/xóa bảng, cột, enum; chỉ thêm cột khi nghiệp vụ cần, tài liệu được cập nhật và có migration cộng dồn |
 | **Services** | `services.py` | Toàn bộ logic nghiệp vụ, thuật toán, validation, chuyển trạng thái | ❌ CẤM gọi `.update(trang_thai=...)` trực tiếp trong views |
 | **State** | `core/state.py` | **Dịch vụ chuyển trạng thái duy nhất**: Mọi thay đổi `dot.trang_thai` và `ho_so.trang_thai` PHẢI qua đây | ❌ CẤM chuyển trạng thái đợt / hồ sơ bên ngoài `core/state.py` |
 | **Selectors**| `selectors.py` | Chứa toàn bộ câu truy vấn (queries) có phân quyền theo User/Khoa/Vai trò | ❌ CẤM viết ORM queries phức tạp trong Views |

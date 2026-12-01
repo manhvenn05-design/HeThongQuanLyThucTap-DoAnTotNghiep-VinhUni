@@ -1,4 +1,6 @@
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import F, Q
 from django.utils import timezone
 from core.constants import (
     DotLoai,
@@ -81,6 +83,12 @@ class dot_moc_thoi_gian(models.Model):
         verbose_name="Loại mốc thời gian"
     )
     thu_tu = models.PositiveSmallIntegerField(default=1, verbose_name="Thứ tự hiển thị")
+    ngay_mo = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Thời điểm bắt đầu nhận bài",
+        help_text="Để trống chỉ dành cho mốc cũ chưa có dữ liệu; mốc mới nên có ngày mở.",
+    )
     han_cuoi = models.DateTimeField(verbose_name="Hạn cuối mốc")
 
     class Meta:
@@ -92,8 +100,19 @@ class dot_moc_thoi_gian(models.Model):
             models.UniqueConstraint(
                 fields=["dot", "ma_moc"],
                 name="uq_dot_moc_thoi_gian_dot_ma_moc"
-            )
+            ),
+            models.CheckConstraint(
+                condition=Q(ngay_mo__isnull=True) | Q(ngay_mo__lte=F("han_cuoi")),
+                name="ck_dot_moc_ngay_mo_lte_han_cuoi",
+            ),
         ]
+
+    def clean(self):
+        super().clean()
+        if self._state.adding and self.ngay_mo is None:
+            raise ValidationError({"ngay_mo": "Mốc mới cần có thời điểm bắt đầu nhận bài."})
+        if self.ngay_mo and self.han_cuoi and self.ngay_mo > self.han_cuoi:
+            raise ValidationError({"ngay_mo": "Thời điểm mở không được sau hạn cuối."})
 
     def __str__(self):
         return f"{self.dot.ma_dot} - {self.ten_moc} (Hạn: {self.han_cuoi.strftime('%d/%m/%Y %H:%M')})"

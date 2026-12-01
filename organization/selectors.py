@@ -12,6 +12,7 @@ from hoso.models import ho_so
 from phancong.models import ban_phan_cong, phan_cong_huong_dan
 from detai.models import de_tai, de_tai_goi_y
 from core.constants import (
+    DotLoai,
     DotTrangThai,
     BanPhanCongTrangThai,
     PhanCongHuongDanTrangThai,
@@ -23,6 +24,13 @@ from detai.selectors import (
     lay_danh_sach_de_tai_goi_y_cua_gv,
     lay_hang_doi_duyet_de_tai_cho_gv,
     lay_de_tai_goi_y_cho_sinh_vien,
+)
+from thuchien.selectors import (
+    lay_dot_thuc_hien,
+    lay_tien_do_sinh_vien_cho_gvhd,
+    lay_danh_sach_minh_chung_cua_ho_so,
+    lay_thong_tin_noi_thuc_tap_cua_ho_so,
+    lay_mocs_tien_do_cua_dot,
 )
 
 
@@ -44,6 +52,10 @@ def get_current_lecturer(user: Optional[User]) -> Optional[giang_vien]:
             ).select_related("nguoi_dung", "khoa", "bo_mon").first()
             if gv:
                 return gv
+
+        # Tài khoản đã xác thực nhưng chưa liên kết hồ sơ giảng viên thì không
+        # được mượn danh tính mẫu của chế độ preview.
+        return None
 
     # Fallback cho chế độ demo / phát triển: TS. Cao Thanh Sơn (CB_GV01)
     gv = giang_vien.objects.filter(ma_can_bo="CB_GV01").select_related("nguoi_dung", "khoa", "bo_mon").first()
@@ -71,6 +83,10 @@ def get_current_student(user: Optional[User]) -> Optional[sinh_vien]:
             if sv:
                 return sv
 
+        # Tài khoản đã xác thực nhưng chưa liên kết hồ sơ sinh viên thì không
+        # được mượn danh tính mẫu của chế độ preview.
+        return None
+
     # Fallback cho chế độ demo / phát triển: SV đầu tiên có hồ sơ trong đợt
     hs_first = ho_so.objects.select_related("sinh_vien__nguoi_dung", "sinh_vien__khoa").first()
     if hs_first:
@@ -85,7 +101,11 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
     BẢO MẬT: TUYỆT ĐỐI KHÔNG TRẢ VỀ diem_dau_vao (Rule 3).
     """
     gv = get_current_lecturer(user)
-    current_dot = lay_dot_phan_cong(dot_id)
+    current_dot = (
+        lay_dot_phan_cong(dot_id)
+        if dot_id
+        else lay_dot_thuc_hien() or lay_dot_phan_cong()
+    )
 
     bpc = None
     danh_sach_huong_dan = []
@@ -164,6 +184,9 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
     hang_doi_dt = lay_hang_doi_duyet_de_tai_cho_gv(gv, current_dot) if (gv and current_dot) else {}
     de_tai_cho_duyet_count = hang_doi_dt.get("cho_duyet_count", 0)
 
+    # Tiến độ & Minh chứng của sinh viên hướng dẫn (Sprint 4 - UC17, UC18)
+    tien_do_sinh_vien_list = lay_tien_do_sinh_vien_cho_gvhd(gv, current_dot) if (gv and current_dot) else []
+
     # Nếu chưa có phân công trong CSDL (trước khi Snake draft chạy), hiển thị danh sách rỗng hoặc mẫu thông báo
     so_sv_huong_dan = len([d for d in danh_sach_huong_dan if d.get("trang_thai_pc") != PhanCongHuongDanTrangThai.TU_CHOI])
 
@@ -180,6 +203,7 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
         "de_tai_goi_y_list": de_tai_goi_y_list,
         "hang_doi_dt": hang_doi_dt,
         "de_tai_cho_duyet_count": de_tai_cho_duyet_count,
+        "tien_do_sinh_vien_list": tien_do_sinh_vien_list,
         "so_sv_huong_dan": so_sv_huong_dan,
         "so_sv_toi_da": so_sv_toi_da,
         "cho_xac_nhan_count": cho_xac_nhan_count,
@@ -202,7 +226,11 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
     Tuân thủ UC11: Nếu chưa công bố chính thức, hiển thị thông báo chờ.
     """
     sv = get_current_student(user)
-    current_dot = lay_dot_phan_cong(dot_id)
+    current_dot = (
+        lay_dot_phan_cong(dot_id)
+        if dot_id
+        else lay_dot_thuc_hien() or lay_dot_phan_cong()
+    )
 
     hs = None
     if sv:
@@ -213,24 +241,13 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
                 "giang_vien_huong_dan__bo_mon",
                 "giang_vien_huong_dan__khoa"
             ).first()
-        if not hs:
+        if not hs and current_dot is None and dot_id is None:
             hs = ho_so.objects.filter(sinh_vien=sv).select_related(
                 "dot",
                 "giang_vien_huong_dan__nguoi_dung",
                 "giang_vien_huong_dan__bo_mon",
                 "giang_vien_huong_dan__khoa"
             ).order_by("-id").first()
-
-    # Fallback nếu sv hiện tại chưa có hồ sơ nhưng đợt có hồ sơ (chế độ demo)
-    if not hs and current_dot:
-        hs = ho_so.objects.filter(dot=current_dot).select_related(
-            "sinh_vien__nguoi_dung",
-            "sinh_vien__khoa",
-            "giang_vien_huong_dan__nguoi_dung",
-            "giang_vien_huong_dan__bo_mon"
-        ).first()
-        if hs:
-            sv = hs.sinh_vien
 
     # Kiểm tra GVHD chính thức (UC11)
     da_co_gvhd = False
@@ -292,6 +309,12 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
     # Ngân hàng đề tài gợi ý của GVHD phụ trách sinh viên này (UC13)
     de_tai_goi_y_list = lay_de_tai_goi_y_cho_sinh_vien(hs) if hs else []
 
+    # Thông tin nơi thực tập & Lịch sử nộp minh chứng (Sprint 4 - UC16)
+    noi_thuc_tap_obj = lay_thong_tin_noi_thuc_tap_cua_ho_so(hs) if hs else None
+    danh_sach_minh_chung = lay_danh_sach_minh_chung_cua_ho_so(hs) if hs else []
+    dot_target = current_dot or (hs.dot if hs else None)
+    mocs_tien_do = lay_mocs_tien_do_cua_dot(dot_target) if dot_target else []
+
     return {
         "sinh_vien": sv,
         "ho_so": hs,
@@ -299,6 +322,15 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
         "thong_tin_sv": thong_tin_sv,
         "de_tai_cua_toi": de_tai_cua_toi,
         "de_tai_goi_y_list": de_tai_goi_y_list,
+        "noi_thuc_tap_obj": noi_thuc_tap_obj,
+        "danh_sach_minh_chung": danh_sach_minh_chung,
+        "mocs_tien_do": mocs_tien_do,
+        "la_dot_thuc_tap": bool(dot_target and dot_target.loai == DotLoai.THUC_TAP),
+        "co_the_nop_minh_chung": bool(
+            hs
+            and hs.trang_thai == HoSoTrangThai.DANG_THUC_HIEN
+            and hs.dot.trang_thai == DotTrangThai.THUC_HIEN
+        ),
         "persona_name": persona_name,
         "persona_code": persona_code,
         "persona_avatar": persona_avatar,

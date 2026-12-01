@@ -2,7 +2,7 @@
 
 **Hệ thống quản lý điều phối thực tập và đồ án tốt nghiệp – Trường Kỹ thuật và Công nghệ, Đại học Vinh**
 
-*Phiên bản 0.1 (bản nháp để thầy xem) – khớp bộ 31 use case UC01–UC31. CSDL: PostgreSQL; ứng dụng: Django.*
+*Phiên bản 0.1 (bản nháp để thầy xem) – khớp bộ 31 use case UC01–UC31. SQLite dùng khi phát triển; PostgreSQL dự kiến khi triển khai; Django migrations giữ schema đồng bộ.*
 # **1. Tổng quan và nguyên tắc thiết kế**
 - Gồm 32 bảng chia 8 nhóm (A–H). Mỗi bảng có khóa chính id BIGINT tự tăng; tên bảng, cột viết tiếng Việt không dấu, dạng snake\_case.
 - Bảng ho\_so là trung tâm: mỗi sinh viên trong mỗi đợt có đúng một hồ sơ; trạng thái hồ sơ lưu 7 giá trị theo vòng đời đã thống nhất.
@@ -174,7 +174,8 @@
 |**ten\_moc**|VARCHAR(150)|NOT NULL|Tên mốc|
 |**loai\_moc**|VARCHAR(20)|NOT NULL, CHECK|PHAN\_CONG / CHOT\_DE\_TAI / NOP\_TIEN\_DO / NOP\_BAO\_CAO / CHAM\_DIEM|
 |**thu\_tu**|SMALLINT|NOT NULL|Thứ tự trong đợt|
-|**han\_cuoi**|TIMESTAMPTZ|NOT NULL|Hạn cuối của mốc|
+|**ngay\_mo**|TIMESTAMPTZ|NULL với dữ liệu cũ|Thời điểm bắt đầu nhận bài; mốc mới có ngày mở; không được sau `han_cuoi`|
+|**han\_cuoi**|TIMESTAMPTZ|NOT NULL|Hạn cuối; nộp trễ vẫn nhận bài và gắn `tre_han`|
 
 ### **11. dot\_trong\_so**
 *Trọng số các thành phần điểm của đợt (UC: UC03, UC26)*

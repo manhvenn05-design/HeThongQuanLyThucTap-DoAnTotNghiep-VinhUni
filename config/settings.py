@@ -120,6 +120,14 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Student evidence is kept outside MEDIA_ROOT so the DEBUG-only media route does
+# not expose submissions without an authorization check.
+PRIVATE_MEDIA_ROOT = Path(os.getenv('PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_media'))
+MINH_CHUNG_MAX_UPLOAD_BYTES = int(os.getenv('MINH_CHUNG_MAX_UPLOAD_BYTES', str(25 * 1024 * 1024)))
+MINH_CHUNG_ALLOWED_EXTENSIONS = {
+    '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip', '.png', '.jpg', '.jpeg', '.sql', '.txt'
+}
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_URL = 'login'

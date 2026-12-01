@@ -18,6 +18,10 @@ from core.constants import (
 from hethong.models import nhat_ky_he_thong
 
 
+class DotConfigurationError(Exception):
+    """Lỗi khi cấu hình mốc không còn phù hợp với trạng thái hoặc dữ liệu đợt."""
+
+
 PRESETS_CONFIG = {
     "DO_AN_15_TUAN": {
         "ten": "Đồ án tốt nghiệp chính quy (15 tuần)",
@@ -87,6 +91,16 @@ def cap_nhat_cau_hinh_dot_preset(
     Cập nhật lại toàn bộ mốc thời gian và trọng số của đợt theo Preset được chọn (UC03).
     Chỉ áp dụng khi đợt đang ở giai đoạn CHUAN_BI.
     """
+    dot_obj = dot.objects.select_for_update().get(pk=dot_obj.pk)
+    if dot_obj.trang_thai != DotTrangThai.CHUAN_BI:
+        raise DotConfigurationError("Chỉ được thay cấu hình mốc khi đợt còn ở giai đoạn chuẩn bị.")
+
+    if dot_moc_thoi_gian.objects.filter(
+        dot=dot_obj,
+        cac_minh_chung_nop__isnull=False,
+    ).exists():
+        raise DotConfigurationError("Không thể thay mẫu vì mốc hiện tại đã có minh chứng được nộp.")
+
     # 1. Xóa mốc thời gian và trọng số cũ
     dot_obj.cac_moc_thoi_gian.all().delete()
     dot_obj.cac_trong_so.all().delete()
@@ -102,6 +116,7 @@ def cap_nhat_cau_hinh_dot_preset(
         dot_obj.loai = config["loai"]
         dot_obj.hinh_thuc_cham = config["hinh_thuc"]
 
+        moc_truoc_han = ngay_bat_dau
         for idx, (ma_moc, ten_moc, loai_moc, tuan) in enumerate(config["mocs"], start=1):
             han = ngay_bat_dau + timedelta(weeks=tuan)
             dot_moc_thoi_gian.objects.create(
@@ -110,8 +125,10 @@ def cap_nhat_cau_hinh_dot_preset(
                 ten_moc=ten_moc,
                 loai_moc=loai_moc,
                 thu_tu=idx,
+                ngay_mo=moc_truoc_han,
                 han_cuoi=han
             )
+            moc_truoc_han = han
 
         for thanh_phan, ty_le in config["trong_so"]:
             dot_trong_so.objects.create(
@@ -130,6 +147,7 @@ def cap_nhat_cau_hinh_dot_preset(
             ("MOC_03_NOP_BAO_CAO", "Nộp báo cáo và minh chứng", LoaiMocThoiGian.NOP_BAO_CAO, max(1, so_tuan_that - 1)),
             ("MOC_04_TONG_KET", "Đánh giá & Tổng kết điểm", LoaiMocThoiGian.CHAM_DIEM, so_tuan_that),
         ]
+        moc_truoc_han = ngay_bat_dau
         for idx, (ma_moc, ten_moc, loai_moc, tuan) in enumerate(custom_mocs, start=1):
             han = ngay_bat_dau + timedelta(weeks=tuan)
             dot_moc_thoi_gian.objects.create(
@@ -138,8 +156,10 @@ def cap_nhat_cau_hinh_dot_preset(
                 ten_moc=ten_moc,
                 loai_moc=loai_moc,
                 thu_tu=idx,
+                ngay_mo=moc_truoc_han,
                 han_cuoi=han
             )
+            moc_truoc_han = han
 
         dot_trong_so.objects.create(dot=dot_obj, thanh_phan=ThanhPhanDiem.HUONG_DAN, trong_so=50)
         dot_trong_so.objects.create(dot=dot_obj, thanh_phan=ThanhPhanDiem.PHAN_BIEN, trong_so=50)

@@ -12,9 +12,9 @@ Mọi AI Agent khi làm việc trên kho mã nguồn này **BẮT BUỘC** tuân
 1. **Tuân thủ tuyệt đối danh mục Use Case**:
    * Chỉ phát triển trong phạm vi **31 use case (UC01 – UC31)** được đặc tả trong `docs/Mô Tả Dự Án.md`.
    * Tuyệt đối không tự ý vẽ thêm tính năng nằm ngoài phạm vi (như email, SMS, mobile app riêng,...).
-2. **Tuân thủ tuyệt đối cấu trúc CSDL 32 bảng**:
-   * Không đổi tên bảng, không đổi tên cột, không tự ý thêm bớt trường hay thay đổi giá trị enum.
-   * Tên bảng và tên cột viết bằng tiếng Việt không dấu, dạng `snake_case` chuẩn 100% theo tài liệu `docs/CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`.
+2. **Bảo toàn schema CSDL 32 bảng**:
+   * Không tự ý đổi/xóa bảng, cột hoặc giá trị enum. Chỉ bổ sung cột khi đặc tả nghiệp vụ cần và không thể biểu diễn an toàn bằng schema hiện tại; phải cập nhật tài liệu, tạo Django migration cộng dồn và kiểm tra bảo toàn dữ liệu trước khi áp dụng.
+   * Tên bảng và cột viết bằng tiếng Việt không dấu, dạng `snake_case` theo tài liệu `docs/CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`.
 3. **Bảo mật & Liêm chính dữ liệu**:
    * **Không lưu mật khẩu** của cổng sinh viên USMART ở bất kỳ đâu (CSDL, log, session).
    * **Sinh viên tuyệt đối không được nhập hoặc sửa điểm**.
@@ -67,8 +67,8 @@ Dự án được triển khai tuần tự theo 6 Sprint tương ứng với vò
 * **Sprint 1 (Chuẩn bị)**: UC03, UC04, UC05, UC06 (`CHUAN_BI`).
 * **Sprint 2 (Phân công)**: UC07, UC08, UC09, UC10, UC11 (`PHAN_CONG`).
 * **Sprint 3 (Chốt đề tài)**: UC12, UC13, UC14, UC15 (`CHOT_DE_TAI`).
-* **Sprint 4 (Thực hiện)**: UC16, UC17, UC18, UC31 (`THUC_HIEN`).
-* **Sprint 5 (Chấm điểm)**: UC19, UC20, UC21, UC22, UC23, UC24 (`CHAM_DIEM`).
+* **Sprint 4 (Thực hiện)**: UC16, UC17, UC18 (`THUC_HIEN`).
+* **Sprint 5 (Chấm điểm)**: UC19, UC20, UC21, UC22, UC23, UC24, UC31 (`CHAM_DIEM`).
 * **Sprint 6 (Hoàn tất)**: UC25, UC26, UC27 (`HOAN_TAT`).
 
 **Kỷ luật mỗi bước**:
