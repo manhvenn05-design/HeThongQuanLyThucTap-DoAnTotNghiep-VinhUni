@@ -564,35 +564,54 @@
 
         {% if active_sub == 'report' or not active_sub %}
         <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
-            <div class="p-4 bg-blue-50/70 border border-blue-200 rounded-xl flex items-center justify-between">
+            {% if bao_cao_cuoi %}
+            <div class="p-5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="text-sm font-bold text-slate-900 font-heading">Báo cáo cuối đã nộp</h3>
+                    <span class="text-xs text-emerald-800 font-semibold">{{ bao_cao_cuoi.ngay_nop|date:"d/m/Y H:i" }}{% if bao_cao_cuoi.tre_han %} · Nộp trễ hạn{% endif %}</span>
+                </div>
+                <div class="space-y-2 text-xs text-slate-600">
+                    {% for tep in bao_cao_cuoi.cac_tep_dinh_kem.all %}
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="break-all">{{ tep.ten_tep }}</span>
+                        {% if not tep.la_lien_ket_ngoai %}
+                        <a href="{% url 'thuchien:tai_tep_minh_chung' tep.id %}" class="shrink-0 text-blue-700 font-semibold hover:underline">Tải tệp</a>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p>Chưa có tệp đính kèm.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% elif co_the_nop_bao_cao_cuoi %}
+            <div class="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-4">
                 <div>
-                    <span class="text-xs font-bold text-blue-900 font-heading uppercase">Lịch Bảo Vệ Hội Đồng Của Bạn:</span>
-                    <p class="font-bold text-base text-blue-900 font-heading mt-0.5">{{ ket_qua.lich_bao_ve }}</p>
-                    <p class="text-xs text-slate-600 mt-0.5">{{ ket_qua.hoi_dong }}</p>
+                    <h3 class="text-sm font-bold text-slate-900 font-heading">Nộp báo cáo cuối (UC19)</h3>
+                    <p class="mt-1 text-xs text-slate-600">{% if moc_bao_cao_cuoi %}Hạn nộp: {{ moc_bao_cao_cuoi.han_cuoi|date:"d/m/Y H:i" }}{% else %}Đợt chưa cấu hình hạn nộp.{% endif %} Khi nộp thành công, hồ sơ được chuyển đến GVHD để đánh giá.</p>
                 </div>
-                <span class="px-3 py-1 bg-white text-blue-800 border border-blue-300 rounded-lg text-xs font-bold">
-                    Mã phòng: HT2
-                </span>
+                <form method="post" enctype="multipart/form-data" action="{% url 'chamdiem:nop_bao_cao_cuoi' %}" class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="ho_so_id" value="{{ ho_so.id }}">
+                    <div class="flex-1 w-full">
+                        <label for="fileBaoCaoCuoi" class="block mb-1 text-xs font-semibold text-slate-700">Tệp báo cáo (PDF, DOC hoặc DOCX)</label>
+                        <input id="fileBaoCaoCuoi" name="file_bao_cao" type="file" required accept=".pdf,.doc,.docx" class="w-full text-xs text-slate-700 border border-slate-300 rounded-lg p-2 bg-white">
+                    </div>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800">Nộp báo cáo</button>
+                </form>
             </div>
-
-            <div class="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-slate-900 font-heading">Nộp Báo Cáo Toàn Văn & Slide Báo Cáo</h3>
-                    <span class="text-xs text-emerald-700 font-semibold">Đã nộp bản chính thức</span>
-                </div>
-                <div class="space-y-1 text-xs text-slate-600">
-                    <p>File báo cáo: <strong class="text-blue-700">Bao_cao_tot_nghiep_NguyenTrongManh_211108234.pdf (14.2 MB)</strong></p>
-                    <p>Mã kiểm tra trùng lặp Turnitin: <strong class="text-slate-800">11.4% (Đạt chuẩn dưới 20%)</strong></p>
-                </div>
-                <div class="pt-2 flex items-center gap-2">
-                    <button type="button" onclick="showToast('Tải báo cáo', 'Đang tải tệp báo cáo toàn văn đã nộp trước đó...', 'info');" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                        Tải file đã nộp
-                    </button>
-                    <button type="button" onclick="showToast('Nộp cập nhật', 'Đang mở biểu mẫu nộp cập nhật báo cáo toàn văn...', 'info');" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800">
-                        Nộp cập nhật
-                    </button>
-                </div>
+            {% else %}
+            <div class="p-5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600">
+                {% if moc_bao_cao_cuoi %}
+                    {% if ho_so and ho_so.dot.trang_thai == 'THUC_HIEN' and ho_so.trang_thai == 'DANG_THUC_HIEN' %}
+                    Chưa đến thời gian mở nhận báo cáo cuối. Thời điểm mở: {{ moc_bao_cao_cuoi.ngay_mo|date:"d/m/Y H:i" }}.
+                    {% else %}
+                    Hiện chưa thể nộp báo cáo cuối cho hồ sơ này.
+                    {% endif %}
+                {% else %}
+                Đợt chưa cấu hình mốc nộp báo cáo cuối.
+                {% endif %}
             </div>
+            {% endif %}
         </section>
         {% endif %}
 

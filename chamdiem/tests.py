@@ -1,13 +1,20 @@
-from django.test import TestCase
+import tempfile
+from random import Random
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.contrib.auth.models import User
+from django.test import Client, TestCase
+from django.urls import reverse
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from accounts.models import nguoi_dung, vai_tro, nguoi_dung_vai_tro
 from organization.models import khoa, bo_mon, giang_vien, sinh_vien
-from dots.models import dot
+from dots.models import dot, dot_moc_thoi_gian, dot_trong_so
 from hoso.models import ho_so
 from phancong.models import phan_cong_huong_dan, ban_phan_cong
 from chamdiem.models import phan_cong_cham, diem_thanh_phan
 from core.constants import (
+    DotLoai,
     DotTrangThai,
     HoSoTrangThai,
     BanPhanCongTrangThai,
@@ -15,6 +22,14 @@ from core.constants import (
     PhanCongChamLoai,
     ThanhPhanDiem,
     DiemThanhPhanTrangThai,
+    LoaiMocThoiGian,
+    MinhChungLoai,
+)
+from chamdiem.models import xac_minh_noi_thuc_tap
+from chamdiem.services import (
+    AssignmentValidationError, FinalReportValidationError, GradingValidationError,
+    sinh_vien_nop_bao_cao_cuoi, luu_diem_thanh_phan,
+    phan_cong_phan_bien, tao_hoi_dong_va_phan_cong,
 )
 
 
@@ -159,3 +174,237 @@ class ChamDiemSecurityTestCase(TestCase):
         )
         with self.assertRaises(ValidationError):
             diem_invalid.clean()
+
+    def test_only_assigned_reviewer_can_save_and_submit_score(self):
+        dot_trong_so.objects.create(
+            dot=self.dot_obj, thanh_phan=ThanhPhanDiem.PHAN_BIEN, trong_so=20,
+        )
+        phan_cong_cham.objects.create(
+            ho_so=self.hs, loai=PhanCongChamLoai.PHAN_BIEN,
+            giang_vien=self.gv2, nguoi_phan_cong=self.user_dean,
+        )
+        with self.assertRaises(GradingValidationError):
+            luu_diem_thanh_phan(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv1,
+                thanh_phan=ThanhPhanDiem.PHAN_BIEN, diem="8.5",
+            )
+        draft = luu_diem_thanh_phan(
+            ho_so_obj=self.hs, giang_vien_obj=self.gv2,
+            thanh_phan=ThanhPhanDiem.PHAN_BIEN, diem="8.50", nhan_xet="Nhận xét",
+        )
+        self.assertEqual(draft.trang_thai, DiemThanhPhanTrangThai.NHAP)
+        final = luu_diem_thanh_phan(
+            ho_so_obj=self.hs, giang_vien_obj=self.gv2,
+            thanh_phan=ThanhPhanDiem.PHAN_BIEN, diem="8.75", gui_diem=True,
+        )
+        self.assertEqual(final.trang_thai, DiemThanhPhanTrangThai.DA_GUI)
+        with self.assertRaises(GradingValidationError):
+            luu_diem_thanh_phan(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv2,
+                thanh_phan=ThanhPhanDiem.PHAN_BIEN, diem="9.0",
+            )
+
+    def test_score_submission_rejects_out_of_range_values(self):
+        phan_cong_cham.objects.create(
+            ho_so=self.hs, loai=PhanCongChamLoai.PHAN_BIEN,
+            giang_vien=self.gv2, nguoi_phan_cong=self.user_dean,
+        )
+        with self.assertRaises(GradingValidationError):
+            luu_diem_thanh_phan(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv2,
+                thanh_phan=ThanhPhanDiem.PHAN_BIEN, diem="10.01",
+            )
+        with self.assertRaises(GradingValidationError):
+            luu_diem_thanh_phan(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv2,
+                thanh_phan=ThanhPhanDiem.PHAN_BIEN, diem="8.999",
+            )
+
+    def test_dean_can_assign_reviewer_only_when_different_from_supervisor(self):
+        self.hs.giang_vien_huong_dan = self.gv1
+        self.hs.save(update_fields=["giang_vien_huong_dan"])
+        with self.assertRaises(AssignmentValidationError):
+            phan_cong_phan_bien(
+                dot_obj=self.dot_obj, ho_so_ids=[self.hs.id],
+                giang_vien_obj=self.gv1, nguoi_phan_cong=self.user_dean,
+            )
+        assignments = phan_cong_phan_bien(
+            dot_obj=self.dot_obj, ho_so_ids=[self.hs.id],
+            giang_vien_obj=self.gv2, nguoi_phan_cong=self.user_dean,
+        )
+        self.assertEqual(len(assignments), 1)
+        self.assertEqual(assignments[0].giang_vien_id, self.gv2.id)
+
+    def test_dean_dashboard_renders_real_assignment_workspace(self):
+        admin_user = User.objects.create_superuser(
+            username=self.user_dean.ma_dinh_danh_cong,
+            email="dean-dashboard@example.test", password="test-password",
+        )
+        client = Client()
+        client.force_login(admin_user)
+        response = client.get(reverse("chamdiem:dashboard_dot", args=[self.dot_obj.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Phân công giảng viên phản biện")
+        self.assertContains(response, "Tạo hội đồng bảo vệ")
+
+    def test_dean_can_create_one_sitting_council_and_assign_members(self):
+        self.hs.giang_vien_huong_dan = self.gv1
+        self.hs.save(update_fields=["giang_vien_huong_dan"])
+        council, assignments = tao_hoi_dong_va_phan_cong(
+            dot_obj=self.dot_obj, ten_hoi_dong="Hội đồng kiểm thử",
+            thoi_gian_bao_ve=timezone.now() + timezone.timedelta(days=2),
+            dia_diem="Phòng A",
+            giang_vien_ids=[self.gv1.id, self.gv2.id], ho_so_ids=[self.hs.id],
+            nguoi_phan_cong=self.user_dean,
+        )
+        self.assertEqual(council.ten_hoi_dong, "Hội đồng kiểm thử")
+        self.assertEqual(council.danh_sach_thanh_vien.count(), 2)
+        self.assertEqual(len(assignments), 1)
+        self.assertEqual(assignments[0].hoi_dong_id, council.id)
+
+    def test_only_council_members_can_submit_council_scores(self):
+        self.hs.giang_vien_huong_dan = self.gv1
+        self.hs.save(update_fields=["giang_vien_huong_dan"])
+        dot_trong_so.objects.create(
+            dot=self.dot_obj, thanh_phan=ThanhPhanDiem.HOI_DONG, trong_so=40,
+        )
+        council, _assignments = tao_hoi_dong_va_phan_cong(
+            dot_obj=self.dot_obj, ten_hoi_dong="Hội đồng chấm",
+            thoi_gian_bao_ve=timezone.now() + timezone.timedelta(days=1),
+            dia_diem="Phòng B", giang_vien_ids=[self.gv2.id],
+            ho_so_ids=[self.hs.id], nguoi_phan_cong=self.user_dean,
+        )
+        with self.assertRaises(GradingValidationError):
+            luu_diem_thanh_phan(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv1,
+                thanh_phan=ThanhPhanDiem.HOI_DONG, diem="8.25",
+            )
+        score = luu_diem_thanh_phan(
+            ho_so_obj=self.hs, giang_vien_obj=self.gv2,
+            thanh_phan=ThanhPhanDiem.HOI_DONG, diem="8.25", gui_diem=True,
+        )
+        self.assertEqual(score.trang_thai, DiemThanhPhanTrangThai.DA_GUI)
+        self.assertEqual(score.ho_so_id, self.hs.id)
+
+
+class FinalReportSubmissionTestCase(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.private_root = tempfile.TemporaryDirectory()
+        self.faculty = khoa.objects.create(ma_khoa="CNTT", ten_khoa="Khoa CNTT")
+        self.department = bo_mon.objects.create(
+            khoa=self.faculty, ma_bo_mon="KTPM", ten_bo_mon="Kỹ thuật phần mềm"
+        )
+        self.dean_identity = nguoi_dung.objects.create(
+            ma_dinh_danh_cong="DEAN_REPORT_TEST",
+            ho_ten="Trưởng khoa kiểm thử",
+            loai_nguoi_dung="CAN_BO",
+        )
+        self.student_identity = nguoi_dung.objects.create(
+            ma_dinh_danh_cong="SV_REPORT_TEST",
+            ho_ten="Sinh viên kiểm thử",
+            loai_nguoi_dung="SINH_VIEN",
+        )
+        self.student = sinh_vien.objects.create(
+            nguoi_dung=self.student_identity,
+            khoa=self.faculty,
+            ma_sinh_vien="SV_REPORT_TEST",
+        )
+        self.supervisor_identity = nguoi_dung.objects.create(
+            ma_dinh_danh_cong="GV_REPORT_TEST",
+            ho_ten="Giảng viên kiểm thử",
+            loai_nguoi_dung="GIANG_VIEN",
+        )
+        self.supervisor = giang_vien.objects.create(
+            nguoi_dung=self.supervisor_identity,
+            khoa=self.faculty,
+            bo_mon=self.department,
+            ma_can_bo="GV_REPORT_TEST",
+        )
+        self.batch = dot.objects.create(
+            ma_dot="DOT_REPORT_TEST",
+            ten_dot="Đợt kiểm thử báo cáo cuối",
+            loai=DotLoai.THUC_TAP,
+            hoc_ky=2,
+            nam_hoc="2026-2027",
+            khoa=self.faculty,
+            trang_thai=DotTrangThai.THUC_HIEN,
+            nguoi_tao=self.dean_identity,
+        )
+        self.dossier = ho_so.objects.create(
+            dot=self.batch,
+            sinh_vien=self.student,
+            giang_vien_huong_dan=self.supervisor,
+            trang_thai=HoSoTrangThai.DANG_THUC_HIEN,
+        )
+        now = timezone.now()
+        self.milestone = dot_moc_thoi_gian.objects.create(
+            dot=self.batch,
+            ma_moc="NOP_BAO_CAO_CUOI",
+            ten_moc="Nộp báo cáo cuối",
+            loai_moc=LoaiMocThoiGian.NOP_BAO_CAO,
+            thu_tu=1,
+            ngay_mo=now - timezone.timedelta(days=1),
+            han_cuoi=now + timezone.timedelta(days=3),
+        )
+
+    def tearDown(self):
+        self.private_root.cleanup()
+
+    def _upload(self, name="bao-cao.pdf"):
+        return SimpleUploadedFile(name, b"%PDF-1.4 test report", content_type="application/pdf")
+
+    def test_final_report_is_private_and_moves_dossier_to_supervisor_grading(self):
+        with self.settings(PRIVATE_MEDIA_ROOT=self.private_root.name):
+            report = sinh_vien_nop_bao_cao_cuoi(
+                self.dossier, self._upload(), self.student_identity, "127.0.0.1"
+            )
+
+        self.dossier.refresh_from_db()
+        self.assertEqual(report.loai, MinhChungLoai.BAO_CAO_CUOI)
+        self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.CHAM_HUONG_DAN)
+        attachment = report.cac_tep_dinh_kem.get()
+        self.assertNotIn("/media/", attachment.duong_dan)
+        self.assertTrue(attachment.duong_dan.startswith(f"minh_chung/{self.dossier.id}/"))
+        check = xac_minh_noi_thuc_tap.objects.get(ho_so=self.dossier)
+        self.assertEqual(check.can_xac_minh, Random(self.dossier.id).random() < 0.10)
+
+    def test_report_submission_rejects_before_milestone_opens(self):
+        self.milestone.ngay_mo = timezone.now() + timezone.timedelta(hours=1)
+        self.milestone.save(update_fields=["ngay_mo"])
+
+        with self.settings(PRIVATE_MEDIA_ROOT=self.private_root.name):
+            with self.assertRaises(FinalReportValidationError):
+                sinh_vien_nop_bao_cao_cuoi(
+                    self.dossier, self._upload(), self.student_identity
+                )
+
+        self.assertFalse(self.dossier.cac_lan_nop_minh_chung.exists())
+        self.dossier.refresh_from_db()
+        self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.DANG_THUC_HIEN)
+
+    def test_final_report_requires_configured_milestone(self):
+        self.milestone.delete()
+        with self.settings(PRIVATE_MEDIA_ROOT=self.private_root.name):
+            with self.assertRaises(FinalReportValidationError):
+                sinh_vien_nop_bao_cao_cuoi(
+                    self.dossier, self._upload(), self.student_identity
+                )
+
+    def test_student_can_submit_only_for_own_dossier_through_portal_action(self):
+        student_user = User.objects.create_user(
+            username=self.student_identity.ma_dinh_danh_cong,
+            email="student-report@example.test",
+            password="test-password",
+        )
+        self.client.force_login(student_user)
+
+        with self.settings(PRIVATE_MEDIA_ROOT=self.private_root.name):
+            response = self.client.post(
+                reverse("chamdiem:nop_bao_cao_cuoi"),
+                {"ho_so_id": self.dossier.id, "file_bao_cao": self._upload()},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.dossier.refresh_from_db()
+        self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.CHAM_HUONG_DAN)

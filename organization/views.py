@@ -10,6 +10,7 @@ from organization.selectors import (
     lay_du_lieu_cong_giang_vien,
     lay_du_lieu_cong_sinh_vien,
 )
+from chamdiem.selectors import lay_du_lieu_bao_cao_cuoi, lay_cac_phieu_cham_cua_giang_vien
 
 
 @login_required
@@ -41,6 +42,7 @@ def giangvien_portal_view(request):
         "danh_sach_huong_dan": danh_sach_huong_dan,
         "danh_sach_phan_bien": [],
         "hoi_dong_info": {},
+        "cac_phieu_cham": lay_cac_phieu_cham_cua_giang_vien(gv_data["giang_vien"]),
         "de_tai_goi_y": de_tai_goi_y,
     }
     return render(request, "portals/lecturer_portal.html", context)
@@ -77,5 +79,6 @@ def sinhvien_portal_view(request):
         "de_tai_cua_toi": de_tai_cua_toi,
         "de_tai_goi_y": de_tai_goi_y,
         "ket_qua": ket_qua,
+        **lay_du_lieu_bao_cao_cuoi(sv_data.get("ho_so")),
     }
     return render(request, "portals/student_portal.html", context)

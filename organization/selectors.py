@@ -226,11 +226,15 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
     Tuân thủ UC11: Nếu chưa công bố chính thức, hiển thị thông báo chờ.
     """
     sv = get_current_student(user)
-    current_dot = (
-        lay_dot_phan_cong(dot_id)
-        if dot_id
-        else lay_dot_thuc_hien() or lay_dot_phan_cong()
-    )
+    if dot_id:
+        current_dot = lay_dot_phan_cong(dot_id)
+    elif sv:
+        latest_dossier = ho_so.objects.filter(sinh_vien=sv).select_related("dot").order_by("-dot_id").first()
+        current_dot = latest_dossier.dot if latest_dossier else (
+            lay_dot_thuc_hien() or lay_dot_phan_cong()
+        )
+    else:
+        current_dot = lay_dot_thuc_hien() or lay_dot_phan_cong()
 
     hs = None
     if sv:

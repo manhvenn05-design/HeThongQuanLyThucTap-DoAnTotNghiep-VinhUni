@@ -64,17 +64,13 @@
     <section class="space-y-4">
         <div class="flex items-center justify-between border-b border-slate-200 pb-2 overflow-x-auto">
             <div class="flex items-center gap-2 shrink-0">
-                <a href="?tab=huongdan" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'huongdan' or not active_tab %}bg-slate-900 text-white shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+                <a href="?tab=huongdan&sub=sinhvien" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'huongdan' and active_sub != 'chamdiem' or not active_tab %}bg-slate-900 text-white shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
                     <span class="material-symbols-outlined text-base">school</span>
-                    <span>Hướng dẫn đồ án (4 sinh viên)</span>
+                    <span>Công việc hướng dẫn</span>
                 </a>
-                <a href="?tab=phanbien" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'phanbien' %}bg-slate-900 text-white shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+                <a href="?tab=huongdan&sub=chamdiem" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap {% if active_sub == 'chamdiem' %}bg-slate-900 text-white shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
                     <span class="material-symbols-outlined text-base">rate_review</span>
-                    <span>Chấm phản biện (2 sinh viên)</span>
-                </a>
-                <a href="?tab=hoidong" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap {% if active_tab == 'hoidong' %}bg-slate-900 text-white shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-                    <span class="material-symbols-outlined text-base">groups</span>
-                    <span>Hội đồng đánh giá (Hội đồng 01)</span>
+                    <span>Phiếu chấm điểm được giao</span>
                 </a>
             </div>
         </div>
@@ -509,30 +505,60 @@
             {% endif %}
 
             {% if active_sub == 'chamdiem' %}
-            <!-- Phiếu chấm điểm hướng dẫn (40%) -->
+            <!-- Phiếu chấm điểm thật: chỉ hồ sơ được giao cho giảng viên hiện tại -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                     <h3 class="text-sm font-bold font-heading text-slate-900 flex items-center gap-2">
                         <span class="material-symbols-outlined text-amber-600">fact_check</span>
-                        <span>Phiếu Chấm Điểm Hướng Dẫn (Trọng Số 40%)</span>
+                        <span>Phiếu chấm điểm được phân công</span>
                     </h3>
                     <span class="text-xs text-slate-500">Thang điểm 10 • Điểm đã gửi sẽ khóa sửa</span>
                 </div>
                 <div class="space-y-3">
-                    {% for sv in danh_sach_huong_dan %}
-                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    {% for row in cac_phieu_cham %}
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                         <div>
-                            <div class="font-bold text-slate-900 text-sm">{{ sv.ten_sv }} ({{ sv.ma_sv }})</div>
-                            <p class="text-xs text-slate-600 mt-0.5">Đề tài: {{ sv.de_tai }}</p>
+                            <div class="font-bold text-slate-900 text-sm">{{ row.ho_so.sinh_vien.nguoi_dung.ho_ten }} ({{ row.ho_so.sinh_vien.ma_sinh_vien }})</div>
+                            <p class="text-xs text-slate-600 mt-0.5">{{ row.ho_so.dot.ten_dot }} • {{ row.ten_thanh_phan }}</p>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <span class="text-xs text-slate-600">Điểm hướng dẫn:</span>
-                            <input type="number" step="0.1" min="0" max="10" value="{{ sv.diem_hd|default:'8.5' }}" class="w-20 p-2 text-center text-sm font-bold font-mono border border-slate-300 rounded-lg bg-white">
-                            <button type="button" onclick="showToast('Lưu điểm hướng dẫn', 'Đã lưu điểm hướng dẫn cho {{ sv.ten_sv }} thành công!', 'success');" class="px-3 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg hover:bg-slate-800">
-                                Lưu điểm
-                            </button>
-                        </div>
+                        {% if row.da_gui %}
+                        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Phiếu đã gửi chính thức; điểm và nhận xét đã khóa.</div>
+                        {% else %}
+                        <form method="post" action="{% url 'chamdiem:luu_diem' %}" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {% csrf_token %}
+                            <input type="hidden" name="ho_so_id" value="{{ row.ho_so.id }}">
+                            <input type="hidden" name="thanh_phan" value="{{ row.thanh_phan }}">
+                            <label class="text-xs font-semibold text-slate-700">Điểm (0–10)
+                                <input required type="number" name="diem" step="0.01" min="0" max="10" value="{{ row.diem_obj.diem|default_if_none:'' }}" class="mt-1 w-full p-2 border border-slate-300 rounded-lg" />
+                            </label>
+                            <label class="text-xs font-semibold text-slate-700">Nhận xét
+                                <textarea name="nhan_xet" rows="2" class="mt-1 w-full p-2 border border-slate-300 rounded-lg">{{ row.diem_obj.nhan_xet|default:'' }}</textarea>
+                            </label>
+                            {% if row.thanh_phan == 'NOI_THUC_TAP' %}
+                            <div class="md:col-span-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                                <label class="flex items-center gap-2 text-xs text-amber-950"><input type="checkbox" name="da_doi_chieu_ban_goc" {% if row.xac_minh.da_doi_chieu_ban_goc %}checked{% endif %}> Đã đối chiếu bản gốc có dấu</label>
+                                {% if row.xac_minh.can_xac_minh %}
+                                <p class="text-xs text-amber-900">Hồ sơ cần xác minh với đơn vị thực tập trước khi gửi điểm.</p>
+                                {% else %}
+                                <p class="text-xs text-amber-900">Nếu phát hiện dấu hiệu bất thường, ghi nhận kết quả nghi vấn tại đây để thông báo Trưởng khoa.</p>
+                                {% endif %}
+                                <div class="flex flex-wrap gap-2">
+                                    <select name="ket_qua_xac_minh" class="p-2 border border-amber-300 rounded-lg text-xs"><option value="">Chọn kết quả xác minh</option><option value="DA_XAC_NHAN">Đã xác nhận chính xác</option><option value="NGHI_VAN">Có điểm cần xem xét</option></select>
+                                    <input type="date" name="ngay_doi_chieu" value="{{ row.xac_minh.ngay_doi_chieu|date:'Y-m-d' }}" class="p-2 border border-amber-300 rounded-lg text-xs" aria-label="Ngày đối chiếu bản gốc">
+                                    <input name="ghi_chu_xac_minh" maxlength="1000" value="{{ row.xac_minh.ghi_chu|default:'' }}" placeholder="Ghi chú liên hệ/cách xác minh" class="flex-1 p-2 border border-amber-300 rounded-lg text-xs">
+                                    <button name="action" value="verify" formnovalidate class="px-3 py-2 bg-amber-700 text-white rounded-lg text-xs font-semibold">Lưu kết quả xác minh</button>
+                                </div>
+                            </div>
+                            {% endif %}
+                            <div class="md:col-span-2 flex justify-end gap-2">
+                                <button name="action" value="draft" class="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold">Lưu nháp</button>
+                                <button name="action" value="submit" class="px-3 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold">Gửi điểm chính thức</button>
+                            </div>
+                        </form>
+                        {% endif %}
                     </div>
+                    {% empty %}
+                    <div class="py-6 text-center text-sm text-slate-500">Chưa có hồ sơ đến giai đoạn chấm được phân công cho tài khoản này.</div>
                     {% endfor %}
                 </div>
             </div>
