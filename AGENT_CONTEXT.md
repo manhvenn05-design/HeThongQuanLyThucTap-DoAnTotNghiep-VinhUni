@@ -11,12 +11,12 @@
 | :--- | :--- |
 | **Giai đoạn hiện tại** | Sprint 4 đã hoàn tất triển khai và kiểm thử; giai đoạn kế tiếp là Sprint 5 (`CHAM_DIEM`), chưa bắt đầu |
 | **Nhánh Git hiện tại** | `feature/sprint4-thuchien` |
-| **Lần cập nhật cuối** | 2026-12-01 — Codex |
+| **Lần cập nhật cuối** | 2026-12-04 — Codex |
 | **Người cập nhật** | Codex, theo đặc tả `docs/Mô Tả Dự Án.md` và xác nhận của người dùng |
 | **Trạng thái server** | Sẵn sàng chạy (`python manage.py runserver`) |
-| **Test suite** | **107/107 PASS** (`manage.py test`); `manage.py check` sạch |
+| **Test suite** | **107/107 PASS** (`manage.py test`, kiểm tra lại 2026-12-04); `manage.py check` sạch |
 
-**Tình trạng Git:** Codex đang rà soát và sửa một nhóm vấn đề bảo mật/quyền truy cập trên các sprint, chưa commit. Nhánh hiện tại là `feature/sprint4-thuchien`, theo dõi `origin/feature/sprint4-thuchien`.
+**Tình trạng Git:** Rà soát và sửa lỗi đã được commit tại `6afbac6` (`fix: strengthen authorization and workflow integrity`) trên `feature/sprint4-thuchien`. Tại lần kiểm tra 2026-12-04, commit này đang có local và chưa push; working tree sạch. Không cherry-pick hoặc làm lại commit này.
 
 ---
 
@@ -169,9 +169,18 @@ CHUAN_BI → PHAN_CONG → CHOT_DE_TAI → THUC_HIEN → CHAM_DIEM → HOAN_TAT
 
 ## 📝 GHI CHÚ PHIÊN LÀM VIỆC CUỐI
 
-**Phiên**: 2026-12-01 | **Nền tảng**: VS Code Codex
+**Phiên**: 2026-12-04 | **Nền tảng**: VS Code Codex
 **Đã làm:** Rà soát các luồng xác thực, phân quyền, trạng thái, điều hướng và seed; bỏ fallback vai trò/persona giả; bảo vệ thao tác theo vai trò/khoa/hồ sơ; sửa chuyển trạng thái hồ sơ để chỉ chấp nhận luồng hợp lệ; chuyển đăng xuất sang POST; chặn redirect ngoài trang; bỏ mật khẩu quản trị mặc định; đặt cấu hình production an toàn hơn. Dashboard Sprint 2 không còn tạo bản phân công trên GET. Sprint 5/6 không còn hiển thị điểm, hội đồng và KPI dữ liệu mẫu như dữ liệu thật. Không sửa schema hay thao tác dữ liệu SQLite.
 
-**Xác minh:** Sau toàn bộ thay đổi, `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected`; `migrate --check` thành công; `manage.py test` — 107/107 PASS. Template Sprint 5/6 compile thành công; `git diff --check` không báo lỗi nội dung (chỉ có cảnh báo đổi CRLF của Git trên Windows).
+**Xác minh lại ngày 2026-12-04:** `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected`; `migrate --check` thành công; chạy lại `manage.py test` — 107/107 PASS. Working tree sạch trước khi cập nhật handoff này. Không phát sinh thay đổi DB/schema. Lần kiểm tra vẫn chưa bao gồm kiểm tra trực quan với dữ liệu Sprint 4 thực tế.
 
-**Git handoff:** Thay đổi hiện chưa commit/push. Sprint 5 (`CHAM_DIEM`) và Sprint 6 (`KHOA_SO`) vẫn chưa có nghiệp vụ thật; dashboard hiện để trống đến khi các luồng đó được triển khai. Lấy `docs/Mô Tả Dự Án.md` làm chuẩn nghiệp vụ Sprint 4. Kiểm tra trực quan Sprint 4 trên một đợt `THUC_HIEN` thật vẫn cần trước phát hành.
+**Tóm tắt cho Antigravity — commit `6afbac6`:**
+- Thay đổi tập trung vào xác thực/phân quyền, chuyển trạng thái và tính trung thực của dashboard; không sửa model, migration hoặc dữ liệu SQLite.
+- `accounts/selectors.py`, `accounts/decorators.py`, `accounts/permissions.py`: vai trò chỉ dựa trên tài khoản và danh tính nghiệp vụ đang hoạt động; kiểm tra quyền Trưởng khoa theo khoa/hiệu lực; ràng buộc Giảng viên/Sinh viên đúng danh tính.
+- Các views Sprint 1–6: thêm kiểm tra vai trò/phạm vi trước khi xem hoặc thay đổi dữ liệu; bỏ một số demo identity/fallback; kiểm tra URL quay lại an toàn. Logout dùng POST có CSRF. Cấu hình môi trường production không còn secret mặc định và yêu cầu hosts cụ thể.
+- `core/state.py`: khóa bản ghi khi chuyển trạng thái và chỉ cho phép các bước trạng thái hồ sơ đã khai báo. Dashboard phân công Sprint 2 chỉ đọc khi mở trang, không tự tạo bản phân công.
+- Seed không còn mật khẩu `admin123456`; tạo tài khoản admin cục bộ chỉ khi có `DJANGO_SUPERUSER_PASSWORD` tường minh và liên kết danh tính nghiệp vụ.
+- Dashboard Sprint 5/6 đã bỏ điểm, hội đồng và KPI dữ liệu giả. Đây vẫn là màn hình khung, chưa phải nghiệp vụ chấm điểm/khóa sổ thật.
+- Kiểm thử liên quan được cập nhật với tài khoản/danh tính thật hơn; toàn bộ 107 test PASS.
+
+**Việc tiếp theo:** Đồng bộ commit `6afbac6` lên remote để Antigravity lấy được; sau đó tiếp tục rà soát/triển khai Sprint 5 theo `docs/Mô Tả Dự Án.md`. Trước phát hành, kiểm tra trực quan Sprint 4 trên đợt `THUC_HIEN` thật. Không tự ý sửa schema SQLite; chỉ đề xuất migration khi có yêu cầu nghiệp vụ và đánh giá tương thích rõ ràng.
