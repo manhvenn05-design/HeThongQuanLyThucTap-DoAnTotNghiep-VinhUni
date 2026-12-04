@@ -16,7 +16,7 @@
 | **Trạng thái server** | Sẵn sàng chạy (`python manage.py runserver`) |
 | **Test suite** | **107/107 PASS** (`manage.py test`, kiểm tra lại 2026-12-04); `manage.py check` sạch |
 
-**Tình trạng Git:** Rà soát và sửa lỗi đã được commit tại `6afbac6` (`fix: strengthen authorization and workflow integrity`) trên `feature/sprint4-thuchien`. Tại lần kiểm tra 2026-12-04, commit này đang có local và chưa push; working tree sạch. Không cherry-pick hoặc làm lại commit này.
+**Tình trạng Git:** Rà soát và sửa lỗi ở commit `6afbac6`; handoff ở commit `f0a9a5c`. Cả hai đã được push lên `origin/feature/sprint4-thuchien` ngày 2026-12-04. Không cherry-pick hoặc làm lại các commit này.
 
 ---
 
@@ -183,4 +183,4 @@ CHUAN_BI → PHAN_CONG → CHOT_DE_TAI → THUC_HIEN → CHAM_DIEM → HOAN_TAT
 - Dashboard Sprint 5/6 đã bỏ điểm, hội đồng và KPI dữ liệu giả. Đây vẫn là màn hình khung, chưa phải nghiệp vụ chấm điểm/khóa sổ thật.
 - Kiểm thử liên quan được cập nhật với tài khoản/danh tính thật hơn; toàn bộ 107 test PASS.
 
-**Việc tiếp theo:** Đồng bộ commit `6afbac6` lên remote để Antigravity lấy được; sau đó tiếp tục rà soát/triển khai Sprint 5 theo `docs/Mô Tả Dự Án.md`. Trước phát hành, kiểm tra trực quan Sprint 4 trên đợt `THUC_HIEN` thật. Không tự ý sửa schema SQLite; chỉ đề xuất migration khi có yêu cầu nghiệp vụ và đánh giá tương thích rõ ràng.
+**Việc tiếp theo:** Antigravity có thể pull nhánh `feature/sprint4-thuchien` và đọc file này để tiếp tục Sprint 5 theo `docs/Mô Tả Dự Án.md`. Trước phát hành, kiểm tra trực quan Sprint 4 trên đợt `THUC_HIEN` thật. Không tự ý sửa schema SQLite; chỉ đề xuất migration khi có yêu cầu nghiệp vụ và đánh giá tương thích rõ ràng.
