@@ -1,8 +1,6 @@
 # Kế hoạch phát triển tổng thể
 
-**Cập nhật:** 2026-12-05  
-**Nhánh làm việc hiện tại:** `feature/sprint4-thuchien`  
-**Mục tiêu:** giữ roadmap, trạng thái dự án và cách chuyển giao giữa Antigravity/Codex thống nhất trong một nơi.
+**Cập nhật:** 2026-12-05 · **Nhánh hiện tại:** `feature/sprint4-thuchien` · **Mục tiêu:** giữ roadmap, trạng thái dự án và cách chuyển giao giữa Antigravity/Codex thống nhất trong một nơi.
 
 ## 1. Thứ tự tài liệu chuẩn
 
