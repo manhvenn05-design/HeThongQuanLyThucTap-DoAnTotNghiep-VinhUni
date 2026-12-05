@@ -1,4 +1,5 @@
 # NHẬT KÝ BÀN GIAO & PHÁT TRIỂN HỆ THỐNG
+> **Lưu ý:** Đây là ghi chép lịch sử của phiên 09/11/2026, không phải trạng thái hiện tại. Xem `AGENT_CONTEXT.md` để biết handoff mới nhất và `docs/KE_HOACH_TONG_THE.md` để biết roadmap chuẩn.
 > **Dự án**: Hệ thống Quản lý Thực tập & Đồ án tốt nghiệp — Trường Kỹ thuật và Công nghệ, Đại học Vinh  
 > **Cập nhật lúc**: 09:38 Ngày 09/11/2026  
 > **Tài liệu căn cứ tối cao**: `GEMINI.md`, `docs/Mô Tả Dự Án.md`, `docs/CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`

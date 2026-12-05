@@ -61,6 +61,7 @@ Chạy lần lượt 2 lệnh sau để tạo bảng CSDL và nạp sẵn 26 tà
 python manage.py migrate
 python manage.py loaddata fixtures/seed_data.json
 ```
+Chỉ chạy trên database phát triển mới/trống. Không chạy `migrate`, `loaddata`, reset hoặc seed lên SQLite đang có dữ liệu nghiệp vụ; xem quy tắc trong `docs/KE_HOACH_TONG_THE.md` trước khi thao tác với database hiện hữu.
 
 ### Bước 6: Khởi chạy máy chủ phát triển
 ```bash
@@ -70,59 +71,31 @@ python manage.py runserver
 
 ---
 
-## 3. DANH SÁCH TÀI KHOẢN ĐĂNG NHẬP THỬ NGHIỆM
+## 3. TÀI KHOẢN PHÁT TRIỂN
 
-Hệ thống đã có sẵn tài khoản mẫu cho từng vai trò với **mật khẩu chung là: `123456`**:
+Tài khoản đăng nhập phụ thuộc dữ liệu fixture và cấu hình từng môi trường. Không có mật khẩu mặc định được bảo đảm trong README; không dùng mật khẩu thử nghiệm cho hệ thống thật. Chỉ nạp fixture vào database phát triển trống, không nạp vào SQLite đang có dữ liệu nghiệp vụ.
 
-| Vai trò | Tên đăng nhập | Mã định danh cán bộ / MSSV | Quyền hạn & Cổng truy cập |
-| :--- | :--- | :--- | :--- |
-| **Trưởng khoa** | `truongkhoa` | `CB_TK01` | Toàn quyền quản trị đợt, mở đợt, phân công (`/sprint1/`) |
-| **Giảng viên** | `gv_nguyenvanan` | `CB_GV01` | Cổng tác nghiệp GV: Hướng dẫn, Phản biện, Hội đồng (`/giangvien/`) |
-| **Sinh viên** | `sv_hoanglong` | `211108234` | Cổng tác nghiệp SV: Nộp đề tài, báo cáo tuần (`/sinhvien/`) |
-| **Quản trị viên** | `admin` | - | Trang quản trị hệ thống Django Admin (`/admin/`) |
+## 4. QUY TRÌNH LÀM VIỆC HYBRID & GIT
 
----
+Antigravity và VS Code Codex dùng chung repository và nhánh để đồng bộ code. Roadmap chuẩn ở `docs/KE_HOACH_TONG_THE.md`; trạng thái bàn giao ở `AGENT_CONTEXT.md`.
 
-## 4. QUY TRÌNH LÀM VIỆC NHÓM & QUY TẮC NHÁNH (GIT BRANCHING STRATEGY)
+### Bắt đầu phiên
 
-Để làm việc nhóm hiệu quả, **tuyệt đối không bị xung đột (Merge Conflict)**, nhóm cần tuân thủ nghiêm ngặt các quy tắc sau:
-
-### 1. Phân chia nhánh (Branching Rule)
-- Nhánh `main`: **Nhánh thiêng liêng**, chỉ chứa mã nguồn đã kiểm tra chạy mượt mà, đạt 0 lỗi (`python manage.py check`). **Không ai được code hoặc commit trực tiếp vào `main`**.
-- Mỗi thành viên khi nhận một nhiệm vụ/Use Case bắt buộc phải tạo một nhánh mới từ `main` theo quy tắc đặt tên:
-  * `feature/sprint1-uc03-presets` (Làm tính năng cấu hình đợt)
-  * `feature/sprint1-uc04-excel` (Làm tính năng bóc tách Excel)
-  * `feature/sprint2-uc08-allocation` (Làm thuật toán phân công)
-  * `fix/ten-loi-can-sua` (Nhánh sửa lỗi)
-
-### 2. Quy trình làm việc hàng ngày của mỗi thành viên
-```bash
-# Bước 1: Cập nhật code mới nhất từ main về máy trước khi làm việc
-git checkout main
-git pull origin main
-
-# Bước 2: Tạo nhánh riêng của mình để làm tính năng
-git checkout -b feature/sprint1-uc03-presets
-
-# Bước 3: Viết code và kiểm tra kỹ lưỡng (Kiểm tra 0 lỗi)
-python manage.py check
-python manage.py test
-
-# Bước 4: Lưu vết thay đổi
-git add .
-git commit -m "feat(dots): Hoan thien luu cau hinh 4 presets vao CSDL"
-
-# Bước 5: Đẩy nhánh riêng của mình lên GitHub
-git push -u origin feature/sprint1-uc03-presets
+```powershell
+git status
+git pull origin feature/sprint4-thuchien
 ```
 
-### 3. Hợp nhất code (Pull Request & Merge)
-1. Lên GitHub, bấm nút **"Compare & pull request"**.
-2. Mô tả rõ những file mình vừa sửa, tính năng mình vừa thêm.
-3. Trưởng nhóm (hoặc bạn cùng nhóm) kiểm tra code, nếu chạy tốt $\rightarrow$ Bấm **"Merge pull request"** để gộp vào `main`.
-4. Sau khi merge xong, các thành viên khác chỉ cần gõ `git checkout main && git pull origin main` là có đầy đủ code mới nhất của bạn!
+Đọc `AGENT_CONTEXT.md`, roadmap và checklist sprint hiện tại. Nếu working tree có thay đổi chưa rõ chủ sở hữu, xem diff và giữ nguyên; không ghi đè.
 
----
+### Kết thúc phiên
+
+1. Chạy kiểm tra phù hợp; chỉ ghi kết quả thực sự vừa chạy.
+2. Cập nhật `AGENT_CONTEXT.md` với việc đã làm, commit, test, điều chưa xác minh và bước kế tiếp.
+3. Rà `git status`/diff; chỉ stage file thuộc công việc. Không thêm `.env`, `.venv`, SQLite, media riêng tư hoặc dữ liệu định danh thật.
+4. Commit và push lên `feature/sprint4-thuchien` để AI tiếp theo pull về.
+
+Không tự chuyển sang `main`, tạo nhánh riêng hoặc merge nhánh khác trong khi quy trình hybrid đang dùng nhánh chung. Chỉ đổi chiến lược nhánh khi người dùng chốt kế hoạch chuyển nhánh.
 
 ## 5. NGUYÊN TẮC VÀNG TRÁNH XUNG ĐỘT CODE (MERGE CONFLICT)
 
@@ -136,5 +109,5 @@ git push -u origin feature/sprint1-uc03-presets
    - View (`views.py`) phải giữ thật mỏng, chỉ nhận request và trả về kết quả.
 3. **Tuyệt đối không đẩy file rác lên GitHub**:
    - Không đẩy `.env` (chứa khóa bí mật).
-   - Không đẩy thư mục ảo `.venv/` hoặc file `db.sqlite3`.
-   - Chỉ lưu và cập nhật dữ liệu chung qua file `fixtures/seed_data.json`.
+   - Không đẩy thư mục ảo `.venv/`, file SQLite nghiệp vụ, media riêng tư hoặc dữ liệu định danh thật.
+   - Chỉ cập nhật fixture khi là dữ liệu giả lập đã rà soát, không chứa thông tin cá nhân hoặc mật khẩu thật.

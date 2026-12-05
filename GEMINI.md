@@ -3,6 +3,8 @@
 > **Kiến trúc**: Django MVT (Monolithic phân tầng) | **CSDL**: SQLite (Dev/Vibe) → PostgreSQL (Prod)  
 > **Tài liệu nguồn sự thật**: `docs/Mô Tả Dự Án.md` và `docs/CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`
 
+> **Roadmap và handoff**: `docs/KE_HOACH_TONG_THE.md` là kế hoạch tổng thể; `AGENT_CONTEXT.md` chỉ ghi trạng thái/điểm bàn giao gần nhất; checklist theo sprint nằm trong tài liệu sprint tương ứng. Không tạo thêm bản roadmap hoặc trạng thái song song.
+
 Mọi AI Agent khi làm việc trên kho mã nguồn này **BẮT BUỘC** tuân thủ 100% các điều khoản dưới đây:
 
 ---
@@ -74,3 +76,5 @@ Dự án được triển khai tuần tự theo 6 Sprint tương ứng với vò
 **Kỷ luật mỗi bước**:
 1. Chỉ làm dứt điểm từng Sprint. Không làm dở dang hoặc nhảy cóc sang Sprint khác.
 2. Tạo/cập nhật Model -> Chạy `makemigrations` & `migrate` -> Đăng ký Django Admin -> Viết Services/Selectors -> Tạo View & Template -> Chạy `manage.py check` đạt 0 lỗi -> Kiểm tra trực quan -> Được người dùng xác nhận mới chuyển sang Sprint tiếp theo.
+
+Roadmap, điều kiện chuyển sprint và quy trình hybrid đang áp dụng được duy trì trong `docs/KE_HOACH_TONG_THE.md`. Chỉ tạo migration khi schema hiện tại không biểu diễn an toàn được yêu cầu nghiệp vụ; không chạy migration lên SQLite nghiệp vụ khi chưa được người dùng cho phép.
