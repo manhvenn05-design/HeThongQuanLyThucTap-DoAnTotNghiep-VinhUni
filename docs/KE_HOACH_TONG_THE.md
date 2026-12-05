@@ -36,7 +36,7 @@ UC01–02 và UC28–30 là chức năng nền tảng/quản trị dùng xuyên 
 ## 3. Trạng thái mốc hiện tại
 
 - Mốc code trước đợt triển khai này là commit `09e9a27`: 117/117 test đạt. Trên nhánh dùng chung sau đó đã có commit tài liệu đến `193cdba`.
-- Bản làm việc hiện tại đã triển khai nối tiếp Sprint 5 và vòng đầu Sprint 6; toàn bộ hồi quy đạt 129/129 test, nhóm Sprint 6 sau siết quyền chủ hồ sơ đạt 7/7, `manage.py check` sạch, `makemigrations --check --dry-run` báo `No changes detected`.
+- Commit `d543d1c` đã triển khai nối tiếp Sprint 5 và vòng đầu Sprint 6 trên nhánh chung; toàn bộ hồi quy đạt 129/129 test, nhóm Sprint 6 sau siết quyền chủ hồ sơ đạt 7/7, `manage.py check` sạch, `makemigrations --check --dry-run` báo `No changes detected`.
 - Sprint 5 và Sprint 6 chưa đánh dấu nghiệm thu cuối cho đến khi rà giao diện bằng trình duyệt trên dữ liệu cô lập; Sprint 4 cũng còn bước rà giao diện đã ghi trước đó.
 - Nghiệp vụ hội đồng đã được người dùng chốt: **mỗi hội đồng có một buổi bảo vệ**. Dùng `hoi_dong.thoi_gian_bao_ve` và `hoi_dong.dia_diem`; không tạo bảng `buoi_bao_ve`.
 - Giai đoạn 1 Sprint 5 đã có ma trận code/test tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md). Đợt rà soát đã xác định và xử lý các tab phản biện/hội đồng còn giả lập, dữ liệu điểm cuối chưa nối, cùng điều kiện ghi ngày/ghi chú xác minh.

@@ -8,7 +8,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
 | Cập nhật handoff | 2026-12-05 — Codex |
-| Tip/working tree | Tip trước lượt code này `193cdba`; thay đổi Sprint 5/6 hiện đang ở working tree, chưa commit |
+| Tip/working tree | Commit code + handoff `d543d1c` đã push lên `origin/feature/sprint4-thuchien`; kiểm tra `git log -1` để xem tip mới nhất |
 | Giai đoạn đang làm | Rà nghiệm thu Sprint 5 (`CHAM_DIEM`) và Sprint 6 (`HOAN_TAT`) |
 | Sprint 5 | UC19–24/31 đã được đối chiếu; đã nối tab phản biện/hội đồng với phân công thật, siết xác minh nơi thực tập và bổ sung test. Còn rà giao diện trình duyệt với dữ liệu cô lập trước khi đánh dấu nghiệm thu |
 | Sprint 6 | Đã có service tính/chốt điểm, snapshot kết quả, dashboard Trưởng khoa và cổng kết quả sinh viên; còn rà giao diện trình duyệt với dữ liệu cô lập |
@@ -49,7 +49,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 
 ## Việc tiếp theo
 
-Rà giao diện Sprint 5/6 trên trình duyệt với dữ liệu cô lập; không kết nối hoặc ghi dữ liệu kiểm thử vào SQLite nghiệp vụ. Review `git diff`, rồi chạy lại hồi quy cuối cùng nếu có sửa thêm. Sau đó cập nhật kết quả handoff, commit và push nhánh dùng chung để Antigravity lấy đúng code.
+Rà giao diện Sprint 5/6 trên trình duyệt bằng dữ liệu cô lập; không ghi dữ liệu kiểm thử vào SQLite nghiệp vụ. Nếu có sửa thêm, chạy lại regression phù hợp và cập nhật handoff. Chỉ đóng các sprint sau khi hoàn tất cổng UI đã ghi trong kế hoạch.
 
 ## Quy trình bàn giao giữa hai AI
 

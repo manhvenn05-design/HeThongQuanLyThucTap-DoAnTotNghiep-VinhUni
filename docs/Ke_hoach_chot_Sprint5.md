@@ -1,6 +1,6 @@
 # Kế hoạch nghiệm thu Sprint 5 — Chấm điểm
 
-**Trạng thái:** Code và hồi quy đạt; rà giao diện trình duyệt còn chờ · **Cập nhật:** 2026-12-05 · **Nhánh:** `feature/sprint4-thuchien`
+**Trạng thái:** Code và hồi quy đạt; rà giao diện trình duyệt còn chờ · **Cập nhật:** 2026-12-05 · **Commit đã push:** `d543d1c` · **Nhánh:** `feature/sprint4-thuchien`
 **Quyết định hội đồng:** một buổi cho mỗi hội đồng; lịch và địa điểm dùng `hoi_dong.thoi_gian_bao_ve`, `hoi_dong.dia_diem`.
 
 Roadmap chung ở [`KE_HOACH_TONG_THE.md`](KE_HOACH_TONG_THE.md). Quy tắc nghiệp vụ ở [`Mô Tả Dự Án.md`](Mô%20Tả%20Dự%20Án.md); schema ở [`CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`](CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md); kiến trúc/bảo mật ở [`../GEMINI.md`](../GEMINI.md).
@@ -38,7 +38,7 @@ Các khoảng trống tìm thấy và đã sửa trong lượt hiện tại: tab
 - [x] `manage.py makemigrations --check --dry-run`: `No changes detected`.
 - [x] `manage.py test`: 129/129 đạt; sau lần siết selector theo chủ hồ sơ, nhóm Sprint 6 chạy lại 7/7 đạt.
 - [x] `git diff --check`: không có lỗi whitespace; không sửa model/migration; SQLite nghiệp vụ không bị thay đổi.
-- [x] Cập nhật `AGENT_CONTEXT.md`; review cuối và đồng bộ commit/push là bước bàn giao còn lại.
+- [x] Cập nhật `AGENT_CONTEXT.md`; code, test và kế hoạch đã được review/đẩy lên nhánh dùng chung tại commit `d543d1c`.
 
 **Chỉ đóng Sprint 5 sau khi** rà UI trực quan đạt, toàn bộ regression tiếp tục đạt và review diff không còn lỗi chặn về quyền, trạng thái, dữ liệu giả hoặc liêm chính điểm.
 
