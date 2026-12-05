@@ -44,7 +44,7 @@
                         <td class="p-3">{% if row.du_dieu_kien and current_dot.trang_thai == 'CHAM_DIEM' %}<input type="checkbox" name="ho_so_ids" value="{{ row.ho_so.id }}" aria-label="Chọn hồ sơ {{ row.sinh_vien.ma_sinh_vien }}">{% else %}<span class="text-slate-300">—</span>{% endif %}</td>
                         <td class="p-3"><strong>{{ row.sinh_vien.nguoi_dung.ho_ten }}</strong><br><span class="text-xs text-slate-500">{{ row.sinh_vien.ma_sinh_vien }} · {{ row.sinh_vien.lop|default:'Chưa có lớp' }}</span></td>
                         <td class="p-3"><ul class="space-y-1">{% for score in row.thanh_phan %}<li>{{ score.ten_thanh_phan }}: <strong>{{ score.diem }}</strong> · {{ score.trong_so }}%</li>{% empty %}<li class="text-slate-500">Chưa có thành phần điểm</li>{% endfor %}</ul></td>
-                        <td class="p-3 font-mono font-bold">{{ row.diem_cuoi|default:'—' }}</td>
+                        <td class="p-3 font-mono font-bold">{{ row.diem_cuoi|default_if_none:'—' }}</td>
                         <td class="p-3">{% if row.da_chot %}<span class="text-emerald-700">Đã lưu</span>{% elif row.du_dieu_kien %}<span class="text-blue-700">Đủ điều kiện</span>{% else %}<span class="text-amber-800">Chưa đủ điều kiện</span>{% endif %}</td>
                         <td class="p-3 text-xs text-rose-700">{% for issue in row.loi_chua_du %}<div>{{ issue }}</div>{% empty %}<span class="text-slate-400">—</span>{% endfor %}</td>
                     </tr>

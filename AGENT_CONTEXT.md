@@ -8,19 +8,19 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
 | Cập nhật handoff | 2026-12-05 — Codex |
-| Tip/working tree | Commit code + handoff `d543d1c` đã push lên `origin/feature/sprint4-thuchien`; kiểm tra `git log -1` để xem tip mới nhất |
-| Giai đoạn đang làm | Rà nghiệm thu Sprint 5 (`CHAM_DIEM`) và Sprint 6 (`HOAN_TAT`) |
-| Sprint 5 | UC19–24/31 đã được đối chiếu; đã nối tab phản biện/hội đồng với phân công thật, siết xác minh nơi thực tập và bổ sung test. Còn rà giao diện trình duyệt với dữ liệu cô lập trước khi đánh dấu nghiệm thu |
-| Sprint 6 | Đã có service tính/chốt điểm, snapshot kết quả, dashboard Trưởng khoa và cổng kết quả sinh viên; còn rà giao diện trình duyệt với dữ liệu cô lập |
-| Kiểm thử | Toàn bộ hồi quy đạt **129/129** test; sau thay đổi nhỏ siết selector theo đúng chủ hồ sơ, Sprint 6 đạt lại **7/7** test. `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Tip/working tree | Code Sprint 5/6 và rà soát gia cố đã được commit trên `feature/sprint4-thuchien`; xem `git log -1` để lấy mã commit mới nhất |
+| Giai đoạn đang làm | Hoàn tất code Sprint 5 (`CHAM_DIEM`) và Sprint 6 (`HOAN_TAT`); rà giao diện trình duyệt được để lại cho bước nghiệm thu trước phát hành |
+| Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression toàn dự án đạt 131/131 |
+| Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
+| Kiểm thử | Toàn bộ hồi quy đạt **131/131** test; nhóm tổng kết đạt **9/9**. `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Không sửa model/migration; test chạy trên test database cô lập và đã hủy. SQLite nghiệp vụ không được dùng làm test data |
 
 ## Tiến độ theo giai đoạn
 
 - **Sprint 1–3:** đã triển khai các luồng UC03–15 theo `GEMINI.md` và tài liệu nghiệp vụ.
 - **Sprint 4:** UC16–18 đã qua kiểm thử tự động; kiểm tra trực quan với dữ liệu phù hợp vẫn là bước trước phát hành.
-- **Sprint 5:** code và test UC19–24, UC31 đã được gia cố; chưa đánh dấu nghiệm thu cuối cho đến khi rà UI trực quan và review diff.
-- **Sprint 6:** UC25–27 đã được nối dữ liệu thật; công thức tính điểm lấy các trọng số dương, trung bình điểm hội đồng, chặn thiếu điểm và giữ snapshot. Chưa đánh dấu nghiệm thu cuối đến khi rà UI trực quan và review diff.
+- **Sprint 5:** code và test UC19–24, UC31 đã được gia cố; regression pass. Kiểm tra trực quan vẫn là bước nghiệm thu trước phát hành, chưa thực hiện theo chỉ đạo hiện tại.
+- **Sprint 6:** UC25–27 đã được nối dữ liệu thật; tổng kết dùng trọng số dương, trung bình điểm hội đồng, chặn thiếu/ngoài thang điểm và cấu hình âm, giữ snapshot. Regression pass; kiểm tra trực quan để lại trước phát hành.
 - **Hội đồng:** người dùng chốt mỗi hội đồng một buổi; dùng `hoi_dong.thoi_gian_bao_ve` và `hoi_dong.dia_diem`, không thêm `buoi_bao_ve`.
 
 ## Những gì đã có ở Sprint 5
@@ -33,7 +33,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 
 ## Những gì đã có ở Sprint 6
 
-- `chamdiem/services/finalization_service.py`: preview tính điểm, giải thích điểm/người chấm còn thiếu, chốt nhiều hồ sơ nguyên tử, snapshot trọng số/điểm/nhận xét và chuyển `ho_so`/`dot` qua `core/state.py`.
+- `chamdiem/services/finalization_service.py`: preview chỉ trả điểm cuối khi đủ mọi điều kiện; giải thích điểm/người chấm còn thiếu, từ chối trọng số âm và điểm ngoài 0–10; chốt nhiều hồ sơ nguyên tử, snapshot trọng số/điểm/nhận xét và chuyển `ho_so`/`dot` qua `core/state.py`.
 - `hethong/selectors.py` và dashboard UC25/26: ma trận dùng dữ liệu thật; chỉ hồ sơ đủ điều kiện được chọn chốt.
 - Cổng sinh viên UC27 chỉ trả kết quả đã lưu cho đúng sinh viên sở hữu; test xác nhận tài khoản khác không đọc được kết quả.
 - Không thêm schema/migration. Kế hoạch chi tiết và cổng nghiệm thu ở [`docs/Ke_hoach_Sprint6.md`](docs/Ke_hoach_Sprint6.md).
@@ -49,7 +49,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 
 ## Việc tiếp theo
 
-Rà giao diện Sprint 5/6 trên trình duyệt bằng dữ liệu cô lập; không ghi dữ liệu kiểm thử vào SQLite nghiệp vụ. Nếu có sửa thêm, chạy lại regression phù hợp và cập nhật handoff. Chỉ đóng các sprint sau khi hoàn tất cổng UI đã ghi trong kế hoạch.
+Code Sprint 5/6 và hồi quy tự động đã hoàn tất. Trước phát hành, rà giao diện trên trình duyệt bằng dữ liệu cô lập; không ghi dữ liệu kiểm thử vào SQLite nghiệp vụ. Mục tiêu hiện tại không yêu cầu dùng giao diện máy tính để kiểm thử.
 
 ## Quy trình bàn giao giữa hai AI
 

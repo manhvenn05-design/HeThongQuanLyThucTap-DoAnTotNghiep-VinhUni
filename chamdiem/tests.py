@@ -36,6 +36,7 @@ from chamdiem.services import (
     ghi_nhan_xac_minh_noi_thuc_tap,
     FinalizationValidationError, chot_ket_qua_hang_loat,
 )
+from chamdiem.services.finalization_service import danh_gia_ket_qua_ho_so
 from hethong.selectors import lay_ket_qua_sinh_vien
 from hethong.models import nhat_ky_he_thong
 
@@ -606,6 +607,9 @@ class FinalizationWorkflowTestCase(TestCase):
             ho_so=self.dossier, thanh_phan=ThanhPhanDiem.HOI_DONG,
             nguoi_cham=self.graders[1],
         ).delete()
+        preview = danh_gia_ket_qua_ho_so(self.dossier)
+        self.assertFalse(preview["du_dieu_kien"])
+        self.assertIsNone(preview["diem_cuoi"])
         with self.assertRaises(FinalizationValidationError) as raised:
             chot_ket_qua_hang_loat(
                 dot_obj=self.batch, ho_so_ids=[self.dossier.id], nguoi_chot=self.dean,
@@ -617,11 +621,33 @@ class FinalizationWorkflowTestCase(TestCase):
 
     def test_invalid_weight_total_blocks_closeout(self):
         dot_trong_so.objects.filter(dot=self.batch).update(trong_so=30)
+        preview = danh_gia_ket_qua_ho_so(self.dossier)
+        self.assertFalse(preview["du_dieu_kien"])
+        self.assertIsNone(preview["diem_cuoi"])
         with self.assertRaises(FinalizationValidationError):
             chot_ket_qua_hang_loat(
                 dot_obj=self.batch, ho_so_ids=[self.dossier.id], nguoi_chot=self.dean,
             )
         self.assertFalse(ket_qua_ho_so.objects.filter(ho_so=self.dossier).exists())
+
+    def test_negative_weight_blocks_preview(self):
+        dot_trong_so.objects.create(
+            dot=self.batch, thanh_phan=ThanhPhanDiem.NOI_THUC_TAP,
+            trong_so=Decimal("-10.00"),
+        )
+        preview = danh_gia_ket_qua_ho_so(self.dossier)
+        self.assertFalse(preview["du_dieu_kien"])
+        self.assertIsNone(preview["diem_cuoi"])
+        self.assertIn("giá trị âm", " ".join(preview["errors"]))
+
+    def test_out_of_range_submitted_score_blocks_preview(self):
+        diem_thanh_phan.objects.filter(
+            ho_so=self.dossier, thanh_phan=ThanhPhanDiem.HUONG_DAN,
+        ).update(diem=Decimal("11.00"))
+        preview = danh_gia_ket_qua_ho_so(self.dossier)
+        self.assertFalse(preview["du_dieu_kien"])
+        self.assertIsNone(preview["diem_cuoi"])
+        self.assertTrue(any("ngoài thang 0–10" in error for error in preview["errors"]))
 
     def test_student_result_is_hidden_until_finalized(self):
         student_account = User.objects.create_user(

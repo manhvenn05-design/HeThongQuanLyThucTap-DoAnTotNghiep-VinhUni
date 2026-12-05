@@ -10,6 +10,7 @@ Roadmap chung ở [`KE_HOACH_TONG_THE.md`](KE_HOACH_TONG_THE.md); yêu cầu ngh
 - Chỉ thành phần có trọng số lớn hơn 0 được tính; tổng trọng số phải đúng 100%.
 - Điểm thành phần thường lấy từ phiếu `DA_GUI` của người được giao. Điểm hội đồng là trung bình các phiếu `DA_GUI` của **tất cả** thành viên hội đồng đã phân công.
 - Thiếu người chấm/điểm, trùng phân công bất thường hoặc tổng trọng số sai thì không được chốt; lỗi cần nêu rõ thành phần/người chấm.
+- Trọng số âm và điểm đã gửi nằm ngoài thang 0–10 phải bị chặn; khi còn bất kỳ lỗi dữ liệu/điều kiện nào, không hiển thị tổng điểm tạm như điểm cuối.
 - Công thức: tổng của `điểm thành phần × trọng số / 100`; làm tròn 2 chữ số thập phân theo `ROUND_HALF_UP` (quy tắc làm tròn đang là giả định ghi trong đặc tả).
 - Mỗi hồ sơ chỉ được lưu kết quả một lần. Lưu điểm, snapshot trọng số/điểm/nhận xét, trạng thái hồ sơ và audit trong cùng transaction. Audit không chứa điểm.
 - Chỉ khi mọi hồ sơ trong đợt đã hoàn tất mới chuyển trạng thái đợt sang `HOAN_TAT` qua `core/state.py`.
@@ -29,5 +30,5 @@ Roadmap chung ở [`KE_HOACH_TONG_THE.md`](KE_HOACH_TONG_THE.md); yêu cầu ngh
 
 - Đã có dịch vụ preview/chốt, ma trận Trưởng khoa và kết quả sinh viên nối dữ liệu thật.
 - Đã bổ sung test cho trung bình hội đồng, tổng trọng số, thiếu thành viên, snapshot và chuyển trạng thái.
-- Toàn bộ regression đạt 129/129 test; sau khi siết selector theo chủ hồ sơ, nhóm Sprint 6 đạt lại 7/7 test, `manage.py check` sạch và `makemigrations --check --dry-run` không phát hiện thay đổi.
-- Còn rà giao diện trên trình duyệt bằng dữ liệu cô lập trước khi đánh dấu Sprint 6 nghiệm thu.
+- Toàn bộ regression đạt 131/131 test; nhóm tổng kết Sprint 6 đạt 9/9 test. `manage.py check` sạch và `makemigrations --check --dry-run` không phát hiện thay đổi.
+- Đã sửa preview để không trả tổng điểm một phần khi thiếu điểm hoặc cấu hình trọng số sai; kiểm tra trực quan trên trình duyệt được để lại cho bước nghiệm thu trước phát hành.

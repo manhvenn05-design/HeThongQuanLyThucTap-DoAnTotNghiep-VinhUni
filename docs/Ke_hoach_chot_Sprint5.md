@@ -36,7 +36,7 @@ Các khoảng trống tìm thấy và đã sửa trong lượt hiện tại: tab
 - [x] Kiểm tra form có CSRF, hành động route thật, nhãn tiếng Việt và trạng thái điểm đã gửi bị khóa qua render/test.
 - [x] `manage.py check`: sạch.
 - [x] `manage.py makemigrations --check --dry-run`: `No changes detected`.
-- [x] `manage.py test`: 129/129 đạt; sau lần siết selector theo chủ hồ sơ, nhóm Sprint 6 chạy lại 7/7 đạt.
+- [x] `manage.py test`: hồi quy toàn dự án hiện đạt 131/131; nhóm tổng kết Sprint 6 đạt 9/9.
 - [x] `git diff --check`: không có lỗi whitespace; không sửa model/migration; SQLite nghiệp vụ không bị thay đổi.
 - [x] Cập nhật `AGENT_CONTEXT.md`; code, test và kế hoạch đã được review/đẩy lên nhánh dùng chung tại commit `d543d1c`.
 

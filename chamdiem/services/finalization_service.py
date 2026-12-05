@@ -70,12 +70,28 @@ def _score_snapshot(dossier, weights):
                 diem__isnull=False,
             ).select_related("nguoi_cham__nguoi_dung")
         }
-        absent = [lecturer for lecturer in expected if lecturer.id not in submitted]
+        absent = [
+            lecturer for lecturer in expected
+            if lecturer.id not in submitted
+            or submitted[lecturer.id].diem < 0
+            or submitted[lecturer.id].diem > 10
+        ]
         if absent:
-            names = ", ".join(
+            invalid = [
                 lecturer.nguoi_dung.ho_ten for lecturer in absent
-            )
-            missing.append(f"{weight_row.get_thanh_phan_display()}: chờ {names}")
+                if lecturer.id in submitted
+            ]
+            pending = [
+                lecturer.nguoi_dung.ho_ten for lecturer in absent
+                if lecturer.id not in submitted
+            ]
+            component_name = weight_row.get_thanh_phan_display()
+            if invalid:
+                missing.append(
+                    f"{component_name}: điểm ngoài thang 0–10 của {', '.join(invalid)}"
+                )
+            if pending:
+                missing.append(f"{component_name}: chờ {', '.join(pending)}")
             continue
 
         average = sum(
@@ -107,12 +123,15 @@ def _score_snapshot(dossier, weights):
 
 def danh_gia_ket_qua_ho_so(dossier):
     """Return a non-mutating score preview or the reasons it cannot be closed."""
-    weights = list(dot_trong_so.objects.filter(
-        dot_id=dossier.dot_id, trong_so__gt=0,
+    configured_weights = list(dot_trong_so.objects.filter(
+        dot_id=dossier.dot_id,
     ).order_by("id"))
+    weights = [item for item in configured_weights if item.trong_so > 0]
     errors = []
     if dossier.trang_thai != HoSoTrangThai.CHO_PHAN_BIEN:
         errors.append("Hồ sơ chưa đến bước tổng hợp điểm.")
+    if any(item.trong_so < 0 for item in configured_weights):
+        errors.append("Cấu hình trọng số có giá trị âm; cần chỉnh lại trước khi tổng hợp.")
     if not weights:
         errors.append("Đợt chưa cấu hình thành phần điểm có trọng số dương.")
     elif sum((item.trong_so for item in weights), Decimal("0")) != Decimal("100"):
@@ -123,8 +142,12 @@ def danh_gia_ket_qua_ho_so(dossier):
         "thanh_phan": [], "thieu": [],
     }
     errors.extend(result["thieu"])
+    # A partial weighted sum is not a final score. In particular, do not expose
+    # a plausible-looking number when weights are invalid or a grader is missing.
+    final_score = result["diem_cuoi"] if not errors else None
     return {
         **result,
+        "diem_cuoi": final_score,
         "errors": errors,
         "du_dieu_kien": not errors,
     }

@@ -28,15 +28,15 @@ Hệ thống có 31 Use Case theo 6 giai đoạn vòng đời; phân nhóm chín
 | Sprint 2 — Phân công (`PHAN_CONG`) | Đã triển khai; tiếp tục qua regression khi sửa phần dùng chung | Đủ UC thuộc Sprint 2, phân công và trạng thái đúng |
 | Sprint 3 — Chốt đề tài (`CHOT_DE_TAI`) | Đã triển khai; tiếp tục qua regression khi sửa phần dùng chung | Đủ UC thuộc Sprint 3, quyết định đề tài và chuyển trạng thái đúng |
 | Sprint 4 — Thực hiện (`THUC_HIEN`) | Code và kiểm thử tự động đã hoàn tất; kiểm tra trình duyệt với dữ liệu phù hợp còn là điều kiện trước phát hành | Nộp minh chứng, nhận xét, theo dõi tiến độ và quyền truy cập đã được kiểm chứng |
-| Sprint 5 — Chấm điểm (`CHAM_DIEM`) | Đã rà UC19–24/31, nối UI phản biện/hội đồng với dữ liệu thật và đạt hồi quy tự động; còn rà UI trực quan | Đạt checklist và điều kiện đóng tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md) |
-| Sprint 6 — Hoàn tất (`HOAN_TAT`) | Đã triển khai vòng đầu UC25–27: tính/chốt điểm, snapshot, dashboard Trưởng khoa và trang kết quả sinh viên; chưa nghiệm thu | Đạt cổng tại [`kế hoạch Sprint 6`](Ke_hoach_Sprint6.md) |
+| Sprint 5 — Chấm điểm (`CHAM_DIEM`) | Code UC19–24/31 đã triển khai và hồi quy đạt; kiểm tra UI trực quan để lại trước phát hành | Đạt checklist và điều kiện đóng tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md) |
+| Sprint 6 — Hoàn tất (`HOAN_TAT`) | Code UC25–27 đã triển khai, gia cố dữ liệu điểm/trọng số và hồi quy đạt; kiểm tra UI trực quan để lại trước phát hành | Đạt cổng tại [`kế hoạch Sprint 6`](Ke_hoach_Sprint6.md) |
 
 UC01–02 và UC28–30 là chức năng nền tảng/quản trị dùng xuyên suốt. Khi sửa luồng đăng nhập, phân quyền, thông báo, audit hoặc quản trị, phải kiểm tra regression liên quan dù không thuộc sprint đang làm.
 
 ## 3. Trạng thái mốc hiện tại
 
 - Mốc code trước đợt triển khai này là commit `09e9a27`: 117/117 test đạt. Trên nhánh dùng chung sau đó đã có commit tài liệu đến `193cdba`.
-- Commit `d543d1c` đã triển khai nối tiếp Sprint 5 và vòng đầu Sprint 6 trên nhánh chung; toàn bộ hồi quy đạt 129/129 test, nhóm Sprint 6 sau siết quyền chủ hồ sơ đạt 7/7, `manage.py check` sạch, `makemigrations --check --dry-run` báo `No changes detected`.
+- Commit `d543d1c` triển khai luồng Sprint 5/6 ban đầu. Rà soát bổ sung sửa tổng điểm một phần, chặn trọng số âm và điểm ngoài thang; regression hiện tại đạt 131/131 test, nhóm tổng kết Sprint 6 đạt 9/9, `manage.py check` sạch và `makemigrations --check --dry-run` báo `No changes detected`.
 - Sprint 5 và Sprint 6 chưa đánh dấu nghiệm thu cuối cho đến khi rà giao diện bằng trình duyệt trên dữ liệu cô lập; Sprint 4 cũng còn bước rà giao diện đã ghi trước đó.
 - Nghiệp vụ hội đồng đã được người dùng chốt: **mỗi hội đồng có một buổi bảo vệ**. Dùng `hoi_dong.thoi_gian_bao_ve` và `hoi_dong.dia_diem`; không tạo bảng `buoi_bao_ve`.
 - Giai đoạn 1 Sprint 5 đã có ma trận code/test tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md). Đợt rà soát đã xác định và xử lý các tab phản biện/hội đồng còn giả lập, dữ liệu điểm cuối chưa nối, cùng điều kiện ghi ngày/ghi chú xác minh.
