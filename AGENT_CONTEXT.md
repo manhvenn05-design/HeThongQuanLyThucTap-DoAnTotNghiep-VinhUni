@@ -8,12 +8,22 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
 | Cập nhật handoff | 2026-12-05 — Codex |
-| Tip/working tree | Code Sprint 5/6 và rà soát gia cố đã được commit trên `feature/sprint4-thuchien`; xem `git log -1` để lấy mã commit mới nhất |
-| Giai đoạn đang làm | Hoàn tất code Sprint 5 (`CHAM_DIEM`) và Sprint 6 (`HOAN_TAT`); rà giao diện trình duyệt được để lại cho bước nghiệm thu trước phát hành |
-| Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression toàn dự án đạt 131/131 |
+| Tip/working tree | Code UC28–UC30 đang được chốt trên `feature/sprint4-thuchien`; xem `git log -1` sau khi đồng bộ để lấy commit mới nhất |
+| Giai đoạn đang làm | Đã triển khai UC28–UC30; còn rà giao diện Sprint 4–6 và quản trị trước phát hành |
+| Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 142/142 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
-| Kiểm thử | Toàn bộ hồi quy đạt **131/131** test; nhóm tổng kết đạt **9/9**. `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Kiểm thử | Toàn bộ hồi quy đạt **142/142** test; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Không sửa model/migration; test chạy trên test database cô lập và đã hủy. SQLite nghiệp vụ không được dùng làm test data |
+
+## UC28–UC30 — Quản trị dùng chung
+
+- UC28: trang tìm kiếm/tạo tài khoản, khóa/mở và gán vai trò theo khoa/thời hạn; tài khoản mới chờ kích hoạt, không có mật khẩu mặc định. Muốn đăng nhập bằng mật khẩu, quản trị viên thiết lập thông tin xác thực an toàn qua Django Admin.
+- UC29: tạo/sửa/ngừng hoạt động khoa và bộ môn; không có thao tác xóa; không cho ngừng khoa khi còn bộ môn hoạt động.
+- UC30: nhật ký có lọc người thực hiện/hoạt động/thời gian, phân trang và chỉ đọc; selector chỉ lấy trường cần hiển thị, không trả mô tả tự do hoặc IP.
+- Đã sửa audit cấu hình trọng số ở `dots.services`: mô tả ghi hành vi cập nhật cấu hình, không chứa tỷ lệ điểm.
+- Không thêm model/migration. Duyệt liên kết Google là phương án dự phòng trong đặc tả và chưa triển khai.
+- Kiểm thử cuối sau triển khai đạt 142/142; `check` sạch; `makemigrations --check --dry-run` không phát sinh thay đổi.
+- Còn rà giao diện thực tế trước phát hành; không kiểm tra bằng ứng dụng máy tính trong lượt này.
 
 ## Tiến độ theo giai đoạn
 
@@ -49,7 +59,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 
 ## Việc tiếp theo
 
-Code Sprint 5/6 và hồi quy tự động đã hoàn tất. Trước phát hành, rà giao diện trên trình duyệt bằng dữ liệu cô lập; không ghi dữ liệu kiểm thử vào SQLite nghiệp vụ. Mục tiêu hiện tại không yêu cầu dùng giao diện máy tính để kiểm thử.
+Trước phát hành cần rà giao diện Sprint 4–6 và quản trị trên trình duyệt bằng dữ liệu cô lập; không dùng SQLite nghiệp vụ làm dữ liệu kiểm thử.
 
 ## Quy trình bàn giao giữa hai AI
 

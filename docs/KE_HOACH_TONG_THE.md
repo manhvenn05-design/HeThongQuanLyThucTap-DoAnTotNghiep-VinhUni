@@ -33,6 +33,15 @@ Hệ thống có 31 Use Case theo 6 giai đoạn vòng đời; phân nhóm chín
 
 UC01–02 và UC28–30 là chức năng nền tảng/quản trị dùng xuyên suốt. Khi sửa luồng đăng nhập, phân quyền, thông báo, audit hoặc quản trị, phải kiểm tra regression liên quan dù không thuộc sprint đang làm.
 
+### Quản trị dùng chung UC28–UC30
+
+- Trạng thái: đã triển khai code và kiểm thử tự động; còn rà giao diện trước phát hành. Không cần thay đổi schema hiện tại.
+- UC28: tài khoản mới chờ kích hoạt, không cấp mật khẩu mặc định; trạng thái tài khoản phải đồng bộ với Django authentication; vai trò có phạm vi khoa và ngày hiệu lực.
+- UC29: sửa hoặc ngừng sử dụng danh mục; không xóa khoa/bộ môn đã có tham chiếu; chỉ ngừng khoa khi các bộ môn trực thuộc đã ngừng.
+- UC30: lọc nhật ký theo người, hành động, thời gian; chỉ đọc; không hiển thị mô tả tự do, IP hoặc giá trị điểm.
+- Duyệt liên kết Google vẫn là phương án dự phòng trong đặc tả, chưa nằm trong phần đang triển khai.
+- Cổng còn lại: rà giao diện bằng dữ liệu cô lập; không dùng SQLite nghiệp vụ làm dữ liệu test. Kết quả test cuối và commit được ghi trong `AGENT_CONTEXT.md`.
+
 ## 3. Trạng thái mốc hiện tại
 
 - Mốc code trước đợt triển khai này là commit `09e9a27`: 117/117 test đạt. Trên nhánh dùng chung sau đó đã có commit tài liệu đến `193cdba`.

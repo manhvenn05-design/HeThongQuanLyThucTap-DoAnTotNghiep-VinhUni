@@ -325,7 +325,6 @@ def cap_nhat_trong_so_dot(
 
     # Tạo lại các thành phần có trọng số > 0
     updated_objs = []
-    labels_summary = []
     for tp, val in cleaned_weights.items():
         if val > 0:
             obj = dot_trong_so.objects.create(
@@ -334,7 +333,6 @@ def cap_nhat_trong_so_dot(
                 trong_so=val
             )
             updated_objs.append(obj)
-            labels_summary.append(f"{obj.get_thanh_phan_display()}: {val}%")
 
     # Ghi nhật ký hệ thống (UC30, không ghi điểm số, chỉ ghi cấu hình trọng số)
     if nguoi_thuc_hien:
@@ -343,7 +341,7 @@ def cap_nhat_trong_so_dot(
             hanh_dong="CAP_NHAT_TRONG_SO_DIEM",
             doi_tuong_loai="dot",
             doi_tuong_id=dot_obj.id,
-            mo_ta=f"Trưởng khoa cập nhật phân bổ điểm cho đợt {dot_obj.ma_dot}: " + " | ".join(labels_summary),
+            mo_ta=f"Trưởng khoa cập nhật cấu hình tỷ trọng cho đợt {dot_obj.ma_dot}.",
             dia_chi_ip=ip_address,
             thoi_gian=timezone.now(),
         )

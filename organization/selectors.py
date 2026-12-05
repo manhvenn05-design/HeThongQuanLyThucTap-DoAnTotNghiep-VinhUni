@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any, List
 from django.db.models import Q
 from django.contrib.auth.models import User
 from organization.models import giang_vien, sinh_vien
+from organization.models import bo_mon, khoa
 from hoso.models import ho_so
 from phancong.models import ban_phan_cong, phan_cong_huong_dan
 from detai.models import de_tai, de_tai_goi_y
@@ -32,6 +33,13 @@ from thuchien.selectors import (
     lay_thong_tin_noi_thuc_tap_cua_ho_so,
     lay_mocs_tien_do_cua_dot,
 )
+
+
+def lay_danh_muc_cho_quan_tri():
+    """Return the real faculty and department catalog for UC29 administration."""
+    faculties = khoa.objects.prefetch_related("cac_bo_mon").order_by("ten_khoa", "id")
+    departments = bo_mon.objects.select_related("khoa").order_by("khoa__ten_khoa", "ten_bo_mon", "id")
+    return {"danh_sach_khoa": faculties, "danh_sach_bo_mon": departments}
 
 
 def get_current_lecturer(user: Optional[User]) -> Optional[giang_vien]:

@@ -6,6 +6,18 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from hethong.views import quantri_view
+from hethong.admin_views import (
+    cap_nhat_trang_thai_tai_khoan_view,
+    danh_muc_quan_tri_view,
+    danh_sach_tai_khoan_view,
+    gan_vai_tro_view,
+    luu_bo_mon_view,
+    luu_khoa_view,
+    nhat_ky_quan_tri_view,
+    tao_tai_khoan_view,
+    trang_thai_bo_mon_view,
+    trang_thai_khoa_view,
+)
 from organization.views import giangvien_portal_view, sinhvien_portal_view
 from accounts.views import login_view, logout_view
 from dots.views import switch_dot_view, update_batch_preset_view, update_dot_weights_view
@@ -55,6 +67,18 @@ urlpatterns = [
 
     # Quản trị hệ thống (UC02, UC29, UC30)
     path('quantri/', quantri_view, name='quantri'),
+    path('quantri/tai-khoan/', danh_sach_tai_khoan_view, name='quantri_accounts'),
+    path('quantri/tai-khoan/tao/', tao_tai_khoan_view, name='quantri_account_create'),
+    path('quantri/tai-khoan/<int:identity_id>/trang-thai/', cap_nhat_trang_thai_tai_khoan_view, name='quantri_account_status'),
+    path('quantri/tai-khoan/<int:identity_id>/vai-tro/', gan_vai_tro_view, name='quantri_account_role'),
+    path('quantri/danh-muc/', danh_muc_quan_tri_view, name='quantri_catalogs'),
+    path('quantri/khoa/tao/', luu_khoa_view, name='quantri_faculty_create'),
+    path('quantri/khoa/<int:faculty_id>/sua/', luu_khoa_view, name='quantri_faculty_edit'),
+    path('quantri/khoa/<int:faculty_id>/trang-thai/', trang_thai_khoa_view, name='quantri_faculty_status'),
+    path('quantri/bo-mon/tao/', luu_bo_mon_view, name='quantri_department_create'),
+    path('quantri/bo-mon/<int:department_id>/sua/', luu_bo_mon_view, name='quantri_department_edit'),
+    path('quantri/bo-mon/<int:department_id>/trang-thai/', trang_thai_bo_mon_view, name='quantri_department_status'),
+    path('quantri/nhat-ky/', nhat_ky_quan_tri_view, name='quantri_audit'),
 
     # CỔNG CHUYÊN BIỆT CHO CÁC ACTOR (Role-Based Portals)
     path('giangvien/', giangvien_portal_view, name='giangvien_portal'),

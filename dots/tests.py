@@ -218,12 +218,14 @@ class DotWeightConfigurationTestCase(TestCase):
         self.assertEqual(float(hd.trong_so), 50.0)
         
         # Kiểm tra ghi nhật ký hệ thống
-        self.assertTrue(
-            nhat_ky_he_thong.objects.filter(
+        audit_entry = nhat_ky_he_thong.objects.filter(
                 hanh_dong="CAP_NHAT_TRONG_SO_DIEM",
                 doi_tuong_id=self.dot_do_an.id
-            ).exists()
-        )
+            ).latest("id")
+        self.assertNotIn("50", audit_entry.mo_ta)
+        self.assertNotIn("20", audit_entry.mo_ta)
+        self.assertNotIn("30", audit_entry.mo_ta)
+        self.assertIn(self.dot_do_an.ma_dot, audit_entry.mo_ta)
 
     def test_cap_nhat_trong_so_that_bai_khi_tong_khac_100(self):
         """Validate chặn khi tổng các trọng số khác 100%"""

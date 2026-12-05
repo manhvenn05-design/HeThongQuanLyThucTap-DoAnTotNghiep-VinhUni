@@ -80,3 +80,19 @@ def get_user_role(user: User) -> Optional[str]:
         if role in roles:
             return role
     return None
+
+
+def lay_danh_sach_nguoi_dung_quan_tri(*, tu_khoa="", trang_thai=""):
+    """Return searchable identities and role assignments for UC28 administration."""
+    queryset = nguoi_dung.objects.all().prefetch_related(
+        "phan_quyen_vai_tro__vai_tro", "phan_quyen_vai_tro__khoa",
+    )
+    if tu_khoa:
+        queryset = queryset.filter(
+            Q(ma_dinh_danh_cong__icontains=tu_khoa)
+            | Q(ho_ten__icontains=tu_khoa)
+            | Q(email__icontains=tu_khoa)
+        )
+    if trang_thai in NguoiDungTrangThai.values:
+        queryset = queryset.filter(trang_thai=trang_thai)
+    return queryset.order_by("ho_ten", "id")
