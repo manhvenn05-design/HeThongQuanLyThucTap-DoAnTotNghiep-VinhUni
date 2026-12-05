@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from chamdiem.models import diem_thanh_phan, phan_cong_cham, xac_minh_noi_thuc_tap
 from core.constants import (
-    DiemThanhPhanTrangThai, DotLoai, HoSoTrangThai, KetQuaXacMinh,
+    DiemThanhPhanTrangThai, DotLoai, DotTrangThai, HoSoTrangThai, KetQuaXacMinh,
     LyDoXacMinh, ThanhPhanDiem,
 )
 from core.state import chuyen_trang_thai_ho_so
@@ -22,6 +22,8 @@ class GradingValidationError(Exception):
 
 HD_COMPONENTS = {ThanhPhanDiem.HUONG_DAN, ThanhPhanDiem.NOI_THUC_TAP}
 def _authorize_component(dossier, lecturer, component):
+    if dossier.dot.trang_thai != DotTrangThai.CHAM_DIEM:
+        raise GradingValidationError("Đợt chưa mở giai đoạn chấm điểm.")
     if component in HD_COMPONENTS:
         if dossier.giang_vien_huong_dan_id != lecturer.id:
             raise GradingValidationError("Chỉ giảng viên hướng dẫn của hồ sơ này mới được nhập điểm.")
@@ -78,8 +80,10 @@ def luu_diem_thanh_phan(
     if thanh_phan == ThanhPhanDiem.NOI_THUC_TAP:
         verification, _ = xac_minh_noi_thuc_tap.objects.get_or_create(ho_so=dossier)
         if da_doi_chieu_ban_goc:
+            if not ngay_doi_chieu and not verification.ngay_doi_chieu:
+                raise GradingValidationError("Vui lòng nhập ngày đã đối chiếu bản gốc.")
             verification.da_doi_chieu_ban_goc = True
-            verification.ngay_doi_chieu = ngay_doi_chieu or timezone.localdate()
+            verification.ngay_doi_chieu = ngay_doi_chieu or verification.ngay_doi_chieu
             verification.nguoi_doi_chieu = giang_vien_obj
             verification.save(update_fields=["da_doi_chieu_ban_goc", "ngay_doi_chieu", "nguoi_doi_chieu"])
         if not verification.da_doi_chieu_ban_goc:
@@ -147,21 +151,32 @@ def ghi_nhan_xac_minh_noi_thuc_tap(*, ho_so_obj, giang_vien_obj, ket_qua, ghi_ch
     _authorize_component(dossier, giang_vien_obj, ThanhPhanDiem.HUONG_DAN)
     if dossier.dot.loai != DotLoai.THUC_TAP:
         raise GradingValidationError("Xác minh nơi thực tập chỉ áp dụng cho hồ sơ thực tập.")
+    note = (ghi_chu or "").strip()
+    if not note:
+        raise GradingValidationError("Vui lòng ghi chú cách thức hoặc nội dung xác minh.")
+    if len(note) > 1000:
+        raise GradingValidationError("Ghi chú xác minh không được dài quá 1.000 ký tự.")
     record, _ = xac_minh_noi_thuc_tap.objects.get_or_create(ho_so=dossier)
+    notify_dean = (
+        ket_qua == KetQuaXacMinh.NGHI_VAN
+        and record.ket_qua_xac_minh != KetQuaXacMinh.NGHI_VAN
+    )
     if da_doi_chieu_ban_goc:
+        if not ngay_doi_chieu and not record.ngay_doi_chieu:
+            raise GradingValidationError("Vui lòng nhập ngày đã đối chiếu bản gốc.")
         record.da_doi_chieu_ban_goc = True
-        record.ngay_doi_chieu = ngay_doi_chieu or timezone.localdate()
+        record.ngay_doi_chieu = ngay_doi_chieu or record.ngay_doi_chieu
         record.nguoi_doi_chieu = giang_vien_obj
     if not record.da_doi_chieu_ban_goc:
         raise GradingValidationError("Cần đối chiếu bản gốc trước khi ghi nhận kết quả xác minh.")
     record.can_xac_minh = True
-    if not record.ly_do_can_xac_minh:
+    if ket_qua == KetQuaXacMinh.NGHI_VAN or not record.ly_do_can_xac_minh:
         record.ly_do_can_xac_minh = LyDoXacMinh.NGHI_VAN
     record.ket_qua_xac_minh = ket_qua
     record.ngay_xac_minh = timezone.localdate()
-    record.ghi_chu = (ghi_chu or "")[:1000]
+    record.ghi_chu = note
     record.save()
-    if ket_qua == KetQuaXacMinh.NGHI_VAN:
+    if notify_dean:
         dean_roles = dossier.dot.khoa  # keep notification scope tied to the owning faculty
         from accounts.models import nguoi_dung_vai_tro
         from core.constants import MaVaiTro

@@ -72,10 +72,17 @@ def lay_cac_phieu_cham_cua_giang_vien(giang_vien_obj):
             score = diem_thanh_phan.objects.filter(
                 ho_so=dossier, thanh_phan=component, nguoi_cham=giang_vien_obj
             ).first()
+            council_assignment = None
+            if component == ThanhPhanDiem.HOI_DONG:
+                council_assignment = phan_cong_cham.objects.filter(
+                    ho_so=dossier, loai="HOI_DONG",
+                    hoi_dong__danh_sach_thanh_vien__giang_vien=giang_vien_obj,
+                ).select_related("hoi_dong").first()
             rows.append({"ho_so": dossier, "thanh_phan": component,
                          "ten_thanh_phan": dict(ThanhPhanDiem.choices)[component],
                          "diem_obj": score,
                          "da_gui": bool(score and score.trang_thai == DiemThanhPhanTrangThai.DA_GUI),
+                         "hoi_dong": council_assignment.hoi_dong if council_assignment else None,
                          "xac_minh": xac_minh_noi_thuc_tap.objects.filter(ho_so=dossier).first()
                          if component == ThanhPhanDiem.NOI_THUC_TAP else None})
     return rows

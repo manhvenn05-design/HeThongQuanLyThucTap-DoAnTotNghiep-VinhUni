@@ -216,7 +216,7 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
         "persona_role_display": "Giảng viên",
         "persona_bomon": gv.bo_mon.ten_bo_mon if (gv and gv.bo_mon) else "Bộ môn Kỹ thuật phần mềm",
         "persona_hocvi": gv.hoc_vi if (gv and gv.hoc_vi) else "Tiến sĩ",
-        "persona_khoa": gv.khoa.ten_khoa if (gv and gv.khoa) else "Khoa Công nghệ Thông tin",
+        "persona_khoa": gv.khoa.ten_khoa if (gv and gv.khoa) else "Chưa cập nhật khoa",
     }
 
 
@@ -273,10 +273,10 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
     trang_thai_text = hs.get_trang_thai_display() if hs else "Chưa có hồ sơ"
 
     thong_tin_sv = {
-        "ho_ten": sv.nguoi_dung.ho_ten if sv else "Nguyễn Văn An",
-        "ma_sv": sv.ma_sinh_vien if sv else "22A1001",
-        "lop": sv.lop if (sv and sv.lop) else "63KTPM1",
-        "khoa": sv.khoa.ten_khoa if (sv and sv.khoa) else "Khoa Công nghệ Thông tin",
+        "ho_ten": sv.nguoi_dung.ho_ten if sv else "",
+        "ma_sv": sv.ma_sinh_vien if sv else "",
+        "lop": (sv.lop or "Chưa cập nhật lớp") if sv else "",
+        "khoa": sv.khoa.ten_khoa if (sv and sv.khoa) else "Chưa cập nhật khoa",
         "da_co_gvhd": da_co_gvhd,
         "gvhd_ho_ten": gvhd_ho_ten,
         "gvhd_ma_cb": gvhd_ma_cb,

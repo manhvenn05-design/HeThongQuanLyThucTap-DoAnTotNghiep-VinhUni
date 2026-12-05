@@ -618,32 +618,26 @@
         {% if active_sub == 'grades' or not active_sub %}
         <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
             <h3 class="text-sm font-bold font-heading text-slate-900">Bảng Điểm Tốt Nghiệp Chính Thức (UC27)</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
-                <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                    <span class="text-xs text-slate-500 font-semibold block">Điểm Hướng dẫn (40%)</span>
-                    <span class="font-mono text-2xl font-bold text-slate-900 mt-1 block">{{ ket_qua.diem_hd }}</span>
-                </div>
-                <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                    <span class="text-xs text-slate-500 font-semibold block">Điểm Phản biện (20%)</span>
-                    <span class="font-mono text-2xl font-bold text-slate-900 mt-1 block">{{ ket_qua.diem_pb }}</span>
-                </div>
-                <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                    <span class="text-xs text-slate-500 font-semibold block">Điểm Hội đồng (40%)</span>
-                    <span class="font-mono text-2xl font-bold text-slate-900 mt-1 block">{{ ket_qua.diem_hdong }}</span>
-                </div>
-                <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
-                    <span class="text-xs text-emerald-800 font-bold block">Tổng kết (Hệ 10 / Hệ 4)</span>
-                    <span class="font-mono text-2xl font-bold text-emerald-700 mt-1 block">{{ ket_qua.diem_tong_he10 }} / {{ ket_qua.diem_he4 }} ({{ ket_qua.diem_chu }})</span>
-                    <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wide">Xếp loại: {{ ket_qua.xep_loai }}</span>
-                </div>
+            {% if ket_qua %}
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {% for score in ket_qua.thanh_phan %}
+                <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <span class="text-xs font-semibold text-slate-600">{{ score.ten_thanh_phan }} · {{ score.trong_so }}%</span>
+                    <span class="mt-1 block font-mono text-2xl font-bold text-slate-900">{{ score.diem }}</span>
+                    {% for feedback in score.nhan_xet %}
+                    {% if feedback.noi_dung %}<p class="mt-2 border-t border-slate-200 pt-2 text-xs text-slate-600"><strong>{{ feedback.nguoi_cham }}:</strong> {{ feedback.noi_dung }}</p>{% endif %}
+                    {% endfor %}
+                </article>
+                {% endfor %}
+                <article class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                    <span class="text-xs font-bold text-emerald-800">Điểm cuối cùng (hệ 10)</span>
+                    <span class="mt-1 block font-mono text-2xl font-bold text-emerald-700">{{ ket_qua.diem_cuoi }}</span>
+                </article>
             </div>
-            <div class="pt-2 flex items-center justify-between text-xs text-slate-500">
-                <span>Hồ sơ đã được thẩm định và khóa sổ CSDL Đại học Vinh.</span>
-                <button type="button" onclick="showToast('Tải bảng điểm', 'Đang kết xuất Bảng điểm tốt nghiệp chứng thực điện tử (.PDF)...', 'info');" class="text-blue-600 font-semibold hover:underline flex items-center gap-1">
-                    <span class="material-symbols-outlined text-sm">download</span>
-                    <span>Tải bảng điểm chứng thực (.PDF)</span>
-                </button>
-            </div>
+            <p class="text-xs text-slate-500">Kết quả đã được Trưởng khoa lưu ngày {{ ket_qua.ngay_chot|date:"d/m/Y H:i" }}.</p>
+            {% else %}
+            <p class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Kết quả chính thức sẽ hiển thị sau khi Trưởng khoa tổng hợp và lưu hồ sơ.</p>
+            {% endif %}
         </section>
         {% endif %}
     </div>

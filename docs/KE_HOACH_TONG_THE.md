@@ -14,6 +14,7 @@ Các tài liệu có vai trò riêng; không sao chép toàn bộ nội dung c�
 | Roadmap và thứ tự ưu tiên toàn dự án | Tài liệu này |
 | Trạng thái code, kết quả kiểm tra, điểm bàn giao gần nhất | [`../AGENT_CONTEXT.md`](../AGENT_CONTEXT.md) |
 | Checklist chi tiết để đóng Sprint 5 | [`Ke_hoach_chot_Sprint5.md`](Ke_hoach_chot_Sprint5.md) |
+| Kế hoạch UC25–27 Sprint 6 | [`Ke_hoach_Sprint6.md`](Ke_hoach_Sprint6.md) |
 
 Nếu nội dung không khớp nhau: dùng tài liệu nghiệp vụ cho hành vi, tài liệu CSDL cho schema, `GEMINI.md` cho quy tắc phát triển. Roadmap không tự tạo thêm nghiệp vụ hoặc ghi đè quyết định đã được người dùng xác nhận. Ghi quyết định đã chốt vào tài liệu nghiệp vụ và `AGENT_CONTEXT.md` khi có liên quan.
 
@@ -27,18 +28,19 @@ Hệ thống có 31 Use Case theo 6 giai đoạn vòng đời; phân nhóm chín
 | Sprint 2 — Phân công (`PHAN_CONG`) | Đã triển khai; tiếp tục qua regression khi sửa phần dùng chung | Đủ UC thuộc Sprint 2, phân công và trạng thái đúng |
 | Sprint 3 — Chốt đề tài (`CHOT_DE_TAI`) | Đã triển khai; tiếp tục qua regression khi sửa phần dùng chung | Đủ UC thuộc Sprint 3, quyết định đề tài và chuyển trạng thái đúng |
 | Sprint 4 — Thực hiện (`THUC_HIEN`) | Code và kiểm thử tự động đã hoàn tất; kiểm tra trình duyệt với dữ liệu phù hợp còn là điều kiện trước phát hành | Nộp minh chứng, nhận xét, theo dõi tiến độ và quyền truy cập đã được kiểm chứng |
-| Sprint 5 — Chấm điểm (`CHAM_DIEM`) | Đang hoàn thiện; UC19–24 và UC31 có bản triển khai đầu, chưa đóng Sprint | Đạt checklist và điều kiện đóng tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md) |
-| Sprint 6 — Hoàn tất (`HOAN_TAT`) | Chưa bắt đầu | Chỉ bắt đầu sau khi Sprint 5 được nghiệm thu; xử lý UC25–27 |
+| Sprint 5 — Chấm điểm (`CHAM_DIEM`) | Đã rà UC19–24/31, nối UI phản biện/hội đồng với dữ liệu thật và đạt hồi quy tự động; còn rà UI trực quan | Đạt checklist và điều kiện đóng tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md) |
+| Sprint 6 — Hoàn tất (`HOAN_TAT`) | Đã triển khai vòng đầu UC25–27: tính/chốt điểm, snapshot, dashboard Trưởng khoa và trang kết quả sinh viên; chưa nghiệm thu | Đạt cổng tại [`kế hoạch Sprint 6`](Ke_hoach_Sprint6.md) |
 
 UC01–02 và UC28–30 là chức năng nền tảng/quản trị dùng xuyên suốt. Khi sửa luồng đăng nhập, phân quyền, thông báo, audit hoặc quản trị, phải kiểm tra regression liên quan dù không thuộc sprint đang làm.
 
 ## 3. Trạng thái mốc hiện tại
 
-- Code Sprint 5 gần nhất được kiểm chứng ở commit `09e9a27`: 117/117 test đạt, `manage.py check` sạch, `makemigrations --check --dry-run` không phát hiện thay đổi.
-- Sau mốc kiểm thử đó, công việc hiện tại chỉ tinh gọn tài liệu; chưa thay đổi code và chưa chạy lại test.
-- Sprint 5 chưa được xác nhận đóng; chưa rà UI toàn bộ trên trình duyệt.
+- Mốc code trước đợt triển khai này là commit `09e9a27`: 117/117 test đạt. Trên nhánh dùng chung sau đó đã có commit tài liệu đến `193cdba`.
+- Bản làm việc hiện tại đã triển khai nối tiếp Sprint 5 và vòng đầu Sprint 6; toàn bộ hồi quy đạt 129/129 test, nhóm Sprint 6 sau siết quyền chủ hồ sơ đạt 7/7, `manage.py check` sạch, `makemigrations --check --dry-run` báo `No changes detected`.
+- Sprint 5 và Sprint 6 chưa đánh dấu nghiệm thu cuối cho đến khi rà giao diện bằng trình duyệt trên dữ liệu cô lập; Sprint 4 cũng còn bước rà giao diện đã ghi trước đó.
 - Nghiệp vụ hội đồng đã được người dùng chốt: **mỗi hội đồng có một buổi bảo vệ**. Dùng `hoi_dong.thoi_gian_bao_ve` và `hoi_dong.dia_diem`; không tạo bảng `buoi_bao_ve`.
-- Bước kế tiếp: thực hiện giai đoạn 1 trong kế hoạch Sprint 5 — lập bảng đối chiếu UC với code/test và ghi rõ khoảng trống trước khi sửa.
+- Giai đoạn 1 Sprint 5 đã có ma trận code/test tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md). Đợt rà soát đã xác định và xử lý các tab phản biện/hội đồng còn giả lập, dữ liệu điểm cuối chưa nối, cùng điều kiện ghi ngày/ghi chú xác minh.
+- Tiếp theo: rà diff/schema và kiểm tra màn hình trên trình duyệt bằng dữ liệu cô lập, rồi cập nhật trạng thái/handoff. Chỉ đánh dấu Sprint 5/6 hoàn tất sau khi các cổng này có bằng chứng.
 
 ## 4. Cách triển khai một Use Case
 

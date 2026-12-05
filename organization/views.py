@@ -10,7 +10,11 @@ from organization.selectors import (
     lay_du_lieu_cong_giang_vien,
     lay_du_lieu_cong_sinh_vien,
 )
-from chamdiem.selectors import lay_du_lieu_bao_cao_cuoi, lay_cac_phieu_cham_cua_giang_vien
+from chamdiem.selectors import (
+    lay_du_lieu_bao_cao_cuoi,
+    lay_cac_phieu_cham_cua_giang_vien,
+)
+from hethong.selectors import lay_ket_qua_sinh_vien
 
 
 @login_required
@@ -31,6 +35,7 @@ def giangvien_portal_view(request):
 
     # Chỉ hiển thị phân công có thật trong CSDL cho tài khoản đã xác thực.
     danh_sach_huong_dan = gv_data["danh_sach_huong_dan"]
+    score_rows = lay_cac_phieu_cham_cua_giang_vien(gv_data["giang_vien"])
 
     de_tai_goi_y = gv_data.get("de_tai_goi_y_list") or []
 
@@ -40,9 +45,9 @@ def giangvien_portal_view(request):
         "active_tab": sub_tab,
         "active_sub": sub_view,
         "danh_sach_huong_dan": danh_sach_huong_dan,
-        "danh_sach_phan_bien": [],
-        "hoi_dong_info": {},
-        "cac_phieu_cham": lay_cac_phieu_cham_cua_giang_vien(gv_data["giang_vien"]),
+        "danh_sach_phan_bien": [row for row in score_rows if row["thanh_phan"] == "PHAN_BIEN"],
+        "danh_sach_hoi_dong": [row for row in score_rows if row["thanh_phan"] == "HOI_DONG"],
+        "cac_phieu_cham": score_rows,
         "de_tai_goi_y": de_tai_goi_y,
     }
     return render(request, "portals/lecturer_portal.html", context)
@@ -68,8 +73,7 @@ def sinhvien_portal_view(request):
     de_tai_cua_toi = sv_data.get("de_tai_cua_toi")
     de_tai_goi_y = sv_data.get("de_tai_goi_y_list") or []
 
-    # No mock grades: show results only when persisted scoring data is wired in.
-    ket_qua = {}
+    ket_qua = lay_ket_qua_sinh_vien(request.user, sv_data.get("ho_so"))
 
     context = {
         **sv_data,

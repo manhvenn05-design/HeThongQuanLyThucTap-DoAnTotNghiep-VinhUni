@@ -94,6 +94,9 @@ DATABASES = {
     }
 }
 
+# Tỷ lệ hồ sơ thực tập được chọn xác minh ngẫu nhiên (UC31).
+XAC_MINH_TY_LE = 0.10
+
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [

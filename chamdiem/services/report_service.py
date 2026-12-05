@@ -50,6 +50,8 @@ def sinh_vien_nop_bao_cao_cuoi(
     ).get(pk=ho_so_obj.pk)
     if ho_so_obj.trang_thai != HoSoTrangThai.DANG_THUC_HIEN:
         raise FinalReportValidationError("Hồ sơ không ở trạng thái cho phép nộp báo cáo cuối.")
+    if not nguoi_thuc_hien or ho_so_obj.sinh_vien.nguoi_dung_id != nguoi_thuc_hien.id:
+        raise FinalReportValidationError("Chỉ sinh viên sở hữu hồ sơ mới được nộp báo cáo cuối.")
     if ho_so_obj.dot.trang_thai != DotTrangThai.THUC_HIEN:
         raise FinalReportValidationError("Đợt chưa mở giai đoạn nộp báo cáo cuối.")
     if minh_chung.objects.filter(
@@ -107,7 +109,10 @@ def sinh_vien_nop_bao_cao_cuoi(
         if ho_so_obj.dot.loai == DotLoai.THUC_TAP:
             # A stable per-dossier seed means retries or repeated page views cannot
             # change who was selected for verification.
-            selected = Random(ho_so_obj.id).random() < XAC_MINH_TY_LE_MAC_DINH
+            rate = getattr(settings, "XAC_MINH_TY_LE", XAC_MINH_TY_LE_MAC_DINH)
+            if not 0 <= rate <= 1:
+                raise FinalReportValidationError("Tỷ lệ xác minh của hệ thống chưa được cấu hình hợp lệ.")
+            selected = Random(ho_so_obj.id).random() < rate
             xac_minh_noi_thuc_tap.objects.get_or_create(
                 ho_so=ho_so_obj,
                 defaults={

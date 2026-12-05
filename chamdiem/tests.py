@@ -1,4 +1,5 @@
 import tempfile
+from decimal import Decimal
 from random import Random
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -12,7 +13,7 @@ from organization.models import khoa, bo_mon, giang_vien, sinh_vien
 from dots.models import dot, dot_moc_thoi_gian, dot_trong_so
 from hoso.models import ho_so
 from phancong.models import phan_cong_huong_dan, ban_phan_cong
-from chamdiem.models import phan_cong_cham, diem_thanh_phan
+from chamdiem.models import phan_cong_cham, diem_thanh_phan, ket_qua_ho_so, hoi_dong, thanh_vien_hoi_dong
 from core.constants import (
     DotLoai,
     DotTrangThai,
@@ -24,13 +25,19 @@ from core.constants import (
     DiemThanhPhanTrangThai,
     LoaiMocThoiGian,
     MinhChungLoai,
+    KetQuaXacMinh,
+    LyDoXacMinh,
 )
 from chamdiem.models import xac_minh_noi_thuc_tap
 from chamdiem.services import (
     AssignmentValidationError, FinalReportValidationError, GradingValidationError,
     sinh_vien_nop_bao_cao_cuoi, luu_diem_thanh_phan,
     phan_cong_phan_bien, tao_hoi_dong_va_phan_cong,
+    ghi_nhan_xac_minh_noi_thuc_tap,
+    FinalizationValidationError, chot_ket_qua_hang_loat,
 )
+from hethong.selectors import lay_ket_qua_sinh_vien
+from hethong.models import nhat_ky_he_thong
 
 
 class ChamDiemSecurityTestCase(TestCase):
@@ -220,6 +227,41 @@ class ChamDiemSecurityTestCase(TestCase):
                 thanh_phan=ThanhPhanDiem.PHAN_BIEN, diem="8.999",
             )
 
+    def test_workplace_score_requires_entered_reference_date(self):
+        self.hs.giang_vien_huong_dan = self.gv1
+        self.hs.trang_thai = HoSoTrangThai.CHAM_HUONG_DAN
+        self.hs.save(update_fields=["giang_vien_huong_dan", "trang_thai"])
+        with self.assertRaises(GradingValidationError):
+            luu_diem_thanh_phan(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv1,
+                thanh_phan=ThanhPhanDiem.NOI_THUC_TAP, diem="8.00",
+                da_doi_chieu_ban_goc=True,
+            )
+
+    def test_verification_requires_note_and_date_and_marks_suspicion_reason(self):
+        self.hs.giang_vien_huong_dan = self.gv1
+        self.hs.trang_thai = HoSoTrangThai.CHAM_HUONG_DAN
+        self.hs.save(update_fields=["giang_vien_huong_dan", "trang_thai"])
+        with self.assertRaises(GradingValidationError):
+            ghi_nhan_xac_minh_noi_thuc_tap(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv1,
+                ket_qua=KetQuaXacMinh.NGHI_VAN,
+                da_doi_chieu_ban_goc=True,
+            )
+        with self.assertRaises(GradingValidationError):
+            ghi_nhan_xac_minh_noi_thuc_tap(
+                ho_so_obj=self.hs, giang_vien_obj=self.gv1,
+                ket_qua=KetQuaXacMinh.NGHI_VAN, ghi_chu="Đã liên hệ đơn vị.",
+                da_doi_chieu_ban_goc=True,
+            )
+        record = ghi_nhan_xac_minh_noi_thuc_tap(
+            ho_so_obj=self.hs, giang_vien_obj=self.gv1,
+            ket_qua=KetQuaXacMinh.NGHI_VAN, ghi_chu="Đã liên hệ đơn vị.",
+            da_doi_chieu_ban_goc=True, ngay_doi_chieu=timezone.localdate(),
+        )
+        self.assertEqual(record.ly_do_can_xac_minh, LyDoXacMinh.NGHI_VAN)
+        self.assertEqual(record.ghi_chu, "Đã liên hệ đơn vị.")
+
     def test_dean_can_assign_reviewer_only_when_different_from_supervisor(self):
         self.hs.giang_vien_huong_dan = self.gv1
         self.hs.save(update_fields=["giang_vien_huong_dan"])
@@ -246,6 +288,41 @@ class ChamDiemSecurityTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Phân công giảng viên phản biện")
         self.assertContains(response, "Tạo hội đồng bảo vệ")
+
+    def test_lecturer_reviewer_and_council_tabs_render_only_real_assignments(self):
+        self.hs.giang_vien_huong_dan = self.gv1
+        self.hs.save(update_fields=["giang_vien_huong_dan"])
+        phan_cong_cham.objects.create(
+            ho_so=self.hs, loai=PhanCongChamLoai.PHAN_BIEN,
+            giang_vien=self.gv2, nguoi_phan_cong=self.user_dean,
+        )
+        council = hoi_dong.objects.create(
+            dot=self.dot_obj, ten_hoi_dong="Hội đồng của hồ sơ",
+            thoi_gian_bao_ve=timezone.now(), dia_diem="Phòng kiểm thử",
+        )
+        thanh_vien_hoi_dong.objects.create(hoi_dong=council, giang_vien=self.gv2)
+        phan_cong_cham.objects.create(
+            ho_so=self.hs, loai=PhanCongChamLoai.HOI_DONG,
+            hoi_dong=council, nguoi_phan_cong=self.user_dean,
+        )
+        lecturer_user = User.objects.create_user(
+            username=self.user_gv2.ma_dinh_danh_cong,
+            email="reviewer@example.test", password="test-password",
+        )
+        client = Client()
+        client.force_login(lecturer_user)
+
+        reviewer_response = client.get(reverse("giangvien_portal") + "?tab=phanbien")
+        self.assertEqual(reviewer_response.status_code, 200)
+        self.assertContains(reviewer_response, "Hồ sơ được phân công phản biện")
+        self.assertContains(reviewer_response, "Gửi điểm chính thức")
+        self.assertNotContains(reviewer_response, "2 sinh viên")
+
+        council_response = client.get(reverse("giangvien_portal") + "?tab=hoidong")
+        self.assertEqual(council_response.status_code, 200)
+        self.assertContains(council_response, "Hội đồng của hồ sơ")
+        self.assertContains(council_response, "Phòng kiểm thử")
+        self.assertContains(council_response, "Gửi điểm chính thức")
 
     def test_dean_can_create_one_sitting_council_and_assign_members(self):
         self.hs.giang_vien_huong_dan = self.gv1
@@ -363,6 +440,8 @@ class FinalReportSubmissionTestCase(TestCase):
         self.dossier.refresh_from_db()
         self.assertEqual(report.loai, MinhChungLoai.BAO_CAO_CUOI)
         self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.CHAM_HUONG_DAN)
+
+
         attachment = report.cac_tep_dinh_kem.get()
         self.assertNotIn("/media/", attachment.duong_dan)
         self.assertTrue(attachment.duong_dan.startswith(f"minh_chung/{self.dossier.id}/"))
@@ -391,6 +470,18 @@ class FinalReportSubmissionTestCase(TestCase):
                     self.dossier, self._upload(), self.student_identity
                 )
 
+    def test_verification_sampling_rate_is_configurable(self):
+        with self.settings(
+            PRIVATE_MEDIA_ROOT=self.private_root.name,
+            XAC_MINH_TY_LE=1.0,
+        ):
+            sinh_vien_nop_bao_cao_cuoi(
+                self.dossier, self._upload(), self.student_identity,
+            )
+        record = xac_minh_noi_thuc_tap.objects.get(ho_so=self.dossier)
+        self.assertTrue(record.can_xac_minh)
+        self.assertEqual(record.ly_do_can_xac_minh, LyDoXacMinh.NGAU_NHIEN)
+
     def test_student_can_submit_only_for_own_dossier_through_portal_action(self):
         student_user = User.objects.create_user(
             username=self.student_identity.ma_dinh_danh_cong,
@@ -408,3 +499,187 @@ class FinalReportSubmissionTestCase(TestCase):
         self.assertEqual(response.status_code, 302)
         self.dossier.refresh_from_db()
         self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.CHAM_HUONG_DAN)
+
+    def test_final_report_service_rejects_a_different_actor(self):
+        with self.settings(PRIVATE_MEDIA_ROOT=self.private_root.name):
+            with self.assertRaises(FinalReportValidationError):
+                sinh_vien_nop_bao_cao_cuoi(
+                    self.dossier, self._upload(), self.dean_identity,
+                )
+        self.assertFalse(self.dossier.cac_lan_nop_minh_chung.exists())
+
+
+class FinalizationWorkflowTestCase(TestCase):
+    """UC25–27: complete score matrix, atomic closeout, and immutable result snapshot."""
+
+    def setUp(self):
+        self.faculty = khoa.objects.create(ma_khoa="FNL", ten_khoa="Khoa kiểm thử")
+        self.department = bo_mon.objects.create(
+            khoa=self.faculty, ma_bo_mon="FNL", ten_bo_mon="Bộ môn kiểm thử",
+        )
+        self.dean = nguoi_dung.objects.create(
+            ma_dinh_danh_cong="DEAN_FNL_TEST", ho_ten="Trưởng khoa kiểm thử",
+            loai_nguoi_dung="CAN_BO",
+        )
+        self.graders = []
+        for code, name in (("GV_FNL_1", "Giảng viên một"), ("GV_FNL_2", "Giảng viên hai")):
+            identity = nguoi_dung.objects.create(
+                ma_dinh_danh_cong=code, ho_ten=name, loai_nguoi_dung="CAN_BO",
+            )
+            self.graders.append(giang_vien.objects.create(
+                nguoi_dung=identity, khoa=self.faculty, bo_mon=self.department,
+                ma_can_bo=code,
+            ))
+        self.student_identity = nguoi_dung.objects.create(
+            ma_dinh_danh_cong="SV_FNL_TEST", ho_ten="Sinh viên kiểm thử",
+            loai_nguoi_dung="SINH_VIEN",
+        )
+        student = sinh_vien.objects.create(
+            nguoi_dung=self.student_identity, khoa=self.faculty, ma_sinh_vien="SV_FNL_TEST",
+        )
+        self.batch = dot.objects.create(
+            khoa=self.faculty, ma_dot="DOT_FNL_TEST", ten_dot="Đợt tổng kết kiểm thử",
+            nam_hoc="2026-2027", hoc_ky=2, trang_thai=DotTrangThai.CHAM_DIEM,
+            nguoi_tao=self.dean,
+        )
+        self.dossier = ho_so.objects.create(
+            dot=self.batch, sinh_vien=student, giang_vien_huong_dan=self.graders[0],
+            trang_thai=HoSoTrangThai.CHO_PHAN_BIEN,
+        )
+        for component, weight in (
+            (ThanhPhanDiem.HUONG_DAN, 40),
+            (ThanhPhanDiem.PHAN_BIEN, 20),
+            (ThanhPhanDiem.HOI_DONG, 40),
+        ):
+            dot_trong_so.objects.create(dot=self.batch, thanh_phan=component, trong_so=weight)
+        phan_cong_cham.objects.create(
+            ho_so=self.dossier, loai=PhanCongChamLoai.PHAN_BIEN,
+            giang_vien=self.graders[1], nguoi_phan_cong=self.dean,
+        )
+        self.council = hoi_dong.objects.create(
+            dot=self.batch, ten_hoi_dong="Hội đồng kiểm thử",
+            thoi_gian_bao_ve=timezone.now(), dia_diem="Phòng A",
+        )
+        for grader in self.graders:
+            thanh_vien_hoi_dong.objects.create(hoi_dong=self.council, giang_vien=grader)
+        phan_cong_cham.objects.create(
+            ho_so=self.dossier, loai=PhanCongChamLoai.HOI_DONG,
+            hoi_dong=self.council, nguoi_phan_cong=self.dean,
+        )
+        self._save_score(ThanhPhanDiem.HUONG_DAN, self.graders[0], "8.00")
+        self._save_score(ThanhPhanDiem.PHAN_BIEN, self.graders[1], "7.00")
+        self._save_score(ThanhPhanDiem.HOI_DONG, self.graders[0], "9.00")
+        self._save_score(ThanhPhanDiem.HOI_DONG, self.graders[1], "7.00")
+
+    def _save_score(self, component, grader, score):
+        return diem_thanh_phan.objects.create(
+            ho_so=self.dossier, thanh_phan=component, nguoi_cham=grader,
+            diem=score, trang_thai=DiemThanhPhanTrangThai.DA_GUI,
+            ngay_gui=timezone.now(),
+        )
+
+    def test_closeout_uses_weights_and_council_member_average(self):
+        archived = chot_ket_qua_hang_loat(
+            dot_obj=self.batch, ho_so_ids=[self.dossier.id], nguoi_chot=self.dean,
+        )
+        self.assertEqual(archived[0].diem_cuoi, Decimal("7.80"))
+        council_snapshot = next(
+            item for item in archived[0].trong_so_su_dung["thanh_phan"]
+            if item["thanh_phan"] == ThanhPhanDiem.HOI_DONG
+        )
+        self.assertEqual(council_snapshot["diem"], "8.00")
+        self.dossier.refresh_from_db()
+        self.batch.refresh_from_db()
+        self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.HOAN_TAT)
+        self.assertEqual(self.batch.trang_thai, DotTrangThai.HOAN_TAT)
+        student_account = User.objects.create_user(
+            username=self.student_identity.ma_dinh_danh_cong,
+            email="student-result-owner@example.test", password="test-password",
+        )
+        self.assertIsNotNone(lay_ket_qua_sinh_vien(student_account, self.dossier))
+        self.assertFalse(nhat_ky_he_thong.objects.filter(
+            doi_tuong_id=archived[0].id, mo_ta__contains="7.80",
+        ).exists())
+
+    def test_missing_council_member_score_blocks_closeout_without_partial_writes(self):
+        diem_thanh_phan.objects.filter(
+            ho_so=self.dossier, thanh_phan=ThanhPhanDiem.HOI_DONG,
+            nguoi_cham=self.graders[1],
+        ).delete()
+        with self.assertRaises(FinalizationValidationError) as raised:
+            chot_ket_qua_hang_loat(
+                dot_obj=self.batch, ho_so_ids=[self.dossier.id], nguoi_chot=self.dean,
+            )
+        self.assertIn("Giảng viên hai", str(raised.exception))
+        self.assertFalse(ket_qua_ho_so.objects.filter(ho_so=self.dossier).exists())
+        self.dossier.refresh_from_db()
+        self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.CHO_PHAN_BIEN)
+
+    def test_invalid_weight_total_blocks_closeout(self):
+        dot_trong_so.objects.filter(dot=self.batch).update(trong_so=30)
+        with self.assertRaises(FinalizationValidationError):
+            chot_ket_qua_hang_loat(
+                dot_obj=self.batch, ho_so_ids=[self.dossier.id], nguoi_chot=self.dean,
+            )
+        self.assertFalse(ket_qua_ho_so.objects.filter(ho_so=self.dossier).exists())
+
+    def test_student_result_is_hidden_until_finalized(self):
+        student_account = User.objects.create_user(
+            username=self.student_identity.ma_dinh_danh_cong,
+            email="student-result-before@example.test", password="test-password",
+        )
+        self.assertIsNone(lay_ket_qua_sinh_vien(student_account, self.dossier))
+
+    def test_saved_result_keeps_original_snapshot_after_weight_changes(self):
+        result = chot_ket_qua_hang_loat(
+            dot_obj=self.batch, ho_so_ids=[self.dossier.id], nguoi_chot=self.dean,
+        )[0]
+        original_snapshot = result.trong_so_su_dung.copy()
+        dot_trong_so.objects.filter(dot=self.batch).update(trong_so=25)
+        result.refresh_from_db()
+        self.assertEqual(result.trong_so_su_dung, original_snapshot)
+        self.assertEqual(result.diem_cuoi, Decimal("7.80"))
+
+    def test_dean_dashboard_uses_real_matrix_and_closeout_post(self):
+        account = User.objects.create_superuser(
+            username=self.dean.ma_dinh_danh_cong,
+            email="dean-finalization@example.test", password="test-password",
+        )
+        client = Client()
+        client.force_login(account)
+        response = client.get(reverse("hethong:sprint6_dashboard_dot", args=[self.batch.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Sinh viên kiểm thử")
+        self.assertContains(response, "7,80")
+        response = client.post(
+            reverse("hethong:chot_ket_qua", args=[self.batch.id]),
+            {"ho_so_ids": [str(self.dossier.id)]},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.dossier.refresh_from_db()
+        self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.HOAN_TAT)
+
+    def test_student_portal_shows_only_the_owners_finalized_result(self):
+        account = User.objects.create_user(
+            username=self.student_identity.ma_dinh_danh_cong,
+            email="student-finalization@example.test", password="test-password",
+        )
+        client = Client()
+        client.force_login(account)
+        url = reverse("sinhvien_portal") + "?step=4&sub=grades"
+        response = client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Kết quả chính thức sẽ hiển thị")
+        self.assertNotContains(response, "7,80")
+
+        chot_ket_qua_hang_loat(
+            dot_obj=self.batch, ho_so_ids=[self.dossier.id], nguoi_chot=self.dean,
+        )
+        response = client.get(url)
+        self.assertContains(response, "7,80")
+        self.assertContains(response, "Điểm cuối cùng (hệ 10)")
+        other_account = User.objects.create_user(
+            username="OTHER_STUDENT_RESULT", email="other-result@example.test",
+            password="test-password",
+        )
+        self.assertIsNone(lay_ket_qua_sinh_vien(other_account, self.dossier))

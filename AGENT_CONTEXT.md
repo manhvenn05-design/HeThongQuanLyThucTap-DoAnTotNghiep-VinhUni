@@ -1,6 +1,6 @@
 # AGENT_CONTEXT — Trạng thái bàn giao
 
-Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravity và Codex. Roadmap toàn dự án ở [`docs/KE_HOACH_TONG_THE.md`](docs/KE_HOACH_TONG_THE.md); checklist Sprint 5 ở [`docs/Ke_hoach_chot_Sprint5.md`](docs/Ke_hoach_chot_Sprint5.md).
+Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravity và Codex. Roadmap toàn dự án ở [`docs/KE_HOACH_TONG_THE.md`](docs/KE_HOACH_TONG_THE.md); checklist Sprint 5 ở [`docs/Ke_hoach_chot_Sprint5.md`](docs/Ke_hoach_chot_Sprint5.md); kế hoạch Sprint 6 ở [`docs/Ke_hoach_Sprint6.md`](docs/Ke_hoach_Sprint6.md).
 
 ## Trạng thái hiện tại
 
@@ -8,19 +8,19 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
 | Cập nhật handoff | 2026-12-05 — Codex |
-| Mốc code đã kiểm chứng | `09e9a27`; các thay đổi sau mốc kiểm thử chỉ là tài liệu. Dùng `git log -1` để xem tip hiện tại |
-| Giai đoạn đang làm | Hoàn thiện và nghiệm thu Sprint 5 (`CHAM_DIEM`) |
-| Sprint 5 | UC19–24 và UC31 có bản triển khai đầu; chưa đóng do còn phải đối chiếu yêu cầu, kiểm thử giao diện và các nhánh nghiệp vụ |
-| Kiểm thử gần nhất | 117/117 test đạt; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` tại code commit `09e9a27` |
-| Thay đổi sau lần kiểm thử code | Chỉ rà soát/tinh gọn tài liệu kế hoạch và handoff; chưa có thay đổi code sau mốc test nói trên |
-| Database | Không sửa model, migration hay SQLite trong lượt cập nhật tài liệu |
+| Tip/working tree | Tip trước lượt code này `193cdba`; thay đổi Sprint 5/6 hiện đang ở working tree, chưa commit |
+| Giai đoạn đang làm | Rà nghiệm thu Sprint 5 (`CHAM_DIEM`) và Sprint 6 (`HOAN_TAT`) |
+| Sprint 5 | UC19–24/31 đã được đối chiếu; đã nối tab phản biện/hội đồng với phân công thật, siết xác minh nơi thực tập và bổ sung test. Còn rà giao diện trình duyệt với dữ liệu cô lập trước khi đánh dấu nghiệm thu |
+| Sprint 6 | Đã có service tính/chốt điểm, snapshot kết quả, dashboard Trưởng khoa và cổng kết quả sinh viên; còn rà giao diện trình duyệt với dữ liệu cô lập |
+| Kiểm thử | Toàn bộ hồi quy đạt **129/129** test; sau thay đổi nhỏ siết selector theo đúng chủ hồ sơ, Sprint 6 đạt lại **7/7** test. `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Database | Không sửa model/migration; test chạy trên test database cô lập và đã hủy. SQLite nghiệp vụ không được dùng làm test data |
 
 ## Tiến độ theo giai đoạn
 
 - **Sprint 1–3:** đã triển khai các luồng UC03–15 theo `GEMINI.md` và tài liệu nghiệp vụ.
 - **Sprint 4:** UC16–18 đã qua kiểm thử tự động; kiểm tra trực quan với dữ liệu phù hợp vẫn là bước trước phát hành.
-- **Sprint 5:** đang rà soát/hoàn thiện UC19–24, UC31. Không đánh dấu hoàn tất chỉ dựa vào số lượng test.
-- **Sprint 6:** chưa bắt đầu; phạm vi UC25–27.
+- **Sprint 5:** code và test UC19–24, UC31 đã được gia cố; chưa đánh dấu nghiệm thu cuối cho đến khi rà UI trực quan và review diff.
+- **Sprint 6:** UC25–27 đã được nối dữ liệu thật; công thức tính điểm lấy các trọng số dương, trung bình điểm hội đồng, chặn thiếu điểm và giữ snapshot. Chưa đánh dấu nghiệm thu cuối đến khi rà UI trực quan và review diff.
 - **Hội đồng:** người dùng chốt mỗi hội đồng một buổi; dùng `hoi_dong.thoi_gian_bao_ve` và `hoi_dong.dia_diem`, không thêm `buoi_bao_ve`.
 
 ## Những gì đã có ở Sprint 5
@@ -29,7 +29,14 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 - UC20/21/23/24: lưu nháp/gửi phiếu theo người được giao, kiểm tra khoảng điểm và khóa sau khi gửi; chuyển trạng thái hồ sơ qua `core/state.py`.
 - UC22: dashboard Trưởng khoa phân công phản biện hoặc tạo hội đồng một buổi, thành viên và hồ sơ; kiểm tra khoa và xung đột GVHD/GVPB.
 - UC31: ghi nhận đối chiếu/kết quả xác minh; nghi vấn gắn cờ và báo Trưởng khoa.
-- Chưa nghiệm thu đầy đủ các nhánh quyền, trạng thái, UI và dữ liệu thật; xem checklist Sprint 5 để tiếp tục kiểm chứng.
+- Đã thêm ma trận UC → code/test trong checklist Sprint 5. UI dùng form thật; cần kiểm tra trực quan trên trình duyệt trước khi đóng sprint.
+
+## Những gì đã có ở Sprint 6
+
+- `chamdiem/services/finalization_service.py`: preview tính điểm, giải thích điểm/người chấm còn thiếu, chốt nhiều hồ sơ nguyên tử, snapshot trọng số/điểm/nhận xét và chuyển `ho_so`/`dot` qua `core/state.py`.
+- `hethong/selectors.py` và dashboard UC25/26: ma trận dùng dữ liệu thật; chỉ hồ sơ đủ điều kiện được chọn chốt.
+- Cổng sinh viên UC27 chỉ trả kết quả đã lưu cho đúng sinh viên sở hữu; test xác nhận tài khoản khác không đọc được kết quả.
+- Không thêm schema/migration. Kế hoạch chi tiết và cổng nghiệm thu ở [`docs/Ke_hoach_Sprint6.md`](docs/Ke_hoach_Sprint6.md).
 
 ## Quyết định và ràng buộc phải giữ
 
@@ -42,7 +49,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 
 ## Việc tiếp theo
 
-Thực hiện **Giai đoạn 1** trong [`docs/Ke_hoach_chot_Sprint5.md`](docs/Ke_hoach_chot_Sprint5.md): lập bảng đối chiếu từng yêu cầu UC19–24/31 với service, selector, view/URL, template và test; phân loại điểm đã có bằng chứng, thiếu test, cần sửa hoặc ngoài phạm vi. Sau đó mới sửa các khoảng trống đã chứng minh.
+Rà giao diện Sprint 5/6 trên trình duyệt với dữ liệu cô lập; không kết nối hoặc ghi dữ liệu kiểm thử vào SQLite nghiệp vụ. Review `git diff`, rồi chạy lại hồi quy cuối cùng nếu có sửa thêm. Sau đó cập nhật kết quả handoff, commit và push nhánh dùng chung để Antigravity lấy đúng code.
 
 ## Quy trình bàn giao giữa hai AI
 

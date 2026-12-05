@@ -571,51 +571,32 @@
             <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
                 <h2 class="text-sm font-bold font-heading text-slate-900 flex items-center gap-2">
                     <span class="material-symbols-outlined text-blue-600">fact_check</span>
-                    <span>Hồ sơ được Trưởng khoa phân công phản biện (2 sinh viên)</span>
+                    <span>Hồ sơ được phân công phản biện</span>
                 </h2>
-                <span class="text-xs text-emerald-700 font-semibold">Bảo đảm: Không trùng sinh viên thầy hướng dẫn</span>
+                <span class="text-xs text-slate-500">Chỉ thấy hồ sơ được giao cho thầy/cô</span>
             </div>
 
-            <div class="divide-y divide-slate-100">
+            <div class="divide-y divide-slate-100 p-4 space-y-3">
                 {% for pb in danh_sach_phan_bien %}
-                <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/50 transition">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
-                            <span class="font-bold text-slate-900 font-heading text-sm">{{ pb.ten_sv }}</span>
-                            <span class="font-mono text-xs text-slate-400">{{ pb.ma_sv }}</span>
-                            <span class="text-xs text-slate-500">• Giảng viên hướng dẫn: <strong>{{ pb.gvhd }}</strong></span>
-                        </div>
-                        <p class="text-xs text-slate-800 font-medium">
-                            Đề tài: {{ pb.de_tai }}
-                        </p>
-                        <div class="flex items-center gap-3 text-[11px] text-blue-600 pt-1">
-                            <span class="flex items-center gap-1 cursor-pointer hover:underline">
-                                <span class="material-symbols-outlined text-sm">description</span>
-                                {{ pb.file_bao_cao }}
-                            </span>
-                            <span class="text-slate-300">•</span>
-                            <span class="flex items-center gap-1 cursor-pointer hover:underline">
-                                <span class="material-symbols-outlined text-sm">code</span>
-                                {{ pb.link_code }}
-                            </span>
-                        </div>
+                <article class="rounded-xl border border-slate-200 p-4 space-y-3">
+                    <div>
+                        <strong class="text-sm text-slate-900">{{ pb.ho_so.sinh_vien.nguoi_dung.ho_ten }}</strong>
+                        <span class="ml-1 font-mono text-xs text-slate-500">{{ pb.ho_so.sinh_vien.ma_sinh_vien }}</span>
+                        <p class="mt-1 text-xs text-slate-600">{{ pb.ho_so.dot.ten_dot }} · {{ pb.ten_thanh_phan }}</p>
                     </div>
-
-                    <div class="flex items-center gap-2 shrink-0">
-                        {% if pb.diem_pb %}
-                        <span class="font-mono font-bold text-sm bg-slate-100 px-3 py-1.5 rounded-lg text-slate-800">
-                            Điểm phản biện: {{ pb.diem_pb }}
-                        </span>
-                        <button type="button" onclick="showToast('Sửa điểm phản biện', 'Đã kích hoạt chế độ điều chỉnh điểm phản biện', 'info');" class="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 rounded-lg text-xs font-semibold text-slate-700">
-                            Sửa điểm
-                        </button>
-                        {% else %}
-                        <button type="button" onclick="showToast('Chấm phản biện', 'Đang mở biểu mẫu chấm điểm phản biện (20%) cho {{ pb.ten_sv }}...', 'info');" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition">
-                            Chấm phản biện (20%)
-                        </button>
-                        {% endif %}
-                    </div>
-                </div>
+                    {% if pb.da_gui %}
+                    <p class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Phiếu đã gửi chính thức và được khóa.</p>
+                    {% else %}
+                    <form method="post" action="{% url 'chamdiem:luu_diem' %}" class="grid gap-3 md:grid-cols-2">
+                        {% csrf_token %}<input type="hidden" name="ho_so_id" value="{{ pb.ho_so.id }}"><input type="hidden" name="thanh_phan" value="{{ pb.thanh_phan }}">
+                        <label class="text-xs font-semibold text-slate-700">Điểm (0–10)<input required type="number" name="diem" step="0.01" min="0" max="10" value="{{ pb.diem_obj.diem|default_if_none:'' }}" class="mt-1 w-full rounded-lg border border-slate-300 p-2"></label>
+                        <label class="text-xs font-semibold text-slate-700">Nhận xét<textarea name="nhan_xet" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 p-2">{{ pb.diem_obj.nhan_xet|default:'' }}</textarea></label>
+                        <div class="md:col-span-2 flex justify-end gap-2"><button name="action" value="draft" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Lưu nháp</button><button name="action" value="submit" class="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">Gửi điểm chính thức</button></div>
+                    </form>
+                    {% endif %}
+                </article>
+                {% empty %}
+                <p class="py-6 text-center text-sm text-slate-500">Chưa có hồ sơ phản biện được phân công.</p>
                 {% endfor %}
             </div>
         </div>
@@ -623,54 +604,27 @@
         <!-- ================= TAB 3: VAI TRÒ HỘI ĐỒNG ================= -->
         {% elif active_tab == 'hoidong' %}
         <div class="space-y-4">
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div>
-                        <h2 class="text-base font-bold font-heading text-slate-900">{{ hoi_dong_info.ten_hoi_dong }}</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                            Vai trò của thầy: <strong class="text-blue-700">{{ hoi_dong_info.vai_tro_cua_toi }}</strong> • Chủ tịch: <strong>{{ hoi_dong_info.chu_tich }}</strong>
-                        </p>
-                    </div>
-                    <span class="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded text-xs font-medium">
-                        {{ hoi_dong_info.dia_diem }}
-                    </span>
+            {% for row in danh_sach_hoi_dong %}
+            <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+                <div>
+                    <strong class="text-sm text-slate-900">{{ row.ho_so.sinh_vien.nguoi_dung.ho_ten }}</strong>
+                    <span class="ml-1 font-mono text-xs text-slate-500">{{ row.ho_so.sinh_vien.ma_sinh_vien }}</span>
+                    <p class="mt-1 text-xs text-slate-600">{{ row.hoi_dong.ten_hoi_dong }} · {{ row.hoi_dong.thoi_gian_bao_ve|date:"d/m/Y H:i" }} · {{ row.hoi_dong.dia_diem|default:"Chưa cập nhật địa điểm" }}</p>
                 </div>
-                <p class="text-xs text-slate-600">Thời gian làm việc: <strong class="text-slate-800">{{ hoi_dong_info.thoi_gian }}</strong> • Tổng số sinh viên bảo vệ: <strong>{{ hoi_dong_info.so_sv_bao_ve }} sinh viên</strong></p>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-heading">
-                        <tr>
-                            <th class="py-3 px-4 font-semibold">Giờ báo cáo</th>
-                            <th class="py-3 px-4 font-semibold">Sinh viên</th>
-                            <th class="py-3 px-4 font-semibold">Đề tài tốt nghiệp</th>
-                            <th class="py-3 px-4 text-center font-semibold">Điểm Hội đồng (40%)</th>
-                            <th class="py-3 px-4 text-right font-semibold">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        {% for row in hoi_dong_info.danh_sach_sv %}
-                        <tr class="hover:bg-slate-50/70 transition">
-                            <td class="py-3 px-4 font-mono font-bold text-slate-700">{{ row.gio }}</td>
-                            <td class="py-3 px-4 whitespace-nowrap">
-                                <div class="font-bold text-slate-900 font-heading">{{ row.ten_sv }}</div>
-                                <div class="font-mono text-slate-400 text-[11px]">{{ row.ma_sv }}</div>
-                            </td>
-                            <td class="py-3 px-4 font-medium text-slate-800">{{ row.de_tai }}</td>
-                            <td class="py-3 px-4 text-center font-mono font-bold text-base text-blue-700">
-                                {{ row.diem_hdong|default:"--" }}
-                            </td>
-                            <td class="py-3 px-4 text-right whitespace-nowrap">
-                                <button type="button" onclick="showToast('Chấm điểm Hội đồng', 'Đang mở phiếu chấm điểm Hội đồng bảo vệ cho {{ row.ten_sv }}...', 'info');" class="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-xs">
-                                    Vào điểm Hội đồng
-                                </button>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                {% if row.da_gui %}
+                <p class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Phiếu của thầy/cô đã gửi và được khóa.</p>
+                {% else %}
+                <form method="post" action="{% url 'chamdiem:luu_diem' %}" class="grid gap-3 md:grid-cols-2">
+                    {% csrf_token %}<input type="hidden" name="ho_so_id" value="{{ row.ho_so.id }}"><input type="hidden" name="thanh_phan" value="{{ row.thanh_phan }}">
+                    <label class="text-xs font-semibold text-slate-700">Điểm (0–10)<input required type="number" name="diem" step="0.01" min="0" max="10" value="{{ row.diem_obj.diem|default_if_none:'' }}" class="mt-1 w-full rounded-lg border border-slate-300 p-2"></label>
+                    <label class="text-xs font-semibold text-slate-700">Nhận xét<textarea name="nhan_xet" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 p-2">{{ row.diem_obj.nhan_xet|default:'' }}</textarea></label>
+                    <div class="md:col-span-2 flex justify-end gap-2"><button name="action" value="draft" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Lưu nháp</button><button name="action" value="submit" class="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">Gửi điểm chính thức</button></div>
+                </form>
+                {% endif %}
+            </article>
+            {% empty %}
+            <p class="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">Chưa có hồ sơ hội đồng được phân công.</p>
+            {% endfor %}
         </div>
         {% endif %}
     </section>

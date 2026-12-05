@@ -1,64 +1,47 @@
-# Kế hoạch hoàn tất Sprint 5 — Chấm điểm
+# Kế hoạch nghiệm thu Sprint 5 — Chấm điểm
 
-**Trạng thái:** Đang rà soát; chưa nghiệm thu · **Cập nhật:** 2026-12-05 · **Mốc code:** `09e9a27` — `feat: start sprint 5 grading workflows`
-**Quyết định hội đồng:** một buổi cho mỗi hội đồng; lịch/địa điểm nằm trên `hoi_dong`.
+**Trạng thái:** Code và hồi quy đạt; rà giao diện trình duyệt còn chờ · **Cập nhật:** 2026-12-05 · **Nhánh:** `feature/sprint4-thuchien`
+**Quyết định hội đồng:** một buổi cho mỗi hội đồng; lịch và địa điểm dùng `hoi_dong.thoi_gian_bao_ve`, `hoi_dong.dia_diem`.
 
-> Roadmap, thứ tự ưu tiên, quy tắc dữ liệu và quy trình phối hợp chung nằm trong [`KE_HOACH_TONG_THE.md`](KE_HOACH_TONG_THE.md). Yêu cầu nghiệp vụ chi tiết nằm trong [`Mô Tả Dự Án.md`](Mô%20Tả%20Dự%20Án.md).
+Roadmap chung ở [`KE_HOACH_TONG_THE.md`](KE_HOACH_TONG_THE.md). Quy tắc nghiệp vụ ở [`Mô Tả Dự Án.md`](Mô%20Tả%20Dự%20Án.md); schema ở [`CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`](CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md); kiến trúc/bảo mật ở [`../GEMINI.md`](../GEMINI.md).
 
-## Phạm vi nghiệm thu
+## Phạm vi và bằng chứng code
 
-Sprint 5 gồm UC19–24 và UC31. UC25–27 thuộc Sprint 6, chưa triển khai trong kế hoạch này.
+Sprint 5 gồm UC19–24 và UC31. Ma trận dưới đây ghi luồng code chính và kiểm thử tự động đã có; đây không thay cho nghiệm thu trực quan trên trình duyệt.
 
-| UC | Tiêu chí cần xác minh trước khi đóng sprint |
-|---|---|
-| UC19 — Nộp báo cáo cuối | Đúng chủ hồ sơ/trạng thái/mốc; không nộp trùng; tệp riêng tư và tải đúng quyền; cờ trễ chính xác; thông báo GVHD; hồ sơ xác minh chọn ổn định |
-| UC20 — Điểm nơi thực tập | Chỉ GVHD; chỉ hồ sơ thực tập; bắt buộc xác nhận và ngày đối chiếu bản gốc; hồ sơ cần xác minh chưa có kết quả thì không gửi được |
-| UC21 — Điểm hướng dẫn | Lưu nháp/gửi chính thức; kiểm tra trọng số; điểm đã gửi bị khóa; chỉ chuyển trạng thái khi đủ thành phần GVHD bắt buộc |
-| UC22 — Phân công chấm | Trưởng khoa đúng khoa; GVPB khác GVHD; hội đồng/thành viên đúng khoa; một buổi mỗi hội đồng; hồ sơ không bị gán lặp; thông báo đúng người |
-| UC23 — Phản biện | Chỉ người phản biện được giao xem/chấm; nháp sửa được; gửi xong khóa |
-| UC24 — Hội đồng | Chỉ thành viên của hội đồng được giao chấm; mỗi thành viên có phiếu riêng; lịch hiển thị từ hội đồng |
-| UC31 — Xác minh nơi thực tập | Lựa chọn ngẫu nhiên ổn định; lưu ngày/kết quả/ghi chú; nghi vấn gắn cờ và báo Trưởng khoa; kết quả là điều kiện trước khi gửi điểm |
+| UC | Luồng code | Bằng chứng tự động |
+|---|---|---|
+| UC19 — Nộp báo cáo cuối | Private storage, mốc/trạng thái, quyền chủ hồ sơ, báo trễ, thông báo GVHD, chọn xác minh ổn định | `FinalReportSubmissionTestCase`: private file, mở mốc, chủ hồ sơ, chống nộp trùng, tỷ lệ xác minh cấu hình được |
+| UC20 — Điểm nơi thực tập | Phiếu GVHD; đối chiếu bản gốc trước khi gửi; cổng kết quả xác minh | `ChamDiemSecurityTestCase`: vai trò, hồ sơ, thang điểm và ngày đối chiếu bắt buộc |
+| UC21 — Điểm hướng dẫn | Lưu nháp/gửi, kiểm tra trọng số, khóa sau gửi, chuyển trạng thái qua `core/state.py` | Test gửi/khóa phiếu và chỉ chuyển trạng thái khi đủ thành phần GVHD có trọng số |
+| UC22 — Phân công phản biện/hội đồng | Dashboard Trưởng khoa, một buổi mỗi hội đồng, phân khoa và chống trùng GVHD/GVPB | Test quyền/phân công, khác khoa, khác GVHD và tạo hội đồng |
+| UC23 — Điểm phản biện | Tab portal lấy phân công thật; mỗi người chỉ lưu/gửi phiếu được giao | Test người phản biện được giao và kiểm tra tab hiển thị form thật |
+| UC24 — Điểm hội đồng | Tab portal lấy lịch/hồ sơ thật; mỗi thành viên có phiếu riêng | Test thành viên được giao, phiếu riêng và form portal thật |
+| UC31 — Xác minh nơi thực tập | Ngày/kết quả/ghi chú, gắn cờ nghi vấn và thông báo Trưởng khoa | Test bắt buộc ngày/ghi chú, lý do nghi vấn và tỷ lệ chọn cấu hình được |
 
-## Trình tự công việc
+Các khoảng trống tìm thấy và đã sửa trong lượt hiện tại: tab phản biện/hội đồng còn dữ liệu/nút giả; cổng kết quả sinh viên chưa nối dữ liệu lưu; ngày đối chiếu tự điền khi người dùng bỏ trống; lý do nghi vấn có thể giữ sai giá trị; tỷ lệ lấy mẫu chưa cấu hình được. Các thay đổi dùng schema hiện tại.
 
-### 1. Đối chiếu code với nghiệp vụ
+## Rà soát và sửa code
 
-- [ ] Lập bảng theo từng UC gồm service, selector, view/URL, template và test tương ứng.
-- [ ] Đánh dấu `Đã có bằng chứng`, `Thiếu test`, `Cần sửa` hoặc `Ngoài phạm vi` cho từng yêu cầu.
-- [ ] Rà mọi vai trò và ranh giới khoa/hồ sơ; rà các nhánh Thực tập và Đồ án.
-- [ ] Tìm dữ liệu giả, nút chưa nối hành động, enum/mã kỹ thuật lộ ra giao diện.
+- [x] Đối chiếu UC19–24/31 với service, selector, view/URL, template và test; phân biệt code có bằng chứng với UI còn cần xem trực quan.
+- [x] Rà quyền theo vai trò, người chấm được giao, hồ sơ/khoa, trạng thái và trường hợp thiếu dữ liệu chính.
+- [x] Thay form phản biện/hội đồng giả bằng form lưu nháp/gửi thật; bỏ dữ liệu minh họa khỏi dashboard Sprint 6 và fallback danh tính sinh viên.
+- [x] Bổ sung ngày đối chiếu/ghi chú xác minh có kiểm tra server; đặt tỷ lệ xác minh trong cấu hình; ngăn báo cáo cuối do người khác nộp.
+- [x] Chạy kiểm thử quy tắc thành công, thiếu/sai điều kiện, nhiều thành viên hội đồng, khóa điểm, snapshot và giới hạn chủ hồ sơ.
 
-**Cổng qua bước:** không còn yêu cầu UC19–24/31 chưa được phân loại; các sai khác đã được ghi thành việc cụ thể.
+## Kiểm tra giao diện và nghiệm thu
 
-### 2. Sửa khoảng trống và viết test
+- [x] Chạy Django Client trên test database cô lập; kiểm tra dashboard Trưởng khoa, tab phản biện/hội đồng và kết quả sinh viên.
+- [ ] Rà trực quan trên trình duyệt bằng fixture/test database riêng, gồm portal Sinh viên, Giảng viên (GVHD/GVPB/Hội đồng) và Trưởng khoa.
+- [x] Kiểm tra form có CSRF, hành động route thật, nhãn tiếng Việt và trạng thái điểm đã gửi bị khóa qua render/test.
+- [x] `manage.py check`: sạch.
+- [x] `manage.py makemigrations --check --dry-run`: `No changes detected`.
+- [x] `manage.py test`: 129/129 đạt; sau lần siết selector theo chủ hồ sơ, nhóm Sprint 6 chạy lại 7/7 đạt.
+- [x] `git diff --check`: không có lỗi whitespace; không sửa model/migration; SQLite nghiệp vụ không bị thay đổi.
+- [x] Cập nhật `AGENT_CONTEXT.md`; review cuối và đồng bộ commit/push là bước bàn giao còn lại.
 
-- [ ] Chỉ sửa những khoảng trống có bằng chứng ở bước 1; không viết lại luồng đã đúng.
-- [ ] Với mỗi dịch vụ: kiểm tra thành công, sai vai trò, sai hồ sơ/khoa, sai trạng thái, thiếu điều kiện và dữ liệu biên.
-- [ ] Kiểm tra thang điểm 0–10, độ chính xác 2 chữ số, cấu hình trọng số và tính bất biến sau gửi.
-- [ ] Kiểm tra đối chiếu/xác minh, thông báo nghi vấn, tệp riêng tư và audit log không chứa điểm.
-- [ ] Kiểm tra hồ sơ phản biện/hội đồng và nhiều thành viên hội đồng.
+**Chỉ đóng Sprint 5 sau khi** rà UI trực quan đạt, toàn bộ regression tiếp tục đạt và review diff không còn lỗi chặn về quyền, trạng thái, dữ liệu giả hoặc liêm chính điểm.
 
-**Cổng qua bước:** test mới chứng minh được quy tắc nghiệp vụ và ngăn request giả mạo vượt kiểm tra phía server.
+## Việc tiếp theo
 
-### 3. Kiểm tra giao diện bằng dữ liệu cô lập
-
-- [ ] Dùng test database/fixture riêng; không ghi vào SQLite nghiệp vụ.
-- [ ] Rà portal Sinh viên, portal Giảng viên theo vai trò GVHD/GVPB/Hội đồng và dashboard Trưởng khoa.
-- [ ] Kiểm tra CSRF, validation, thông báo thành công/lỗi, trạng thái khóa điểm, tải tệp và nhãn tiếng Việt.
-- [ ] Xác nhận mọi nút Sprint 5 có hành động thật; không còn dữ liệu minh họa giả.
-
-**Cổng qua bước:** mỗi màn hình/luồng trong phạm vi có kết quả UI kiểm chứng được.
-
-### 4. Regression và nghiệm thu
-
-- [ ] Trong PowerShell, chạy `$env:DEBUG='True'; .\.venv\Scripts\python.exe manage.py check`.
-- [ ] Chạy `.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run`; kỳ vọng `No changes detected`.
-- [ ] Chạy `.\.venv\Scripts\python.exe manage.py test` và lưu số test/kết quả.
-- [ ] Chạy `git diff --check`; xác nhận không sửa schema/migration/SQLite ngoài phương án đã được duyệt.
-- [ ] Cập nhật `AGENT_CONTEXT.md`, commit và push phần đã review.
-
-**Đóng Sprint 5 khi:** mọi UC trong phạm vi có kiểm thử và bằng chứng UI; toàn bộ regression đạt; không còn lỗi chặn, dữ liệu giả hoặc vi phạm quyền/liêm chính điểm. Sau đó mới bắt đầu kế hoạch Sprint 6.
-
-## Điểm bắt đầu tiếp theo
-
-Thực hiện bước 1: lập bảng đối chiếu UC19–24/31 với code và test hiện tại. Không sửa code cho tới khi bảng này nêu rõ khoảng trống, trừ lỗi rõ ràng làm hỏng luồng hiện tại.
+Rà giao diện trên trình duyệt bằng dữ liệu cô lập; sau đó review diff lần cuối, commit/push nhánh dùng chung để Antigravity lấy đúng code và cập nhật kết quả handoff. Không ghi dữ liệu fixture vào SQLite nghiệp vụ.
