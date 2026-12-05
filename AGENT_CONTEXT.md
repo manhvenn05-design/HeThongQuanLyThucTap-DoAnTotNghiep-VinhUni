@@ -11,7 +11,7 @@
 | :--- | :--- |
 | **Giai đoạn hiện tại** | Sprint 4 đã hoàn tất; đang triển khai Sprint 5 (`CHAM_DIEM`). UC19–24 và UC31 đã có luồng đầu tiên; UC25–27 (Sprint 6) chưa triển khai. Cần tiếp tục rà soát và kiểm thử nghiệp vụ trước khi tuyên bố đóng Sprint 5 |
 | **Nhánh Git hiện tại** | `feature/sprint4-thuchien` |
-| **Lần cập nhật cuối** | 2026-12-04 — Codex |
+| **Lần cập nhật cuối** | 2026-12-05 — Codex |
 | **Người cập nhật** | Codex, theo đặc tả `docs/Mô Tả Dự Án.md` và xác nhận của người dùng |
 | **Trạng thái server** | Sẵn sàng chạy (`python manage.py runserver`) |
 | **Test suite** | Sau lượt Sprint 5 hiện tại: **117/117 PASS** (`manage.py test`); `manage.py check` sạch; `makemigrations --check --dry-run`: không có thay đổi |
@@ -191,5 +191,6 @@ CHUAN_BI → PHAN_CONG → CHOT_DE_TAI → THUC_HIEN → CHAM_DIEM → HOAN_TAT
 - Đã thêm service chấm điểm cho UC20/21/23/24 và UC31: kiểm tra danh tính GVHD, phân công GVPB, membership hội đồng; lưu nháp; gửi chính thức khóa bản ghi; điểm 0–10; xác nhận bản gốc và kết quả xác minh trước khi gửi điểm nơi thực tập; chuyển hồ sơ sau khi đủ các thành phần chấm của GVHD; audit log không chứa giá trị điểm.
 - UC22 có dashboard Trưởng khoa dùng hồ sơ chưa phân công thật; giao phản biện hoặc tạo hội đồng một buổi, thành viên, gán hồ sơ; kiểm tra khoa, xung đột GVHD/GVPB; gửi thông báo và audit log. Lịch/địa điểm lưu trên `hoi_dong`. Portal giảng viên gom phiếu GVHD/GVPB/HĐ vào một danh sách và có form thật lưu nháp/gửi khóa.
 - UC25–27 (Sprint 6) vẫn chưa triển khai. Các trang cổng GVHD ngoài phiếu chấm và các thao tác sinh viên cần tiếp tục rà lại để bỏ mọi khối giao diện mẫu cũ.
+- Kế hoạch rà soát/chốt Sprint 5 theo từng giai đoạn và điều kiện nghiệm thu: `docs/Ke_hoach_chot_Sprint5.md`.
 - Kiểm tra lượt này: `DEBUG=True .venv\\Scripts\\python.exe manage.py check` sạch; `manage.py makemigrations --check --dry-run` báo `No changes detected`; `manage.py test` đạt 117/117 (170 giây). Không sửa model/migration; test chạy trên test database cô lập. Chưa rà UI bằng trình duyệt hoặc có dữ liệu thật.
 - Chú ý an toàn: các thao tác nộp báo cáo/điểm có test DB cô lập; không áp dụng migration và không ghi vào DB nghiệp vụ trong lượt này.
