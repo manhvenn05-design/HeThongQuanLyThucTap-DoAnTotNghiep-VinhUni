@@ -310,6 +310,12 @@ class ChamDiemSecurityTestCase(TestCase):
             username=self.user_gv2.ma_dinh_danh_cong,
             email="reviewer@example.test", password="test-password",
         )
+        lecturer_role = vai_tro.objects.create(
+            ma_vai_tro="GIANG_VIEN", ten_vai_tro="Giảng viên",
+        )
+        nguoi_dung_vai_tro.objects.create(
+            nguoi_dung=self.user_gv2, vai_tro=lecturer_role, khoa=self.khoa_cntt,
+        )
         client = Client()
         client.force_login(lecturer_user)
 

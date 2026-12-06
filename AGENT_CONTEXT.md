@@ -7,13 +7,22 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Mục | Trạng thái |
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
-| Cập nhật handoff | 2026-12-05 — Codex |
-| Tip/working tree | Code UC28–UC30 đang được chốt trên `feature/sprint4-thuchien`; xem `git log -1` sau khi đồng bộ để lấy commit mới nhất |
-| Giai đoạn đang làm | Đã triển khai UC28–UC30; còn rà giao diện Sprint 4–6 và quản trị trước phát hành |
-| Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 142/142 |
+| Cập nhật handoff | 2026-12-06 — Codex |
+| Tip/working tree | Rà soát hoàn tất trên `feature/sprint4-thuchien`; xem `git log -1` để xác nhận commit mới nhất |
+| Giai đoạn đang làm | Đã triển khai UC28–UC30; rà soát chất lượng trước nghiệm thu, còn kiểm tra trực quan bằng dữ liệu cô lập |
+| Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
-| Kiểm thử | Toàn bộ hồi quy đạt **142/142** test; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Kiểm thử | Toàn bộ hồi quy đạt **144/144** test; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Không sửa model/migration; test chạy trên test database cô lập và đã hủy. SQLite nghiệp vụ không được dùng làm test data |
+
+## Rà soát chất lượng 2026-12-06
+
+- Cổng giảng viên/sinh viên yêu cầu đúng vai trò; bỏ fallback danh tính mẫu khi selector không có người dùng đăng nhập.
+- Gỡ tài khoản/mật khẩu mẫu khỏi trang đăng nhập; bỏ dữ liệu hồ sơ, tiến độ, điểm và số liệu KPI viết cứng. Các KPI còn lại lấy từ selector/đợt hiện hành.
+- Nút duyệt đề tài trên cổng giảng viên gửi POST tới UC15 thật; bỏ các thao tác chỉ hiện thông báo thành công nhưng không lưu, gồm xuất Excel/nhắc việc/ban hành yêu cầu mẫu.
+- Bỏ số hiệu/ngày thông báo giả; nội dung định hướng còn lại được ghi rõ là gợi ý tham khảo. Nhãn nhật ký bổ sung cho các hành động chuyển trạng thái và lưu nháp điểm.
+- Thêm kiểm thử không dùng fallback danh tính và chặn truy cập chéo cổng; fixture chấm điểm gán vai trò giảng viên đúng theo cơ chế UC28.
+- Xác nhận: 144/144 test pass; `manage.py check` sạch; `makemigrations --check --dry-run` không phát sinh thay đổi. Không sửa model, migration hay SQLite nghiệp vụ.
 
 ## UC28–UC30 — Quản trị dùng chung
 
@@ -22,7 +31,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 - UC30: nhật ký có lọc người thực hiện/hoạt động/thời gian, phân trang và chỉ đọc; selector chỉ lấy trường cần hiển thị, không trả mô tả tự do hoặc IP.
 - Đã sửa audit cấu hình trọng số ở `dots.services`: mô tả ghi hành vi cập nhật cấu hình, không chứa tỷ lệ điểm.
 - Không thêm model/migration. Duyệt liên kết Google là phương án dự phòng trong đặc tả và chưa triển khai.
-- Kiểm thử cuối sau triển khai đạt 142/142; `check` sạch; `makemigrations --check --dry-run` không phát sinh thay đổi.
+- Kiểm thử cuối sau triển khai đạt 144/144; `check` sạch; `makemigrations --check --dry-run` không phát sinh thay đổi.
 - Còn rà giao diện thực tế trước phát hành; không kiểm tra bằng ứng dụng máy tính trong lượt này.
 
 ## Tiến độ theo giai đoạn

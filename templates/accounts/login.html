@@ -158,40 +158,6 @@
                 </div>
             </form>
 
-            <!-- Danh sách tài khoản kiểm thử vai trò hệ thống -->
-            <div class="mt-7 pt-5 border-t border-slate-200">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 text-center font-sans">
-                    Đăng nhập nhanh theo vai trò
-                </p>
-                <div class="space-y-2">
-                    <button type="button" onclick="fillAccount('truongkhoa', 'vinhuni123')"
-                            class="w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left group">
-                        <div>
-                            <p class="text-sm font-bold text-slate-900 group-hover:text-blue-800 font-sans">TS. Phan Anh Phong</p>
-                            <p class="text-xs text-slate-500 font-sans">Trưởng khoa (CB_TK01)</p>
-                        </div>
-                        <span class="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">truongkhoa</span>
-                    </button>
-
-                    <button type="button" onclick="fillAccount('gv_son', 'vinhuni123')"
-                            class="w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left group">
-                        <div>
-                            <p class="text-sm font-bold text-slate-900 group-hover:text-blue-800 font-sans">TS. Cao Thanh Sơn</p>
-                            <p class="text-xs text-slate-500 font-sans">Giảng viên HD/PB (CB_GV01)</p>
-                        </div>
-                        <span class="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">gv_son</span>
-                    </button>
-
-                    <button type="button" onclick="fillAccount('sv_manh', 'vinhuni123')"
-                            class="w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left group">
-                        <div>
-                            <p class="text-sm font-bold text-slate-900 group-hover:text-blue-800 font-sans">Nguyễn Trọng Mạnh</p>
-                            <p class="text-xs text-slate-500 font-sans">Sinh viên (211108234)</p>
-                        </div>
-                        <span class="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">sv_manh</span>
-                    </button>
-                </div>
-            </div>
         </div>
 
         <!-- Footer -->
@@ -201,14 +167,5 @@
         </div>
     </div>
 
-    <script>
-        function fillAccount(username, password) {
-            document.getElementById('username').value = username;
-            document.getElementById('password').value = password;
-            setTimeout(() => {
-                document.querySelector('form').submit();
-            }, 120);
-        }
-    </script>
 </body>
 </html>

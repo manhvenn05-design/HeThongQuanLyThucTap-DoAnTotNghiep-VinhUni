@@ -4,8 +4,8 @@ Views cho Cổng Giảng viên (Lecturer Workspace) và Cổng Sinh viên (Stude
 Tuân thủ nghiêm ngặt mô hình Phân tầng Django MVT: View mỏng, gọi Selectors lấy dữ liệu.
 """
 from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from accounts.decorators import role_required
 from organization.selectors import (
     lay_du_lieu_cong_giang_vien,
     lay_du_lieu_cong_sinh_vien,
@@ -17,7 +17,7 @@ from chamdiem.selectors import (
 from hethong.selectors import lay_ket_qua_sinh_vien
 
 
-@login_required
+@role_required("lecturer")
 def giangvien_portal_view(request):
     """
     CỔNG TÁC NGHIỆP GIẢNG VIÊN (UC10, UC12, UC15, UC18, UC20, UC22, UC24).
@@ -53,7 +53,7 @@ def giangvien_portal_view(request):
     return render(request, "portals/lecturer_portal.html", context)
 
 
-@login_required
+@role_required("student")
 def sinhvien_portal_view(request):
     """
     CỔNG HỌC TẬP & TỐT NGHIỆP SINH VIÊN (UC11, UC13, UC14, UC16, UC17, UC27).

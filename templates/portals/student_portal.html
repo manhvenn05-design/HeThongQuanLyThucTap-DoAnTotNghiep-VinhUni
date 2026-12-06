@@ -137,7 +137,7 @@
     <!-- ================= BƯỚC 2: ĐỀ TÀI CỦA TÔI ================= -->
     {% elif active_step == '2' %}
     <div class="space-y-4">
-        <!-- THÔNG TRI ĐỊNH HƯỚNG ĐỀ TÀI CỦA KHOA ĐỂ SINH VIÊN NẮM RÕ (CHUẨN THỂ THỨC HỌC THUẬT) -->
+        <!-- Gợi ý tham khảo khi sinh viên lựa chọn hoặc đề xuất đề tài -->
         <section class="bg-white border border-slate-200/90 border-l-4 border-l-blue-900 rounded-2xl p-5 shadow-xs space-y-3.5">
             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
@@ -145,20 +145,16 @@
                         TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ • ĐẠI HỌC VINH
                     </span>
                     <span class="text-[11px] text-slate-500 font-medium tracking-wide uppercase block">
-                        HỘI ĐỒNG KHOA HỌC VÀ ĐÀO TẠO KHOA
+                        Gợi ý tham khảo khi đề xuất đề tài
                     </span>
                 </div>
                 <div class="sm:text-right shrink-0">
-                    <span class="font-mono text-xs font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 inline-block">
-                        Số: 26/TB-KTCN-ĐATN
-                    </span>
-                    <span class="text-[11px] text-slate-400 italic block mt-0.5">01/03/2026</span>
                 </div>
             </div>
 
             <div>
                 <h3 class="text-sm font-bold font-academic text-slate-900 uppercase">
-                    TIÊU CHUẨN NỘI DUNG ĐỀ TÀI ĐỒ ÁN TỐT NGHIỆP NĂM 2026
+                    MỘT SỐ TIÊU CHÍ THAM KHẢO KHI CHỌN ĐỀ TÀI
                 </h3>
                 <p class="text-[11px] text-slate-500 italic mt-0.5">
                     Sinh viên cần đọc kỹ 4 tiêu chuẩn dưới đây trước khi đăng ký nhận đề tài gợi ý hoặc tự đề xuất đề tài mới (UC13, UC14).
@@ -180,7 +176,7 @@
                 </div>
                 <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                     <span class="font-bold text-slate-900 block font-heading text-xs">4. Sản phẩm thực nghiệm</span>
-                    <p class="text-[11px] text-slate-600 leading-relaxed">100% đề tài bắt buộc Live Demo sản phẩm chạy thực nghiệm trước Hội đồng.</p>
+                    <p class="text-[11px] text-slate-600 leading-relaxed">Khuyến khích chuẩn bị sản phẩm hoặc bản trình diễn để minh họa kết quả thực hiện.</p>
                 </div>
             </div>
 
@@ -399,9 +395,6 @@
             {% endif %}
 
             <div class="pt-2 flex items-center gap-2">
-                <button type="button" onclick="showToast('Tải biểu mẫu', 'Đang tải mẫu Giấy tiếp nhận thực tập của Trường ĐH Vinh...', 'info');" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                    Tải mẫu Giấy tiếp nhận
-                </button>
                 {% if co_the_nop_minh_chung %}
                 <button type="button" onclick="document.getElementById('svEnterpriseModal').classList.remove('hidden');" class="px-3 py-1.5 bg-blue-700 text-white rounded-lg text-xs font-semibold hover:bg-blue-800 cursor-pointer shadow-xs">
                     Cập nhật thông tin DN

@@ -65,11 +65,7 @@ def get_current_lecturer(user: Optional[User]) -> Optional[giang_vien]:
         # được mượn danh tính mẫu của chế độ preview.
         return None
 
-    # Fallback cho chế độ demo / phát triển: TS. Cao Thanh Sơn (CB_GV01)
-    gv = giang_vien.objects.filter(ma_can_bo="CB_GV01").select_related("nguoi_dung", "khoa", "bo_mon").first()
-    if not gv:
-        gv = giang_vien.objects.select_related("nguoi_dung", "khoa", "bo_mon").first()
-    return gv
+    return None
 
 
 def get_current_student(user: Optional[User]) -> Optional[sinh_vien]:
@@ -95,12 +91,7 @@ def get_current_student(user: Optional[User]) -> Optional[sinh_vien]:
         # được mượn danh tính mẫu của chế độ preview.
         return None
 
-    # Fallback cho chế độ demo / phát triển: SV đầu tiên có hồ sơ trong đợt
-    hs_first = ho_so.objects.select_related("sinh_vien__nguoi_dung", "sinh_vien__khoa").first()
-    if hs_first:
-        return hs_first.sinh_vien
-
-    return sinh_vien.objects.select_related("nguoi_dung", "khoa").first()
+    return None
 
 
 def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = None) -> Dict[str, Any]:
@@ -122,7 +113,7 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
     da_tu_choi_count = 0
     can_xac_nhan = False
 
-    so_sv_toi_da = current_dot.so_sv_toi_da_moi_gv if current_dot else 5
+    so_sv_toi_da = current_dot.so_sv_toi_da_moi_gv if current_dot else None
 
     if current_dot and gv:
         bpc = ban_phan_cong.objects.filter(dot=current_dot).order_by("-id").first()
@@ -180,8 +171,6 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
                     "trang_thai_ho_so": hs.trang_thai,
                     "trang_thai_text": trang_thai_text,
                     "trang_thai_pc": pc.trang_thai,
-                    "tien_do": "Tuần 1 / 15",
-                    "diem_hd": None,
                 })
 
             if bpc.trang_thai == BanPhanCongTrangThai.DA_GUI and cho_xac_nhan_count > 0:
@@ -198,8 +187,8 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
     # Nếu chưa có phân công trong CSDL (trước khi Snake draft chạy), hiển thị danh sách rỗng hoặc mẫu thông báo
     so_sv_huong_dan = len([d for d in danh_sach_huong_dan if d.get("trang_thai_pc") != PhanCongHuongDanTrangThai.TU_CHOI])
 
-    persona_name = f"{gv.hoc_vi or ''} {gv.nguoi_dung.ho_ten}".strip() if gv else "TS. Cao Thanh Sơn"
-    persona_code = gv.ma_can_bo if gv else "CB_GV01"
+    persona_name = f"{gv.hoc_vi or ''} {gv.nguoi_dung.ho_ten}".strip() if gv else ""
+    persona_code = gv.ma_can_bo if gv else ""
     words = gv.nguoi_dung.ho_ten.split() if gv and gv.nguoi_dung.ho_ten else []
     persona_avatar = "".join([w[0].upper() for w in words[-2:]]) if len(words) >= 2 else (words[0][:2].upper() if words else "GV")
 
@@ -222,8 +211,8 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
         "persona_code": persona_code,
         "persona_avatar": persona_avatar,
         "persona_role_display": "Giảng viên",
-        "persona_bomon": gv.bo_mon.ten_bo_mon if (gv and gv.bo_mon) else "Bộ môn Kỹ thuật phần mềm",
-        "persona_hocvi": gv.hoc_vi if (gv and gv.hoc_vi) else "Tiến sĩ",
+        "persona_bomon": gv.bo_mon.ten_bo_mon if (gv and gv.bo_mon) else "Chưa cập nhật bộ môn",
+        "persona_hocvi": gv.hoc_vi if (gv and gv.hoc_vi) else "Chưa cập nhật",
         "persona_khoa": gv.khoa.ten_khoa if (gv and gv.khoa) else "Chưa cập nhật khoa",
     }
 
@@ -274,7 +263,7 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
         da_co_gvhd = True
         gvhd_ho_ten = f"{gv.hoc_vi or ''} {gv.nguoi_dung.ho_ten}".strip()
         gvhd_ma_cb = gv.ma_can_bo
-        gvhd_bo_mon = gv.bo_mon.ten_bo_mon if gv.bo_mon else "Bộ môn Kỹ thuật phần mềm"
+        gvhd_bo_mon = gv.bo_mon.ten_bo_mon if gv.bo_mon else "Chưa cập nhật bộ môn"
         gvhd_email = gv.nguoi_dung.email or ""
         gvhd_sdt = gv.nguoi_dung.so_dien_thoai or ""
 
@@ -291,7 +280,7 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
         "gvhd_bo_mon": gvhd_bo_mon,
         "gvhd_email": gvhd_email,
         "gvhd_sdt": gvhd_sdt,
-        "trang_thai_ho_so": hs.trang_thai if hs else "CHUAN_BI",
+        "trang_thai_ho_so": hs.trang_thai if hs else None,
         "trang_thai_text": trang_thai_text,
     }
 

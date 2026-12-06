@@ -44,6 +44,9 @@ AUDIT_ACTION_LABELS = {
     "MO_HOAT_DONG_BO_MON": "Kích hoạt bộ môn",
     "NGUNG_HOAT_DONG_BO_MON": "Ngừng hoạt động bộ môn",
     "CAP_NHAT_TRONG_SO_DIEM": "Cập nhật cấu hình đợt",
+    "CHUYEN_TRANG_THAI_DOT": "Chuyển giai đoạn đợt",
+    "CHUYEN_TRANG_THAI_HO_SO": "Cập nhật giai đoạn hồ sơ",
+    "LUU_NHAP_DIEM_THANH_PHAN": "Lưu nháp phiếu đánh giá",
 }
 AUDIT_OBJECT_LABELS = {
     "nguoi_dung": "Tài khoản",
@@ -57,6 +60,12 @@ AUDIT_OBJECT_LABELS = {
     "minh_chung": "Minh chứng",
     "diem_thanh_phan": "Phiếu đánh giá",
     "hoi_dong": "Hội đồng",
+    "lan_nhap_danh_sach": "Lần nhập danh sách",
+    "thong_tin_noi_thuc_tap": "Thông tin nơi thực tập",
+    "nhan_xet_minh_chung": "Nhận xét minh chứng",
+    "de_tai_goi_y": "Đề tài gợi ý",
+    "xac_minh_noi_thuc_tap": "Xác minh nơi thực tập",
+    "ket_qua_ho_so": "Kết quả hồ sơ",
 }
 
 

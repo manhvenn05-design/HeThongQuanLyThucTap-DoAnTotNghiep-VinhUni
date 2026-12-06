@@ -113,6 +113,10 @@ class OrganizationPortalTests(TestCase):
         self.assertIsNotNone(sv)
         self.assertEqual(sv.ma_sinh_vien, "22A1001")
 
+    def test_identity_selectors_do_not_use_demo_fallbacks(self):
+        self.assertIsNone(get_current_lecturer(None))
+        self.assertIsNone(get_current_student(None))
+
     def test_lay_du_lieu_cong_giang_vien_security_rule_3(self):
         """BẢO MẬT GEMINI.md Rule 3: Giảng viên không được thấy diem_dau_vao"""
         data = lay_du_lieu_cong_giang_vien(self.user_gv, self.dot.id)
@@ -220,6 +224,13 @@ class OrganizationPortalTests(TestCase):
         self.client.force_login(self.user_sv)
         response = self.client.get("/sinhvien/")
         self.assertEqual(response.status_code, 200)
+
+    def test_student_cannot_open_lecturer_portal_and_vice_versa(self):
+        self.client.force_login(self.user_sv)
+        self.assertEqual(self.client.get("/giangvien/").status_code, 403)
+
+        self.client.force_login(self.user_gv)
+        self.assertEqual(self.client.get("/sinhvien/").status_code, 403)
 
     def test_student_portal_hides_internship_ui_for_thesis_dot(self):
         self.dot.loai = DotLoai.DO_AN
