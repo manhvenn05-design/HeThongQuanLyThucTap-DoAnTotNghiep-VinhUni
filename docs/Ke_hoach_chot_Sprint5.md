@@ -1,6 +1,6 @@
 # Kế hoạch nghiệm thu Sprint 5 — Chấm điểm
 
-**Trạng thái:** Code và hồi quy đạt; rà giao diện trình duyệt còn chờ · **Cập nhật:** 2026-12-05 · **Commit đã push:** `d543d1c` · **Nhánh:** `feature/sprint4-thuchien`
+**Trạng thái:** Code/regression đạt; smoke test trên DB cô lập đạt; xem giao diện bằng mắt còn chờ · **Cập nhật:** 2026-12-06 · **Commit code đã rà:** `c3ef949` · **Nhánh:** `feature/sprint4-thuchien`
 **Quyết định hội đồng:** một buổi cho mỗi hội đồng; lịch và địa điểm dùng `hoi_dong.thoi_gian_bao_ve`, `hoi_dong.dia_diem`.
 
 Roadmap chung ở [`KE_HOACH_TONG_THE.md`](KE_HOACH_TONG_THE.md). Quy tắc nghiệp vụ ở [`Mô Tả Dự Án.md`](Mô%20Tả%20Dự%20Án.md); schema ở [`CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md`](CSDL_He_thong_quan_ly_thuc_tap_Markdowfile.md); kiến trúc/bảo mật ở [`../GEMINI.md`](../GEMINI.md).
@@ -32,16 +32,17 @@ Các khoảng trống tìm thấy và đã sửa trong lượt hiện tại: tab
 ## Kiểm tra giao diện và nghiệm thu
 
 - [x] Chạy Django Client trên test database cô lập; kiểm tra dashboard Trưởng khoa, tab phản biện/hội đồng và kết quả sinh viên.
-- [ ] Rà trực quan trên trình duyệt bằng fixture/test database riêng, gồm portal Sinh viên, Giảng viên (GVHD/GVPB/Hội đồng) và Trưởng khoa.
+- [x] Smoke test trên database mới ở thư mục Temp: migration, fixture, Django Client cho login/quản trị/Sprint 1–6/cổng Giảng viên/Sinh viên (12 trang trả 200); runserver và static CSS/logo trả 200.
+- [ ] Rà trực quan trên trình duyệt bằng database riêng, gồm portal Sinh viên, Giảng viên (GVHD/GVPB/Hội đồng) và Trưởng khoa. Browser automation host hiện không khả dụng.
 - [x] Kiểm tra form có CSRF, hành động route thật, nhãn tiếng Việt và trạng thái điểm đã gửi bị khóa qua render/test.
 - [x] `manage.py check`: sạch.
 - [x] `manage.py makemigrations --check --dry-run`: `No changes detected`.
-- [x] `manage.py test`: hồi quy toàn dự án hiện đạt 131/131; nhóm tổng kết Sprint 6 đạt 9/9.
+- [x] `manage.py test`: hồi quy toàn dự án hiện đạt 144/144.
 - [x] `git diff --check`: không có lỗi whitespace; không sửa model/migration; SQLite nghiệp vụ không bị thay đổi.
-- [x] Cập nhật `AGENT_CONTEXT.md`; code, test và kế hoạch đã được review/đẩy lên nhánh dùng chung tại commit `d543d1c`.
+- [x] Cập nhật `AGENT_CONTEXT.md`; code nghiệp vụ đã review/đẩy lên nhánh dùng chung tại commit `c3ef949`.
 
 **Chỉ đóng Sprint 5 sau khi** rà UI trực quan đạt, toàn bộ regression tiếp tục đạt và review diff không còn lỗi chặn về quyền, trạng thái, dữ liệu giả hoặc liêm chính điểm.
 
 ## Việc tiếp theo
 
-Rà giao diện trên trình duyệt bằng dữ liệu cô lập; sau đó review diff lần cuối, commit/push nhánh dùng chung để Antigravity lấy đúng code và cập nhật kết quả handoff. Không ghi dữ liệu fixture vào SQLite nghiệp vụ.
+Khi browser host sẵn sàng, rà giao diện bằng database cô lập; hiện không còn lỗi chặn từ kiểm tra tự động hoặc HTTP smoke. Không ghi dữ liệu fixture vào SQLite nghiệp vụ.

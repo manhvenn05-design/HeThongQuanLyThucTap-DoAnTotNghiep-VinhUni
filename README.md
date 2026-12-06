@@ -54,6 +54,7 @@ Tạo file `.env` từ mẫu `.env.example`:
   ```bash
   cp .env.example .env
   ```
+Mẫu này chọn `dev.sqlite3` để phát triển riêng, không tự dùng `db.sqlite3` có thể đã chứa dữ liệu. Nếu cần mở một database SQLite khác, đổi `DATABASE_NAME` trong `.env` (đường dẫn tương đối tính từ thư mục dự án; đường dẫn tuyệt đối cũng được).
 
 ### Bước 5: Đồng bộ Cơ sở dữ liệu & Nạp dữ liệu mẫu (Seed Data)
 Chạy lần lượt 2 lệnh sau để tạo bảng CSDL và nạp sẵn 26 tài khoản người dùng cùng 4 đợt mẫu:
@@ -61,7 +62,9 @@ Chạy lần lượt 2 lệnh sau để tạo bảng CSDL và nạp sẵn 26 tà
 python manage.py migrate
 python manage.py loaddata fixtures/seed_data.json
 ```
-Chỉ chạy trên database phát triển mới/trống. Không chạy `migrate`, `loaddata`, reset hoặc seed lên SQLite đang có dữ liệu nghiệp vụ; xem quy tắc trong `docs/KE_HOACH_TONG_THE.md` trước khi thao tác với database hiện hữu.
+Chỉ chạy trên database phát triển mới/trống được chọn bởi `DATABASE_NAME`. Không chạy `migrate`, `loaddata`, reset hoặc seed lên SQLite đang có dữ liệu nghiệp vụ; xem quy tắc trong `docs/KE_HOACH_TONG_THE.md` trước khi thao tác với database hiện hữu. Fixture có danh tính nghiệp vụ mẫu; hãy tự tạo superuser bằng `python manage.py createsuperuser` để đăng nhập quản trị, không giả định fixture cung cấp mật khẩu dùng được.
+
+Fixture chỉ chứa danh tính và dữ liệu nghiệp vụ mẫu, không chứa tài khoản Django, session hay mật khẩu. Để mở các dashboard nghiệp vụ sau khi nạp fixture, tạo superuser với username trùng `ma_dinh_danh_cong` của hồ sơ Trưởng khoa được nạp; để thử cổng giảng viên/sinh viên, tạo tài khoản Django có username trùng mã định danh của hồ sơ tương ứng rồi đặt mật khẩu riêng trong Django Admin. Không dùng chung mật khẩu mẫu.
 
 ### Bước 6: Khởi chạy máy chủ phát triển
 ```bash

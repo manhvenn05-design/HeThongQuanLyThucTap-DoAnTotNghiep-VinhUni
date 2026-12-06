@@ -1,6 +1,6 @@
 # Kế hoạch phát triển tổng thể
 
-**Cập nhật:** 2026-12-05 · **Nhánh hiện tại:** `feature/sprint4-thuchien` · **Mục tiêu:** giữ roadmap, trạng thái dự án và cách chuyển giao giữa Antigravity/Codex thống nhất trong một nơi.
+**Cập nhật:** 2026-12-06 · **Nhánh hiện tại:** `feature/sprint4-thuchien` · **Mục tiêu:** giữ roadmap, trạng thái dự án và cách chuyển giao giữa Antigravity/Codex thống nhất trong một nơi.
 
 ## 1. Thứ tự tài liệu chuẩn
 
@@ -27,9 +27,9 @@ Hệ thống có 31 Use Case theo 6 giai đoạn vòng đời; phân nhóm chín
 | Sprint 1 — Chuẩn bị (`CHUAN_BI`) | Đã triển khai; tiếp tục qua regression khi sửa phần dùng chung | Đủ UC thuộc Sprint 1, quyền và kiểm thử không thoái lui |
 | Sprint 2 — Phân công (`PHAN_CONG`) | Đã triển khai; tiếp tục qua regression khi sửa phần dùng chung | Đủ UC thuộc Sprint 2, phân công và trạng thái đúng |
 | Sprint 3 — Chốt đề tài (`CHOT_DE_TAI`) | Đã triển khai; tiếp tục qua regression khi sửa phần dùng chung | Đủ UC thuộc Sprint 3, quyết định đề tài và chuyển trạng thái đúng |
-| Sprint 4 — Thực hiện (`THUC_HIEN`) | Code và kiểm thử tự động đã hoàn tất; kiểm tra trình duyệt với dữ liệu phù hợp còn là điều kiện trước phát hành | Nộp minh chứng, nhận xét, theo dõi tiến độ và quyền truy cập đã được kiểm chứng |
-| Sprint 5 — Chấm điểm (`CHAM_DIEM`) | Code UC19–24/31 đã triển khai và hồi quy đạt; kiểm tra UI trực quan để lại trước phát hành | Đạt checklist và điều kiện đóng tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md) |
-| Sprint 6 — Hoàn tất (`HOAN_TAT`) | Code UC25–27 đã triển khai, gia cố dữ liệu điểm/trọng số và hồi quy đạt; kiểm tra UI trực quan để lại trước phát hành | Đạt cổng tại [`kế hoạch Sprint 6`](Ke_hoach_Sprint6.md) |
+| Sprint 4 — Thực hiện (`THUC_HIEN`) | Code/regression đạt; trang Sprint 4 được smoke test trên test DB riêng; xem trực quan bằng trình duyệt còn chờ | Nộp minh chứng, nhận xét, theo dõi tiến độ và quyền truy cập được kiểm chứng trên dữ liệu phù hợp |
+| Sprint 5 — Chấm điểm (`CHAM_DIEM`) | Code UC19–24/31 đã triển khai; regression và smoke test trang đạt; xem trực quan còn chờ | Đạt checklist và điều kiện đóng tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md) |
+| Sprint 6 — Hoàn tất (`HOAN_TAT`) | Code UC25–27 đã triển khai, gia cố dữ liệu điểm/trọng số; regression và smoke test trang đạt; xem trực quan còn chờ | Đạt cổng tại [`kế hoạch Sprint 6`](Ke_hoach_Sprint6.md) |
 
 UC01–02 và UC28–30 là chức năng nền tảng/quản trị dùng xuyên suốt. Khi sửa luồng đăng nhập, phân quyền, thông báo, audit hoặc quản trị, phải kiểm tra regression liên quan dù không thuộc sprint đang làm.
 
@@ -44,12 +44,13 @@ UC01–02 và UC28–30 là chức năng nền tảng/quản trị dùng xuyên 
 
 ## 3. Trạng thái mốc hiện tại
 
-- Mốc code trước đợt triển khai này là commit `09e9a27`: 117/117 test đạt. Trên nhánh dùng chung sau đó đã có commit tài liệu đến `193cdba`.
-- Commit `d543d1c` triển khai luồng Sprint 5/6 ban đầu. Rà soát bổ sung sửa tổng điểm một phần, chặn trọng số âm và điểm ngoài thang; regression hiện tại đạt 131/131 test, nhóm tổng kết Sprint 6 đạt 9/9, `manage.py check` sạch và `makemigrations --check --dry-run` báo `No changes detected`.
-- Sprint 5 và Sprint 6 chưa đánh dấu nghiệm thu cuối cho đến khi rà giao diện bằng trình duyệt trên dữ liệu cô lập; Sprint 4 cũng còn bước rà giao diện đã ghi trước đó.
+- Commit rà soát code gần nhất đã push là `c3ef949`. Regression hiện tại đạt 144/144; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected`.
+- Thiết lập localhost dùng `DATABASE_NAME` để chọn SQLite dev riêng; giữ nguyên `db.sqlite3` mặc định cho các cấu hình cũ. Fixture không còn Django user/session/logentry cũ, tránh mang xác thực thử nghiệm không liên kết hồ sơ sang database mới.
+- Database tạm mới đã migrate và nạp 310 bản ghi fixture; 12 trang login/quản trị/Sprint/cổng vai trò trả 200 bằng Django Client. Django runserver cũng trả 200 cho trang gốc, CSS và logo. Tất cả chỉ dùng database ở thư mục Temp.
+- Sprint 5 và Sprint 6 chưa đánh dấu nghiệm thu trực quan cuối; Sprint 4 cũng còn kiểm tra bằng mắt. Browser automation host hiện không khả dụng, nên bằng chứng hiện tại là test/HTTP smoke, không phải kiểm tra giao diện bằng mắt.
 - Nghiệp vụ hội đồng đã được người dùng chốt: **mỗi hội đồng có một buổi bảo vệ**. Dùng `hoi_dong.thoi_gian_bao_ve` và `hoi_dong.dia_diem`; không tạo bảng `buoi_bao_ve`.
 - Giai đoạn 1 Sprint 5 đã có ma trận code/test tại [`kế hoạch Sprint 5`](Ke_hoach_chot_Sprint5.md). Đợt rà soát đã xác định và xử lý các tab phản biện/hội đồng còn giả lập, dữ liệu điểm cuối chưa nối, cùng điều kiện ghi ngày/ghi chú xác minh.
-- Tiếp theo: rà diff/schema và kiểm tra màn hình trên trình duyệt bằng dữ liệu cô lập, rồi cập nhật trạng thái/handoff. Chỉ đánh dấu Sprint 5/6 hoàn tất sau khi các cổng này có bằng chứng.
+- Tiếp theo: khi browser host sẵn sàng, rà các portal trên database cô lập; giữ nguyên database nghiệp vụ. Không đánh dấu nghiệm thu trực quan khi chưa có ảnh/bằng chứng trình duyệt.
 
 ## 4. Cách triển khai một Use Case
 

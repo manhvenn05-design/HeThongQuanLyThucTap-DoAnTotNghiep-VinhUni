@@ -30,5 +30,6 @@ Roadmap chung ở [`KE_HOACH_TONG_THE.md`](KE_HOACH_TONG_THE.md); yêu cầu ngh
 
 - Đã có dịch vụ preview/chốt, ma trận Trưởng khoa và kết quả sinh viên nối dữ liệu thật.
 - Đã bổ sung test cho trung bình hội đồng, tổng trọng số, thiếu thành viên, snapshot và chuyển trạng thái.
-- Toàn bộ regression đạt 131/131 test; nhóm tổng kết Sprint 6 đạt 9/9 test. `manage.py check` sạch và `makemigrations --check --dry-run` không phát hiện thay đổi.
-- Đã sửa preview để không trả tổng điểm một phần khi thiếu điểm hoặc cấu hình trọng số sai; kiểm tra trực quan trên trình duyệt được để lại cho bước nghiệm thu trước phát hành.
+- Toàn bộ regression đạt 144/144 test. `manage.py check` sạch và `makemigrations --check --dry-run` không phát hiện thay đổi.
+- Dashboard Sprint 6 trả 200 trong smoke test trên database tạm mới cùng với các trang chính còn lại; runserver và tài nguyên tĩnh hoạt động. Kiểm tra trực quan trên trình duyệt vẫn còn chờ vì browser automation host không khả dụng.
+- Đã sửa preview để không trả tổng điểm một phần khi thiếu điểm hoặc cấu hình trọng số sai; không sửa schema hoặc SQLite nghiệp vụ.

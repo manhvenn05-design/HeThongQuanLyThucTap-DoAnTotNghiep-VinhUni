@@ -87,10 +87,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # Mặc định dùng SQLite - Lựa chọn số 1 cho Vibe Coding & Prototyping
+database_name = os.getenv('DATABASE_NAME', '').strip()
+database_path = Path(database_name) if database_name else BASE_DIR / 'db.sqlite3'
+if not database_path.is_absolute():
+    database_path = BASE_DIR / database_path
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': database_path,
     }
 }
 

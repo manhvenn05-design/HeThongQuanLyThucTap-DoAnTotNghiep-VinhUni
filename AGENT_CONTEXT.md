@@ -8,12 +8,20 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
 | Cập nhật handoff | 2026-12-06 — Codex |
-| Tip/working tree | Rà soát hoàn tất trên `feature/sprint4-thuchien`; xem `git log -1` để xác nhận commit mới nhất |
-| Giai đoạn đang làm | Đã triển khai UC28–UC30; rà soát chất lượng trước nghiệm thu, còn kiểm tra trực quan bằng dữ liệu cô lập |
+| Tip/working tree | Cấu hình nghiệm thu localhost đã commit cục bộ; chưa push/triển khai trong giai đoạn localhost-first. Xem `git log -1` để lấy commit hiện tại |
+| Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
 | Kiểm thử | Toàn bộ hồi quy đạt **144/144** test; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Không sửa model/migration; test chạy trên test database cô lập và đã hủy. SQLite nghiệp vụ không được dùng làm test data |
+
+## Hoàn thiện localhost 2026-12-06
+
+- `config/settings.py` nhận `DATABASE_NAME`; mặc định cũ vẫn là `db.sqlite3`, còn `.env.example` chọn `dev.sqlite3` để database local mới tách riêng.
+- Đã bỏ 4 `auth.user`, 39 `sessions.session` và 1 `admin.logentry` rời rạc khỏi `fixtures/seed_data.json`; fixture còn 310 bản ghi nghiệp vụ mẫu và không mang session/password.
+- README giải thích cách chọn SQLite dev và tạo tài khoản Django liên kết bằng mã định danh nghiệp vụ; không có mật khẩu mẫu mặc định.
+- Database Temp sạch đã migrate, nạp fixture và chạy 12 trang login/quản trị/Sprint 1–6/portal giảng viên/sinh viên qua Django Client (đều 200). Runserver HTTP: `/`, CSS và logo đều 200. Không dùng `db.sqlite3` nghiệp vụ.
+- Browser automation host hiện báo không khả dụng; chưa xác nhận giao diện bằng mắt. Không ghi nhận đây là nghiệm thu trực quan.
 
 ## Rà soát chất lượng 2026-12-06
 
