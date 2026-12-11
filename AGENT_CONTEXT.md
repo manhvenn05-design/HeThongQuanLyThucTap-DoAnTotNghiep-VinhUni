@@ -7,8 +7,8 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Mục | Trạng thái |
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
-| Cập nhật handoff | 2026-12-06 — Codex |
-| Tip/working tree | Cấu hình nghiệm thu localhost đã commit cục bộ; chưa push/triển khai trong giai đoạn localhost-first. Xem `git log -1` để lấy commit hiện tại |
+| Cập nhật handoff | 2026-12-11 — Codex |
+| Tip/working tree | Chuẩn bị nghiệm thu localhost đã commit; nhánh `feature/sprint4-thuchien` sạch và được đồng bộ lên GitHub. Chỉ đồng bộ mã nguồn/tài liệu, chưa triển khai lên server |
 | Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
@@ -22,6 +22,13 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 - README giải thích cách chọn SQLite dev và tạo tài khoản Django liên kết bằng mã định danh nghiệp vụ; không có mật khẩu mẫu mặc định.
 - Database Temp sạch đã migrate, nạp fixture và chạy 12 trang login/quản trị/Sprint 1–6/portal giảng viên/sinh viên qua Django Client (đều 200). Runserver HTTP: `/`, CSS và logo đều 200. Không dùng `db.sqlite3` nghiệp vụ.
 - Browser automation host hiện báo không khả dụng; chưa xác nhận giao diện bằng mắt. Không ghi nhận đây là nghiệm thu trực quan.
+
+## Bàn giao tiếp tục — 2026-12-11
+
+- Commit `da5f0a5` chuẩn bị cấu hình nghiệm thu localhost và làm sạch fixture đã được đẩy lên GitHub trên nhánh `feature/sprint4-thuchien`.
+- Xác minh trước bàn giao: 144/144 test pass; `manage.py check` sạch; `makemigrations --check --dry-run` không phát sinh thay đổi; 12 route smoke test trả HTTP 200 trên SQLite tạm cô lập.
+- Chưa hoàn tất nghiệm thu trực quan trên trình duyệt vì browser automation host không khả dụng. Việc tiếp theo là chạy local bằng database `dev.sqlite3` riêng và kiểm tra luồng/trang cho Trưởng khoa, giảng viên, sinh viên; không dùng `db.sqlite3` nghiệp vụ.
+- Không có database, thông tin xác thực hay dữ liệu người dùng nào được đẩy lên GitHub; chưa triển khai server.
 
 ## Rà soát chất lượng 2026-12-06
 
