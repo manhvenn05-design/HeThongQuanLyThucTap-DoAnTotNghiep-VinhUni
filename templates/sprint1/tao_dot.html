@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Mở đợt mới{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sprint 1 · Chuẩn bị đợt</p>
+        <h1 class="mt-1 text-xl sm:text-2xl font-bold font-heading text-slate-900 tracking-tight">Mở đợt thực tập mới</h1>
+        <p class="mt-1 text-sm text-slate-500">Đợt mới bắt đầu ở giai đoạn <strong>Chuẩn bị</strong>. Hệ thống tự sinh mốc thời gian và trọng số điểm theo mẫu đã chọn; Trưởng khoa vẫn chỉnh lại được trước khi chuyển giai đoạn.</p>
+    </div>
+
+    {% if not cac_khoa %}
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        Tài khoản này chưa được gán vai trò Trưởng khoa còn hiệu lực cho khoa nào đang hoạt động, nên chưa thể mở đợt.
+    </div>
+    {% else %}
+    <form method="post" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-6">
+        {% csrf_token %}
+        <div class="grid gap-4 md:grid-cols-2">
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Mã đợt</span>
+                <input name="ma_dot" value="{{ form.ma_dot }}" required maxlength="30" placeholder="VD: TT-HK1-2627"
+                       class="mt-1 w-full rounded-xl border-slate-300 font-mono uppercase focus:border-blue-600 focus:ring-blue-600">
+                <span class="mt-1 block text-xs text-slate-500">Chữ in hoa, chữ số, dấu gạch ngang hoặc gạch dưới; không trùng đợt khác.</span>
+            </label>
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Tên đợt</span>
+                <input name="ten_dot" value="{{ form.ten_dot }}" required maxlength="200" placeholder="VD: Thực tập tốt nghiệp HK2 2026-2027"
+                       class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+            </label>
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Khoa</span>
+                <select name="khoa_id" class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                    {% for k in cac_khoa %}
+                    <option value="{{ k.id }}" {% if form.khoa_id == k.id|stringformat:'s' %}selected{% endif %}>{{ k.ten_khoa }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Loại đợt</span>
+                <select name="loai" id="loaiSelect" onchange="locMauTheoLoai()" class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                    {% for value, label in loai_choices %}
+                    <option value="{{ value }}" {% if form.loai == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Năm học</span>
+                <input name="nam_hoc" value="{{ form.nam_hoc }}" required maxlength="9" placeholder="2026-2027"
+                       class="mt-1 w-full rounded-xl border-slate-300 font-mono focus:border-blue-600 focus:ring-blue-600">
+            </label>
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Học kỳ</span>
+                <select name="hoc_ky" class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                    {% for value, label in hoc_ky_choices %}
+                    <option value="{{ value }}" {% if form.hoc_ky == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Ngày bắt đầu đợt</span>
+                <input type="date" name="start_date" value="{{ form.start_date }}" required
+                       class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                <span class="mt-1 block text-xs text-slate-500">Các mốc được tính theo tuần kể từ ngày này. Đợt đã bắt đầu trên thực tế có thể chọn ngày trong quá khứ.</span>
+            </label>
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Số sinh viên tối đa mỗi giảng viên hướng dẫn</span>
+                <input type="number" name="so_sv_toi_da_moi_gv" value="{{ form.so_sv_toi_da_moi_gv }}" min="1" max="50" required
+                       class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+            </label>
+        </div>
+
+        <fieldset class="space-y-3">
+            <legend class="text-sm font-semibold text-slate-700">Mẫu mốc thời gian và trọng số</legend>
+            <div class="grid gap-3 md:grid-cols-2">
+                {% for p in presets %}
+                <label class="mau-dot flex gap-3 rounded-xl border border-slate-200 p-4 text-sm hover:border-blue-300" data-loai="{{ p.loai }}">
+                    <input type="radio" name="preset_option" value="{{ p.key }}" {% if form.preset_option == p.key %}checked{% endif %} onchange="hienSoTuan()" class="mt-1">
+                    <span>
+                        <span class="block font-semibold text-slate-900">{{ p.ten }}</span>
+                        <span class="block text-xs text-slate-500">{{ p.loai_label }} · {{ p.so_tuan }} tuần</span>
+                        <span class="block text-xs text-slate-500">Trọng số: {{ p.trong_so }}</span>
+                        <span class="block text-xs text-slate-500">Mốc (hạn chót): {% for m in p.mocs %}tuần {{ m.tuan }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+                    </span>
+                </label>
+                {% endfor %}
+                <label class="mau-dot flex gap-3 rounded-xl border border-slate-200 p-4 text-sm hover:border-blue-300" data-loai="">
+                    <input type="radio" name="preset_option" value="CUSTOM" {% if form.preset_option == 'CUSTOM' %}checked{% endif %} onchange="hienSoTuan()" class="mt-1">
+                    <span>
+                        <span class="block font-semibold text-slate-900">Tùy chỉnh số tuần</span>
+                        <span class="block text-xs text-slate-500">6 mốc co giãn theo số tuần; trọng số mặc định theo loại đợt. Sau khi mở đợt vẫn chỉnh được từng mốc và trọng số.</span>
+                    </span>
+                </label>
+            </div>
+            <label id="soTuanWrap" class="block max-w-xs text-sm">
+                <span class="font-semibold text-slate-700">Tổng số tuần (6–24)</span>
+                <input type="number" name="total_weeks" value="{{ form.total_weeks }}" min="6" max="24"
+                       class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+            </label>
+        </fieldset>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
+            <a href="{% url 'sprint1_dashboard' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Quay lại</a>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">
+                <span class="material-symbols-outlined text-base">add_circle</span>
+                <span>Mở đợt</span>
+            </button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+
+<script>
+    function hienSoTuan() {
+        const chon = document.querySelector('input[name="preset_option"]:checked');
+        const wrap = document.getElementById('soTuanWrap');
+        if (wrap) wrap.classList.toggle('hidden', !(chon && chon.value === 'CUSTOM'));
+    }
+    function locMauTheoLoai() {
+        const select = document.getElementById('loaiSelect');
+        if (!select) return;
+        const loai = select.value;
+        let chonConHien = false;
+        document.querySelectorAll('.mau-dot').forEach(function (el) {
+            const hop = !el.dataset.loai || el.dataset.loai === loai;
+            el.classList.toggle('hidden', !hop);
+            const radio = el.querySelector('input');
+            if (!hop && radio.checked) radio.checked = false;
+            if (hop && radio.checked) chonConHien = true;
+        });
+        if (!chonConHien) {
+            const dau = document.querySelector('.mau-dot:not(.hidden) input');
+            if (dau) dau.checked = true;
+        }
+        hienSoTuan();
+    }
+    locMauTheoLoai();
+</script>
+{% endblock %}

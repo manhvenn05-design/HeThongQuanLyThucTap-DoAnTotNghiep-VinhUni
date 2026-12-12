@@ -7,13 +7,47 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Mục | Trạng thái |
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
-| Cập nhật handoff | 2026-12-11 — Codex |
-| Tip/working tree | Chuẩn bị nghiệm thu localhost đã commit; nhánh `feature/sprint4-thuchien` sạch và được đồng bộ lên GitHub. Chỉ đồng bộ mã nguồn/tài liệu, chưa triển khai lên server |
+| Cập nhật handoff | 2026-12-11 (tối) — Claude Code |
+| Tip/working tree | Tip `5bbe309`; working tree có thay đổi **chưa commit** của phiên chuẩn bị demo 2026-12-11 (xem mục dưới). Chưa push, chưa triển khai server |
 | Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
-| Kiểm thử | Toàn bộ hồi quy đạt **144/144** test; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
-| Database | Không sửa model/migration; test chạy trên test database cô lập và đã hủy. SQLite nghiệp vụ không được dùng làm test data |
+| Kiểm thử | Toàn bộ hồi quy đạt **197/197** test; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Database | Một migration `dots/0004_doi_nhan_loai_dot` chỉ đổi nhãn choices (sqlmigrate: no-op, không đổi dữ liệu). SQLite nghiệp vụ không được dùng làm test data |
+
+## Chuẩn bị demo localhost — 2026-12-11 (Claude Code, chưa commit)
+
+Lỗi đã sửa (phát hiện bằng E2E Sprint 1→6 qua Django Client trên SQLite tạm, cả luồng thực tập/phản biện và đồ án/hội đồng):
+- Cổng giảng viên/sinh viên lỗi 500 do fallback template không hợp lệ (`default:dt.ma`...) và thiếu import `DeTaiNguon` ở `organization/selectors.py`.
+- Báo cáo cuối bị chặn khi đợt đã ở `CHAM_DIEM` (trái đặc tả 5.1): `report_service`/`chamdiem.selectors` nhận cả `THUC_HIEN` và `CHAM_DIEM`.
+- Đồ án có cả PB và HĐ không xếp được hội đồng sau khi đã có GVPB: `assignment_service` chỉ chặn trùng cùng loại; dashboard Sprint 5 tách danh sách theo trọng số và thêm bảng tình trạng phân công.
+- Chọn đợt: thêm `dots.selectors.lay_dot_cho_truong_khoa` (URL → session đúng khoa → đợt ưu tiên theo giai đoạn → đợt mới nhất) cho dashboard Sprint 1–6; cổng giảng viên chọn đợt giảng viên tham gia (vẫn thấy ở `CHAM_DIEM`/`HOAN_TAT`); thao tác sinh viên dùng hồ sơ của chính sinh viên (`lay_ho_so_cua_sinh_vien`) và vẫn kiểm tra giai đoạn đợt của hồ sơ.
+- `/phancong/`, `/detai/`, `/thuchien/` không còn 404/500 khi chưa có đợt: chuyển về Sprint 1 → trang mở đợt.
+- UC03 có giao diện: `/dot/tao-moi/` (`dots.views.tao_dot_view`, service `truong_khoa_mo_dot_moi` kiểm tra mã/năm học/mẫu/khoa, ghi nhật ký `TAO_DOT`). Liên kết ở thanh bên và header Sprint 1.
+
+Database demo:
+- Lệnh `manage.py demo_khoi_tao` (chỉ cho database dev; từ chối nếu thiếu `DATABASE_NAME` hoặc tên file là `db.sqlite3`, kiểm tra trước mọi kết nối): dựng vai trò, khoa CNTT, 4 bộ môn, Trưởng khoa `CB_TK01`, 5 giảng viên `CB_GV01–05`, quản trị `QT01`, mật khẩu demo `Demo@2026`. `--cap-mat-khau` cấp mật khẩu cho tài khoản đã kích hoạt chưa có mật khẩu (sinh viên sau khi nhập Excel). `--xuat-excel` ghi file mẫu.
+- Đã dựng `dev.sqlite3` (bị `.gitignore`) và `demo_data/danh_sach_sinh_vien_demo.xlsx` (12 dòng hợp lệ + 2 dòng cố ý lỗi). Kịch bản trình bày: [`docs/HUONG_DAN_DEMO.md`](docs/HUONG_DAN_DEMO.md).
+- `db.sqlite3` không bị đọc/ghi bởi các lệnh trên (hash trước/sau trùng nhau).
+
+Chưa xác minh: giao diện trực quan trên trình duyệt; nhánh xác minh nơi thực tập ngẫu nhiên trong E2E (không hồ sơ nào trúng mẫu).
+Còn tồn: UC02 chưa có giao diện thông báo; mock USMART ghi `nguon=USMART`; superuser bỏ qua phạm vi khoa; tab thanh bên Sprint 5/6 chưa lọc; lệch tên trạng thái/cột so với tài liệu CSDL.
+
+## Rà soát cùng người dùng — 2026-12-12 (chưa commit)
+
+- **Loại đợt (người dùng chốt):** chỉ có *Thực tập tốt nghiệp* và *Thực tập chuyên ngành*. Giữ mã CSDL, đổi nhãn: `DO_AN` = Thực tập tốt nghiệp (chấm hội đồng), `THUC_TAP` = Thực tập chuyên ngành. Migration `dots/0004` chỉ đổi choices (no-op). Đặc tả `docs/Mô Tả Dự Án.md` đã cập nhật (UC03, bảng `dot`, BR23a).
+- **Mẫu đợt:** `TT_TOT_NGHIEP_13_TUAN`, `TT_CHUYEN_NGANH_13_TUAN` (13 tuần, 6 mốc: tuần 2/3/6/9/12/13) và `CUSTOM` (6–24 tuần, co giãn 6 mốc). Đã bỏ mẫu 15/10/8 tuần cũ. Mẫu phải đúng loại đợt.
+- **Trọng số mặc định:** TTTN = HĐ 50 + Đơn vị TT 25 + GVHD 25; TTCN = GVHD 50 + Đơn vị TT 50; vẫn chỉnh được.
+- **Đơn vị thực tập:** thông tin DN/giấy xác nhận áp dụng cho mọi đợt; điểm và xác minh nơi thực tập áp dụng khi trọng số `NOI_THUC_TAP` > 0 (`dots.selectors.dot_co_thanh_phan_diem`).
+- **Điều chỉnh từng mốc:** `/dot/<id>/cap-nhat-moc/` (`dots.services.cap_nhat_lich_moc`), cho đến trước HOAN_TAT; kiểm tra ngày mở < hạn chót và hạn chót không lùi; ghi nhật ký `CAP_NHAT_MOC_THOI_GIAN`.
+- **Giao diện:** nhãn "Đồ án/Khóa luận" đổi thành "Thực tập"; nhóm menu *Hệ thống* chỉ hiện cho vai trò quản trị (trước đây Trưởng khoa thấy và bị 403, còn `QT01` có thanh bên trống); link Django Admin chỉ cho staff; thêm `templates/403.html`.
+- **Phân công lại sau khi GV từ chối (Sprint 2):** GV từ chối → dòng `TU_CHOI`, hồ sơ về `TRONG_DANH_SACH` (qua `core/state.py`), SV biến khỏi danh sách của GV đó (trang xác nhận và cổng GV chỉ hiện `CHO_XAC_NHAN`/`DONG_Y`), Trưởng khoa nhận `thong_bao` + khung cảnh báo trên bảng phân công. Khi bản phân công đã `DA_GUI`: gán tay → dòng mới `CHO_XAC_NHAN` + thông báo GV mới (cấm gán lại đúng GV đã từ chối); "Gợi ý phân bổ" chỉ chia SV chưa có GV (giữ nguyên dòng đang chờ/đã đồng ý, tránh GV đã từ chối) và gửi ngay; gỡ phân công trả hồ sơ về `TRONG_DANH_SACH`; nút "Gửi phân công bổ sung (n)" đẩy các dòng `NHAP` còn sót, không reset dòng `DONG_Y`. GV không phản hồi được dòng không còn chờ xác nhận.
+- **Chuông thông báo** ở header cho mọi vai trò (`core.context_processors.thong_bao_context`, `hethong/thong_bao_views.py`: `/thong-bao/<id>/mo/`, `/thong-bao/doc-tat-ca/`, chỉ POST, chỉ thông báo của chính mình, chỉ chuyển hướng URL nội bộ). Trước đây bảng `thong_bao` được ghi nhưng không hiển thị ở đâu.
+- **Tài khoản sinh viên sau công bố (người dùng chốt 2026-12-12):** nút *Tải tài khoản sinh viên* (POST `phancong:xuat_tai_khoan_sinh_vien`, chỉ Trưởng khoa, chỉ khi `DA_CONG_BO`) → `accounts/mat_khau_services.cap_mat_khau_tam` cấp mật khẩu tạm ngẫu nhiên (secrets, 10 ký tự) cho SV đang hoạt động chưa tự đặt mật khẩu (không có mật khẩu / cờ đang bật / chưa từng đăng nhập), đặt `nguoi_dung.phai_doi_mat_khau=True`; `phancong/services/tai_khoan_export.py` xuất Excel mỗi GVHD một sheet. `accounts.middleware.BatBuocDoiMatKhauMiddleware` chặn mọi trang trừ `/doi-mat-khau/` và đăng xuất khi cờ bật; `doi_mat_khau_view` (mọi vai trò, link chìa khóa ở chân thanh bên) tắt cờ và ghi `DOI_MAT_KHAU`. Migration `accounts/0003` thêm cột (mặc định False, dữ liệu cũ giữ nguyên) — đã áp `dev.sqlite3` (sao lưu ở scratchpad), **chưa áp `db.sqlite3`**.
+- **Sprint 3 – sinh viên:** nút *Hủy đăng ký / đề xuất* khi đề tài `CHO_CHOT` (`detai.services.topic_service.sinh_vien_huy_dang_ky_de_tai`, POST `detai:sinh_vien_huy_dang_ky`): xóa dòng `de_tai` chờ duyệt để trả chỗ đề tài gợi ý, thông báo GVHD, nhật ký `HUY_DANG_KY_DE_TAI`; đề tài `DA_CHOT` không hủy được. Khai báo đơn vị thực tập mở từ giai đoạn Chốt đề tài đến hết Thực hiện (`TRANG_THAI_*_CAP_NHAT_NOI_THUC_TAP` trong `progress_service`, cờ `co_the_cap_nhat_noi_thuc_tap`); nộp minh chứng vẫn chỉ ở Thực hiện, giao diện có dòng giải thích.
+- **Tệp minh họa đề tài (người dùng duyệt 2026-12-12):** bảng mới `tep_minh_hoa_de_tai` (migration `detai/0003`, chỉ thêm bảng; đã áp `dev.sqlite3`, chưa áp `db.sqlite3`). SV gửi kèm tối đa 5 tệp/liên kết (ảnh, PDF, Word, PowerPoint, mp4 ≤ 25 MB; liên kết HTTPS) khi đề xuất (`detai/services/tep_minh_hoa_service.gui_de_xuat_kem_tep`, kiểm tra trước, rollback thì xóa tệp đã ghi), thêm/xóa khi đề tài `CHO_CHOT`/`TRA_LAI` và đợt `CHOT_DE_TAI`; đã chốt thì khóa. Nộp lại sau trả lại mang theo tệp cũ; hủy đề xuất xóa tệp trên đĩa (on_commit). Xem: `detai:xem_tep_minh_hoa` — chỉ SV chủ, GVHD, Trưởng khoa của khoa; ảnh/PDF/mp4 inline (MIME theo đuôi, nosniff, CSP sandbox), còn lại tải về. Giao diện: `templates/detai/_tep_minh_hoa.html`, `_o_nhap_tep_minh_hoa.html`, hiện ở cổng SV và hàng đợi duyệt của GVHD.
+- `dev.sqlite3` đã áp migration `dots/0004` (no-op; bản sao lưu trước đó ở scratchpad). `db.sqlite3` không động tới.
+- Còn để nguyên: nhãn `MinhChungLoai.BAO_CAO_CUOI` "Báo cáo / Khóa luận cuối đợt" (đổi sẽ cần migration choices của `thuchien`).
 
 ## Hoàn thiện localhost 2026-12-06
 

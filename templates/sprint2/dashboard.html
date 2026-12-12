@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Phân công Hướng dẫn Đồ án - {{ dot.ma_dot }}{% endblock %}
+{% block title %}Phân công Hướng dẫn Thực tập - {{ dot.ma_dot }}{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
@@ -13,7 +13,7 @@
             <div>
                 <div class="flex items-center gap-2.5">
                     <h1 class="text-xl sm:text-2xl font-bold font-heading text-slate-900 tracking-tight">
-                        Phân công Hướng dẫn Đồ án
+                        Phân công Hướng dẫn Thực tập
                     </h1>
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                         {{ ban_phan_cong.get_trang_thai_display }}
@@ -28,7 +28,7 @@
             <div class="flex flex-wrap items-center gap-2.5">
                 <!-- Nút phân bổ cân bằng GPA -->
                 {% if ban_phan_cong.trang_thai != 'DA_CONG_BO' %}
-                <form method="POST" action="{% url 'phancong:chay_snake_draft' dot.id %}" onsubmit="return confirm('Bạn có chắc chắn muốn chạy thuật toán phân bổ ziczac cân bằng theo điểm GPA cho toàn bộ sinh viên chưa có giảng viên hướng dẫn?');">
+                <form method="POST" action="{% url 'phancong:chay_snake_draft' dot.id %}" onsubmit="return confirm('{% if ban_phan_cong.trang_thai == 'DA_GUI' %}Bản phân công đã gửi: hệ thống chỉ phân bổ sinh viên chưa có giảng viên (ví dụ bị từ chối), không gán lại cho giảng viên đã từ chối, và gửi ngay cho giảng viên mới xác nhận. Tiếp tục?{% else %}Bạn có chắc chắn muốn chạy thuật toán phân bổ ziczac cân bằng theo điểm GPA cho toàn bộ sinh viên?{% endif %}');">
                     {% csrf_token %}
                     <button type="submit" class="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
                         <span class="material-symbols-outlined text-base">auto_awesome</span>
@@ -44,7 +44,7 @@
                 </a>
 
                 <!-- Nút gửi cho GVHD (UC07) -->
-                {% if ban_phan_cong.trang_thai == 'NHAP' %}
+                {% if ban_phan_cong.trang_thai == 'NHAP' or not ban_phan_cong %}
                 <form method="POST" action="{% url 'phancong:gui_ban_phan_cong' dot.id %}" onsubmit="return confirm('Xác nhận gửi bản phân công này cho tất cả Giảng viên hướng dẫn để họ xác nhận?');">
                     {% csrf_token %}
                     <button type="submit" {% if kpi.chua_gan > 0 %}disabled title="Phải phân công hết sinh viên trước khi gửi"{% endif %} class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
@@ -53,10 +53,20 @@
                     </button>
                 </form>
                 {% elif ban_phan_cong.trang_thai == 'DA_GUI' %}
+                {% if kpi.cho_gui > 0 %}
+                <!-- Gửi bổ sung các dòng chưa gửi (ví dụ sau khi phân công lại) -->
+                <form method="POST" action="{% url 'phancong:gui_ban_phan_cong' dot.id %}" onsubmit="return confirm('Gửi {{ kpi.cho_gui }} phân công chưa gửi cho giảng viên xác nhận?');">
+                    {% csrf_token %}
+                    <button type="submit" {% if kpi.chua_gan > 0 %}disabled title="Phải phân công hết sinh viên trước khi gửi"{% endif %} class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
+                        <span class="material-symbols-outlined text-base">send</span>
+                        <span>Gửi phân công bổ sung ({{ kpi.cho_gui }})</span>
+                    </button>
+                </form>
+                {% endif %}
                 <!-- Nút Công bố chính thức (UC09) -->
                 <form method="POST" action="{% url 'phancong:cong_bo_chinh_thuc' dot.id %}" onsubmit="return confirm('Xác nhận công bố danh sách phân công chính thức? Sau khi công bố, hệ thống sẽ chốt giảng viên hướng dẫn cho sinh viên và chuyển tiếp sang bước Duyệt đề tài.');">
                     {% csrf_token %}
-                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
+                    <button type="submit" {% if kpi.da_dong_y < kpi.tong_sinh_vien %}disabled title="Cần mọi sinh viên được giảng viên đồng ý tiếp nhận"{% endif %} class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
                         <span class="material-symbols-outlined text-base">verified</span>
                         <span>Công bố chính thức</span>
                     </button>
@@ -66,6 +76,14 @@
                     <span class="material-symbols-outlined text-base">check_circle</span>
                     <span>Đã công bố chính thức</span>
                 </div>
+                <!-- Tải tài khoản sinh viên kèm mật khẩu tạm (chỉ sau khi công bố) -->
+                <form method="POST" action="{% url 'phancong:xuat_tai_khoan_sinh_vien' dot.id %}" onsubmit="return confirm('Tải danh sách tài khoản sinh viên (mỗi giảng viên hướng dẫn một sheet).\n\nSinh viên chưa tự đặt mật khẩu sẽ được cấp mật khẩu tạm MỚI; file tải trước đó (nếu có) hết hiệu lực với những sinh viên này. Sinh viên đã đổi mật khẩu không bị ảnh hưởng.\n\nTiếp tục?');">
+                    {% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition">
+                        <span class="material-symbols-outlined text-base">key</span>
+                        <span>Tải tài khoản sinh viên</span>
+                    </button>
+                </form>
                 {% endif %}
             </div>
         </div>
@@ -225,6 +243,22 @@
     </div>
     {% endif %}
 
+    {% if sinh_vien_bi_tu_choi %}
+    <!-- CẢNH BÁO: GIẢNG VIÊN TỪ CHỐI TIẾP NHẬN -->
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 shadow-2xs space-y-2">
+        <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-rose-600">person_remove</span>
+            <h3 class="text-sm font-bold font-heading">Có {{ sinh_vien_bi_tu_choi|length }} sinh viên bị giảng viên từ chối, cần phân công lại</h3>
+        </div>
+        <ul class="text-xs space-y-1 pl-7 list-disc">
+            {% for hs in sinh_vien_bi_tu_choi %}
+            <li><strong>{{ hs.sinh_vien.nguoi_dung.ho_ten }}</strong> ({{ hs.sinh_vien.ma_sinh_vien }}) — {{ hs.phan_cong_bi_tu_choi.giang_vien.nguoi_dung.ho_ten }} từ chối: “{{ hs.phan_cong_bi_tu_choi.ly_do_tu_choi }}”</li>
+            {% endfor %}
+        </ul>
+        <p class="text-xs text-rose-800 pl-7">Các sinh viên này đã quay về cột “Sinh viên chưa phân công”. Bấm “Phân công” để chọn giảng viên khác, hoặc “Gợi ý phân bổ cân bằng GPA” để hệ thống tự chia phần còn lại; phân công mới được gửi ngay cho giảng viên xác nhận.</p>
+    </div>
+    {% endif %}
+
     <!-- DUAL-PANE WORKSPACE (2 Khung độc lập) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start {% if view_mode == 'snake' or view_mode == 'publish' %}hidden{% endif %}">
 
@@ -284,6 +318,11 @@
                             {% endif %}
                         </div>
 
+                        {% if hs.phan_cong_bi_tu_choi %}
+                        <div class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1">
+                            {{ hs.phan_cong_bi_tu_choi.giang_vien.nguoi_dung.ho_ten }} đã từ chối: {{ hs.phan_cong_bi_tu_choi.ly_do_tu_choi }}
+                        </div>
+                        {% endif %}
                         <div class="flex items-center gap-3 text-xs text-slate-500">
                             <span>Lớp: <strong>{{ hs.sinh_vien.lop|default:"--" }}</strong></span>
                             {% if hs.sinh_vien.email %}
@@ -385,10 +424,7 @@
                     <div class="pt-2.5 border-t border-slate-100">
                         <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-2 flex items-center justify-between">
                             <span>Sinh viên đã ghép ({{ card.cac_phan_cong|length }})</span>
-                            <a href="{% url 'phancong:xac_nhan_giang_vien' card.giang_vien.id %}" target="_blank" class="text-blue-600 hover:text-blue-800 normal-case font-semibold flex items-center gap-1">
-                                <span>Giao diện giảng viên xác nhận</span>
-                                <span class="material-symbols-outlined text-xs">open_in_new</span>
-                            </a>
+                            <span class="normal-case font-medium text-slate-400">Trạng thái xác nhận hiển thị theo từng sinh viên</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">

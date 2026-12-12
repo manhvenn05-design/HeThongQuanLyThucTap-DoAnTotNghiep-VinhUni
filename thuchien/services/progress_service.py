@@ -17,7 +17,6 @@ from django.core.files.storage import FileSystemStorage
 from django.utils.text import get_valid_filename
 from core.constants import (
     DotTrangThai,
-    DotLoai,
     HoSoTrangThai,
     MinhChungLoai,
     MinhChungTrangThai,
@@ -73,8 +72,6 @@ def sinh_vien_nop_minh_chung(
 
     if loai not in [MinhChungLoai.TIEN_DO, MinhChungLoai.GIAY_XAC_NHAN]:
         raise ProgressValidationError("Loại minh chứng này thuộc quy trình nộp báo cáo cuối, chưa mở trong giai đoạn thực hiện.")
-    if loai == MinhChungLoai.GIAY_XAC_NHAN and ho_so_obj.dot.loai != DotLoai.THUC_TAP:
-        raise ProgressValidationError("Giấy xác nhận của đơn vị chỉ áp dụng cho hồ sơ thực tập.")
 
     if loai == MinhChungLoai.TIEN_DO and moc_obj is None:
         raise ProgressValidationError("Vui lòng chọn mốc thời gian cho minh chứng tiến độ.")
@@ -107,7 +104,10 @@ def sinh_vien_nop_minh_chung(
         if moc_obj.loai_moc != LoaiMocThoiGian.NOP_TIEN_DO:
             raise ProgressValidationError("Mốc thời gian không phù hợp với loại minh chứng đã chọn.")
         if moc_obj.ngay_mo and now < moc_obj.ngay_mo:
-            raise ProgressValidationError("Mốc này chưa đến thời gian nhận minh chứng.")
+            raise ProgressValidationError(
+                f"Mốc '{moc_obj.ten_moc}' chưa mở: bắt đầu nhận minh chứng từ "
+                f"{timezone.localtime(moc_obj.ngay_mo).strftime('%H:%M %d/%m/%Y')}."
+            )
 
     # Kiểm tra nộp trễ hạn
     tre_han = False
@@ -191,6 +191,10 @@ def sinh_vien_nop_minh_chung(
     return mc
 
 
+TRANG_THAI_HO_SO_CAP_NHAT_NOI_THUC_TAP = (HoSoTrangThai.CHO_CHOT_DE_TAI, HoSoTrangThai.DANG_THUC_HIEN)
+TRANG_THAI_DOT_CAP_NHAT_NOI_THUC_TAP = (DotTrangThai.CHOT_DE_TAI, DotTrangThai.THUC_HIEN)
+
+
 @transaction.atomic
 def sinh_vien_cap_nhat_noi_thuc_tap(
     ho_so_obj: ho_so,
@@ -209,12 +213,12 @@ def sinh_vien_cap_nhat_noi_thuc_tap(
     ten_don_vi = ten_don_vi.strip()
     nguoi_xac_nhan = nguoi_xac_nhan.strip()
 
-    if ho_so_obj.trang_thai != HoSoTrangThai.DANG_THUC_HIEN:
-        raise ProgressValidationError("Chỉ có thể cập nhật nơi thực tập khi hồ sơ đang ở giai đoạn thực hiện.")
-    if ho_so_obj.dot.trang_thai != DotTrangThai.THUC_HIEN:
-        raise ProgressValidationError("Đợt hiện không ở giai đoạn thực hiện nên chưa thể cập nhật nơi thực tập.")
-    if ho_so_obj.dot.loai != DotLoai.THUC_TAP:
-        raise ProgressValidationError("Thông tin đơn vị thực tập chỉ áp dụng cho đợt thực tập.")
+    # Sinh viên thường biết đơn vị tiếp nhận ngay khi chốt đề tài, nên cho khai báo từ giai đoạn Chốt đề tài
+    # đến hết giai đoạn Thực hiện. Nộp minh chứng vẫn chỉ mở ở giai đoạn Thực hiện.
+    if ho_so_obj.trang_thai not in TRANG_THAI_HO_SO_CAP_NHAT_NOI_THUC_TAP:
+        raise ProgressValidationError("Chỉ cập nhật được nơi thực tập sau khi đã có giảng viên hướng dẫn và trước khi kết thúc giai đoạn thực hiện.")
+    if ho_so_obj.dot.trang_thai not in TRANG_THAI_DOT_CAP_NHAT_NOI_THUC_TAP:
+        raise ProgressValidationError("Đợt hiện không ở giai đoạn Chốt đề tài hoặc Thực hiện nên không thể cập nhật nơi thực tập.")
 
     if not ten_don_vi:
         raise ProgressValidationError("Tên cơ quan, doanh nghiệp thực tập không được để trống!")
@@ -341,7 +345,7 @@ def truong_khoa_nhac_nho_tien_do(
         thong_bao.objects.create(
             nguoi_nhan=hs.sinh_vien.nguoi_dung,
             loai="NHAC_TIEN_DO",
-            tieu_de=f"[CẢNH BÁO TIẾN ĐỘ] Nhắc nhở nộp minh chứng đồ án - {hs.dot.ten_dot}",
+            tieu_de=f"[CẢNH BÁO TIẾN ĐỘ] Nhắc nhở nộp minh chứng thực tập - {hs.dot.ten_dot}",
             noi_dung=loi_nhan_chuan
         )
         count += 1

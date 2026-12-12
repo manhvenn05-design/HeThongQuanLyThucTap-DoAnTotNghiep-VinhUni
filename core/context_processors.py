@@ -13,6 +13,7 @@ def persona_context(request):
     if not user or not user.is_authenticated:
         return {
             "current_role": None,
+            "current_roles": [],
             "persona_name": "",
             "persona_role_display": "",
             "persona_code": "",
@@ -22,6 +23,7 @@ def persona_context(request):
         }
 
     role = get_user_role(user)
+    roles = sorted(get_user_roles(user))
     identity = get_nguoi_dung_for_user(user)
     display = {
         "admin": "Quản trị viên",
@@ -35,6 +37,7 @@ def persona_context(request):
 
     return {
         "current_role": role,
+        "current_roles": roles,
         "persona_name": name,
         "persona_role_display": display,
         "persona_code": code,
@@ -105,3 +108,20 @@ def dot_context(request):
         "is_archived_batch": is_archived,
     }
 
+
+
+def thong_bao_context(request):
+    """Thông báo trong ứng dụng của người dùng đang đăng nhập (chuông ở header)."""
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return {"thong_bao_gan_day": [], "so_thong_bao_chua_doc": 0}
+    identity = get_nguoi_dung_for_user(user)
+    if not identity:
+        return {"thong_bao_gan_day": [], "so_thong_bao_chua_doc": 0}
+    from hethong.models import thong_bao
+
+    qs = thong_bao.objects.filter(nguoi_nhan=identity)
+    return {
+        "thong_bao_gan_day": list(qs.order_by("-ngay_tao", "-id")[:8]),
+        "so_thong_bao_chua_doc": qs.filter(da_doc=False).count(),
+    }

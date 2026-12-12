@@ -67,9 +67,21 @@ def lay_du_lieu_dashboard_sprint2(
 
     # Tập hợp các ho_so_id đã được gán (và không bị từ chối)
     ho_so_da_gan_map = {}
+    tu_choi_map = {}
+    so_cho_gui = 0
+    so_cho_xac_nhan = 0
+    so_dong_y = 0
     for dong in cac_dong_phan_cong:
         if dong.trang_thai != PhanCongHuongDanTrangThai.TU_CHOI:
             ho_so_da_gan_map[dong.ho_so_id] = dong
+        else:
+            tu_choi_map[dong.ho_so_id] = dong
+        if dong.trang_thai == PhanCongHuongDanTrangThai.NHAP:
+            so_cho_gui += 1
+        elif dong.trang_thai == PhanCongHuongDanTrangThai.CHO_XAC_NHAN:
+            so_cho_xac_nhan += 1
+        elif dong.trang_thai == PhanCongHuongDanTrangThai.DONG_Y:
+            so_dong_y += 1
 
     # 2. Danh sách hồ sơ sinh viên trong đợt
     qs_ho_so = ho_so.objects.filter(
@@ -86,7 +98,13 @@ def lay_du_lieu_dashboard_sprint2(
     sinh_vien_chua_gan = []
     for hs in danh_sach_sinh_vien_tong:
         if hs.id not in ho_so_da_gan_map:
+            # Gắn thông tin từ chối (nếu có) để Trưởng khoa biết lý do và tránh gán lại đúng giảng viên đó
+            hs.phan_cong_bi_tu_choi = tu_choi_map.get(hs.id)
             sinh_vien_chua_gan.append(hs)
+    sinh_vien_bi_tu_choi = [
+        hs for hs in danh_sach_sinh_vien_tong
+        if hs.id in tu_choi_map and hs.id not in ho_so_da_gan_map
+    ]
 
     # Lọc tìm kiếm / GPA cho danh sách chưa gán
     if search_query:
@@ -197,6 +215,7 @@ def lay_du_lieu_dashboard_sprint2(
         "dot": dot_obj,
         "ban_phan_cong": ban_phan_cong_obj,
         "sinh_vien_chua_gan": sinh_vien_chua_gan,
+        "sinh_vien_bi_tu_choi": sinh_vien_bi_tu_choi,
         "danh_sach_gv_cards": danh_sach_gv_cards,
         "danh_sach_bo_mon": danh_sach_bo_mon,
         "kpi": {
@@ -207,6 +226,10 @@ def lay_du_lieu_dashboard_sprint2(
             "gv_day_tai": gv_day_tai_count,
             "chi_tieu_con_lai": tong_chi_tieu_con_lai,
             "std_dev_gpa": std_dev_gpa,
+            "cho_gui": so_cho_gui,
+            "cho_xac_nhan": so_cho_xac_nhan,
+            "da_dong_y": so_dong_y,
+            "bi_tu_choi": len(sinh_vien_bi_tu_choi),
         },
         "counts": {
             "tat_ca": tong_chua_gan,
@@ -247,10 +270,15 @@ def lay_danh_sach_xac_nhan_cho_giang_vien(giang_vien_id: int, dot_id: Optional[i
         "ho_so__sinh_vien__nguoi_dung"
     ).order_by("ho_so__sinh_vien__ma_sinh_vien")
 
-    danh_sach = list(qs)
+    tat_ca = list(qs)
+    tu_choi_count = sum(1 for d in tat_ca if d.trang_thai == PhanCongHuongDanTrangThai.TU_CHOI)
+    # Sinh viên giảng viên đã từ chối được hoàn trả về Trưởng khoa; dòng nháp chưa gửi thì giảng viên chưa cần thấy.
+    danh_sach = [
+        d for d in tat_ca
+        if d.trang_thai in (PhanCongHuongDanTrangThai.CHO_XAC_NHAN, PhanCongHuongDanTrangThai.DONG_Y)
+    ]
     cho_xac_nhan_count = sum(1 for d in danh_sach if d.trang_thai == PhanCongHuongDanTrangThai.CHO_XAC_NHAN)
     dong_y_count = sum(1 for d in danh_sach if d.trang_thai == PhanCongHuongDanTrangThai.DONG_Y)
-    tu_choi_count = sum(1 for d in danh_sach if d.trang_thai == PhanCongHuongDanTrangThai.TU_CHOI)
 
     return {
         "giang_vien": gv,

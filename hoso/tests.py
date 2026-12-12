@@ -108,6 +108,15 @@ class HosoUC06SelectorTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["default_start_date"], timezone.localdate())
         self.assertContains(response, 'id="batchConfigModal"')
+        # Đợt Thực tập tốt nghiệp chỉ được gợi ý mẫu đúng loại, kèm mẫu tùy chỉnh.
+        self.assertContains(response, 'value="TT_TOT_NGHIEP_13_TUAN"')
+        self.assertNotContains(response, 'value="TT_CHUYEN_NGANH_13_TUAN"')
+        self.assertContains(response, 'value="CUSTOM"')
+        milestones = self.client.get(reverse(
+            "sprint1_dashboard_dot", kwargs={"dot_id": self.dot_test.id},
+        ) + "?section=milestones")
+        self.assertContains(milestones, "selectPreset('TT_TOT_NGHIEP_13_TUAN')")
+        self.assertNotContains(milestones, "selectPreset('TT_CHUYEN_NGANH_13_TUAN')")
 
     def test_sprint1_configuration_controls_are_hidden_after_preparation(self):
         self.client.force_login(self.auth_admin)
@@ -121,4 +130,4 @@ class HosoUC06SelectorTestCase(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'id="batchConfigModal"')
-        self.assertNotContains(response, "selectPreset('DO_AN_15_TUAN')")
+        self.assertNotContains(response, "selectPreset('TT_TOT_NGHIEP_13_TUAN')")

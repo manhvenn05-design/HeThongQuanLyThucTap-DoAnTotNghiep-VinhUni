@@ -13,6 +13,7 @@ from organization.selectors import (
 from chamdiem.selectors import (
     lay_du_lieu_bao_cao_cuoi,
     lay_cac_phieu_cham_cua_giang_vien,
+    lay_sinh_vien_chua_san_sang_cham,
 )
 from hethong.selectors import lay_ket_qua_sinh_vien
 
@@ -26,7 +27,9 @@ def giangvien_portal_view(request):
     """
     dot_id = request.GET.get("dot_id")
     dot_id_int = int(dot_id) if dot_id and dot_id.isdigit() else None
-    gv_data = lay_du_lieu_cong_giang_vien(request.user, dot_id=dot_id_int)
+    gv_data = lay_du_lieu_cong_giang_vien(
+        request.user, dot_id=dot_id_int, session_dot_id=request.session.get("active_dot_id")
+    )
     if not gv_data.get("giang_vien"):
         raise PermissionDenied
 
@@ -48,6 +51,7 @@ def giangvien_portal_view(request):
         "danh_sach_phan_bien": [row for row in score_rows if row["thanh_phan"] == "PHAN_BIEN"],
         "danh_sach_hoi_dong": [row for row in score_rows if row["thanh_phan"] == "HOI_DONG"],
         "cac_phieu_cham": score_rows,
+        "sinh_vien_chua_san_sang_cham": lay_sinh_vien_chua_san_sang_cham(gv_data["giang_vien"]),
         "de_tai_goi_y": de_tai_goi_y,
     }
     return render(request, "portals/lecturer_portal.html", context)

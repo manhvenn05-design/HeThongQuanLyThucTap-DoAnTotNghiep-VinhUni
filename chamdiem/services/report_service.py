@@ -9,8 +9,9 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.text import get_valid_filename
 
+from dots.selectors import dot_co_thanh_phan_diem
 from core.constants import (
-    DotLoai,
+    ThanhPhanDiem,
     DotTrangThai,
     HoSoTrangThai,
     LoaiMocThoiGian,
@@ -52,7 +53,9 @@ def sinh_vien_nop_bao_cao_cuoi(
         raise FinalReportValidationError("Hồ sơ không ở trạng thái cho phép nộp báo cáo cuối.")
     if not nguoi_thuc_hien or ho_so_obj.sinh_vien.nguoi_dung_id != nguoi_thuc_hien.id:
         raise FinalReportValidationError("Chỉ sinh viên sở hữu hồ sơ mới được nộp báo cáo cuối.")
-    if ho_so_obj.dot.trang_thai != DotTrangThai.THUC_HIEN:
+    # Đặc tả mục 5.1: giai đoạn CHAM_DIEM mở chức năng nộp báo cáo cuối; giữ cả THUC_HIEN
+    # để sinh viên hoàn thành sớm có thể nộp khi mốc báo cáo cuối đã mở.
+    if ho_so_obj.dot.trang_thai not in (DotTrangThai.THUC_HIEN, DotTrangThai.CHAM_DIEM):
         raise FinalReportValidationError("Đợt chưa mở giai đoạn nộp báo cáo cuối.")
     if minh_chung.objects.filter(
         ho_so=ho_so_obj, loai=MinhChungLoai.BAO_CAO_CUOI
@@ -106,7 +109,7 @@ def sinh_vien_nop_bao_cao_cuoi(
             ngay_tai=now,
         )
 
-        if ho_so_obj.dot.loai == DotLoai.THUC_TAP:
+        if dot_co_thanh_phan_diem(ho_so_obj.dot, ThanhPhanDiem.NOI_THUC_TAP):
             # A stable per-dossier seed means retries or repeated page views cannot
             # change who was selected for verification.
             rate = getattr(settings, "XAC_MINH_TY_LE", XAC_MINH_TY_LE_MAC_DINH)

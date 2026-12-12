@@ -3,7 +3,10 @@ from django.contrib import messages
 from django.utils import timezone
 from accounts.decorators import role_required
 from accounts.permissions import require_dean_for_dot
+from django.http import Http404
 from dots.models import dot
+from dots.selectors import lay_dot_cho_truong_khoa
+from dots.services import danh_sach_mau_dot, tinh_moc_theo_so_tuan, SO_TUAN_MAU_CHUAN
 from hoso.models import ho_so, lan_nhap_danh_sach, dong_nhap_danh_sach
 from hoso.services.excel_service import (
     boc_tach_file_excel,
@@ -23,15 +26,13 @@ from core.constants import DotTrangThai
 @role_required("dean")
 def sprint1_dashboard(request, dot_id=None):
     """Màn hình Bảng điều khiển chính của Sprint 1 (CHUAN_BI)"""
-    if dot_id:
-        current_dot = get_object_or_404(dot, id=dot_id)
-    else:
-        current_dot = dot.objects.filter(trang_thai=DotTrangThai.CHUAN_BI).first()
-        if not current_dot:
-            current_dot = dot.objects.first()
+    current_dot = lay_dot_cho_truong_khoa(request, dot_id, [DotTrangThai.CHUAN_BI])
+    if dot_id and not current_dot:
+        raise Http404("Không tìm thấy đợt được yêu cầu.")
 
     if not current_dot:
-        return render(request, "sprint1/dashboard.html", {"error": "Chưa có đợt thực tập nào được khởi tạo!"})
+        messages.info(request, "Khoa chưa có đợt thực tập nào. Hãy mở đợt mới để bắt đầu.")
+        return redirect("tao_dot")
     require_dean_for_dot(request.user, current_dot)
 
     # Bộ lọc tìm kiếm & điều kiện tốt nghiệp (UC06)
@@ -67,6 +68,11 @@ def sprint1_dashboard(request, dot_id=None):
         "status_filter": status_filter,
         "active_section": active_section,
         "default_start_date": timezone.localdate(),
+        "presets": [p for p in danh_sach_mau_dot() if p["loai"] == current_dot.loai],
+        "custom_base_mocs": [
+            {"ten": ten, "tuan": tuan} for _ma, ten, _loai, tuan in tinh_moc_theo_so_tuan(SO_TUAN_MAU_CHUAN)
+        ],
+        "co_the_sua_moc": current_dot.trang_thai != DotTrangThai.HOAN_TAT,
     }
     return render(request, "sprint1/dashboard.html", context)
 

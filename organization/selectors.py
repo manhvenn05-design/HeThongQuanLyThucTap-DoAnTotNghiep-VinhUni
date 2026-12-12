@@ -6,6 +6,7 @@ Tuân thủ phân tầng kiến trúc Django MVT và Quy tắc bảo mật GEMIN
 """
 from typing import Optional, Dict, Any, List
 from django.db.models import Q
+from django.utils import timezone
 from django.contrib.auth.models import User
 from organization.models import giang_vien, sinh_vien
 from organization.models import bo_mon, khoa
@@ -13,12 +14,12 @@ from hoso.models import ho_so
 from phancong.models import ban_phan_cong, phan_cong_huong_dan
 from detai.models import de_tai, de_tai_goi_y
 from core.constants import (
-    DotLoai,
     DotTrangThai,
     BanPhanCongTrangThai,
     PhanCongHuongDanTrangThai,
     HoSoTrangThai,
     DeTaiTrangThai,
+    DeTaiNguon,
 )
 from phancong.selectors import lay_dot_phan_cong
 from detai.selectors import (
@@ -94,17 +95,55 @@ def get_current_student(user: Optional[User]) -> Optional[sinh_vien]:
     return None
 
 
-def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = None) -> Dict[str, Any]:
+def lay_ho_so_cua_sinh_vien(sv: Optional[sinh_vien], trang_thai_ho_so=None) -> Optional[ho_so]:
+    """
+    Lấy hồ sơ của chính sinh viên: ưu tiên hồ sơ ở trạng thái cần cho thao tác,
+    nếu không có thì trả hồ sơ mới nhất để tầng service báo lý do cụ thể.
+    """
+    if not sv:
+        return None
+    qs = ho_so.objects.filter(sinh_vien=sv).select_related("dot").order_by("-dot_id", "-id")
+    if trang_thai_ho_so:
+        matched = qs.filter(trang_thai=trang_thai_ho_so).first()
+        if matched:
+            return matched
+    return qs.first()
+
+
+def _lay_dot_cho_giang_vien(gv, dot_id=None, session_dot_id=None):
+    """Đợt hiển thị ở cổng giảng viên: đợt chỉ định, đợt đang chọn, rồi đợt giảng viên đang hướng dẫn."""
+    if dot_id:
+        return lay_dot_phan_cong(dot_id)
+    if gv:
+        from dots.models import dot as dot_model
+        involved = dot_model.objects.filter(
+            Q(cac_ho_so__giang_vien_huong_dan=gv)
+            | Q(cac_ho_so__cac_phan_cong_huong_dan__giang_vien=gv,
+                cac_ho_so__cac_phan_cong_huong_dan__trang_thai__in=[
+                    PhanCongHuongDanTrangThai.CHO_XAC_NHAN, PhanCongHuongDanTrangThai.DONG_Y,
+                ])
+        ).distinct()
+        if session_dot_id:
+            selected = involved.filter(id=session_dot_id).first()
+            if selected:
+                return selected
+        current = involved.exclude(trang_thai=DotTrangThai.HOAN_TAT).order_by("-id").first()
+        if current:
+            return current
+        latest = involved.order_by("-id").first()
+        if latest:
+            return latest
+    return lay_dot_thuc_hien() or lay_dot_phan_cong()
+
+
+def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = None,
+                                session_dot_id: Optional[int] = None) -> Dict[str, Any]:
     """
     Chuẩn bị toàn bộ dữ liệu thực tế cho Cổng Tác nghiệp Giảng viên (UC10, UC12, UC15, UC18...).
     BẢO MẬT: TUYỆT ĐỐI KHÔNG TRẢ VỀ diem_dau_vao (Rule 3).
     """
     gv = get_current_lecturer(user)
-    current_dot = (
-        lay_dot_phan_cong(dot_id)
-        if dot_id
-        else lay_dot_thuc_hien() or lay_dot_phan_cong()
-    )
+    current_dot = _lay_dot_cho_giang_vien(gv, dot_id, session_dot_id)
 
     bpc = None
     danh_sach_huong_dan = []
@@ -137,10 +176,12 @@ def lay_du_lieu_cong_giang_vien(user: Optional[User], dot_id: Optional[int] = No
                     trang_thai_text = "Đã đồng ý tiếp nhận"
                     da_tiep_nhan_count += 1
                 elif pc.trang_thai == PhanCongHuongDanTrangThai.TU_CHOI:
-                    trang_thai_text = f"Đã từ chối ({pc.ly_do_tu_choi})"
+                    # Sinh viên đã từ chối được hoàn trả về Trưởng khoa, không còn trong danh sách của giảng viên.
                     da_tu_choi_count += 1
+                    continue
                 else:
-                    trang_thai_text = "Dự thảo phân công"
+                    # Dự thảo chưa gửi: giảng viên chưa cần thấy.
+                    continue
 
                 # Đề tài (Sprint 3)
                 dt_obj = de_tai.objects.filter(ho_so=hs).order_by("-id").first()
@@ -303,6 +344,7 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
             "gop_y": dt_obj.gop_y_cua_gv,
             "ngay_nop": dt_obj.ngay_gui.strftime("%d/%m/%Y") if dt_obj.ngay_gui else "--",
             "ngay_chot": dt_obj.ngay_chot.strftime("%d/%m/%Y") if dt_obj.ngay_chot else None,
+            "tep_minh_hoa": list(dt_obj.cac_tep_minh_hoa.all()),
         }
     else:
         de_tai_cua_toi = None
@@ -314,7 +356,11 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
     noi_thuc_tap_obj = lay_thong_tin_noi_thuc_tap_cua_ho_so(hs) if hs else None
     danh_sach_minh_chung = lay_danh_sach_minh_chung_cua_ho_so(hs) if hs else []
     dot_target = current_dot or (hs.dot if hs else None)
-    mocs_tien_do = lay_mocs_tien_do_cua_dot(dot_target) if dot_target else []
+    mocs_tien_do = list(lay_mocs_tien_do_cua_dot(dot_target)) if dot_target else []
+    _bay_gio = timezone.now()
+    for _moc in mocs_tien_do:
+        # Mốc chưa đến ngày mở thì không cho chọn trong form nộp minh chứng.
+        _moc.chua_mo = bool(_moc.ngay_mo and _moc.ngay_mo > _bay_gio)
 
     return {
         "sinh_vien": sv,
@@ -326,11 +372,23 @@ def lay_du_lieu_cong_sinh_vien(user: Optional[User], dot_id: Optional[int] = Non
         "noi_thuc_tap_obj": noi_thuc_tap_obj,
         "danh_sach_minh_chung": danh_sach_minh_chung,
         "mocs_tien_do": mocs_tien_do,
-        "la_dot_thuc_tap": bool(dot_target and dot_target.loai == DotLoai.THUC_TAP),
+        # Cả Thực tập tốt nghiệp và Thực tập chuyên ngành đều có đơn vị thực tập.
+        "la_dot_thuc_tap": bool(dot_target),
         "co_the_nop_minh_chung": bool(
             hs
             and hs.trang_thai == HoSoTrangThai.DANG_THUC_HIEN
             and hs.dot.trang_thai == DotTrangThai.THUC_HIEN
+        ),
+        # Khai báo đơn vị thực tập mở từ giai đoạn Chốt đề tài (xem thuchien.services.progress_service).
+        "co_the_cap_nhat_noi_thuc_tap": bool(
+            hs
+            and hs.trang_thai in (HoSoTrangThai.CHO_CHOT_DE_TAI, HoSoTrangThai.DANG_THUC_HIEN)
+            and hs.dot.trang_thai in (DotTrangThai.CHOT_DE_TAI, DotTrangThai.THUC_HIEN)
+        ),
+        "co_the_dang_ky_de_tai": bool(
+            hs
+            and hs.trang_thai == HoSoTrangThai.CHO_CHOT_DE_TAI
+            and hs.dot.trang_thai == DotTrangThai.CHOT_DE_TAI
         ),
         "persona_name": persona_name,
         "persona_code": persona_code,

@@ -20,10 +20,14 @@
     {% endif %}
 
     {% if current_dot %}
+    {% if not can_phan_bien and not can_hoi_dong %}
+    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">Đợt này không có thành phần điểm phản biện hoặc hội đồng; hồ sơ chuyển thẳng sang bước tổng hợp điểm.</div>
+    {% endif %}
+    {% if can_phan_bien %}
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="mb-4">
             <h2 class="text-lg font-bold text-slate-900">Phân công giảng viên phản biện</h2>
-            <p class="mt-1 text-sm text-slate-600">Mỗi hồ sơ chỉ được phân công một lần. Giảng viên phản biện phải cùng khoa và khác GVHD.</p>
+            <p class="mt-1 text-sm text-slate-600">Mỗi hồ sơ có một giảng viên phản biện. Giảng viên phản biện phải cùng khoa và khác GVHD.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[700px] text-left text-sm">
@@ -31,7 +35,7 @@
                     <tr><th class="p-3">Sinh viên</th><th class="p-3">GV hướng dẫn</th><th class="p-3">Chọn phản biện</th><th class="p-3"></th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                {% for hs in ho_so_chua_phan_cong %}
+                {% for hs in ho_so_chua_phan_bien %}
                     <tr>
                         <td class="p-3"><strong>{{ hs.sinh_vien.nguoi_dung.ho_ten }}</strong><br><span class="text-xs text-slate-500">{{ hs.sinh_vien.ma_sinh_vien }} · {{ hs.sinh_vien.lop|default:'Chưa có lớp' }}</span></td>
                         <td class="p-3">{{ hs.giang_vien_huong_dan.nguoi_dung.ho_ten|default:'Chưa có GVHD' }}</td>
@@ -47,19 +51,21 @@
                         </td><td></td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="4" class="p-6 text-center text-slate-500">Không có hồ sơ nào đang chờ phân công.</td></tr>
+                    <tr><td colspan="4" class="p-6 text-center text-slate-500">Không có hồ sơ nào đang chờ phân công phản biện.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
     </section>
+    {% endif %}
 
+    {% if can_hoi_dong %}
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="mb-4">
             <h2 class="text-lg font-bold text-slate-900">Tạo hội đồng bảo vệ</h2>
             <p class="mt-1 text-sm text-slate-600">Mỗi hội đồng có một buổi bảo vệ; lịch và địa điểm được lưu trong hồ sơ hội đồng.</p>
         </div>
-        {% if ho_so_chua_phan_cong and giang_vien_cung_khoa %}
+        {% if ho_so_chua_hoi_dong and giang_vien_cung_khoa %}
         <form method="post" action="{% url 'chamdiem:phan_cong_cham' current_dot.id %}" class="space-y-5">
             {% csrf_token %}<input type="hidden" name="loai_phan_cong" value="HOI_DONG">
             <div class="grid gap-4 md:grid-cols-3">
@@ -76,14 +82,38 @@
             <fieldset>
                 <legend class="mb-2 text-sm font-semibold text-slate-800">Hồ sơ phân vào hội đồng</legend>
                 <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {% for hs in ho_so_chua_phan_cong %}<label class="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm"><input type="checkbox" name="ho_so_ids" value="{{ hs.id }}">{{ hs.sinh_vien.ma_sinh_vien }} · {{ hs.sinh_vien.nguoi_dung.ho_ten }}</label>{% endfor %}
+                    {% for hs in ho_so_chua_hoi_dong %}<label class="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm"><input type="checkbox" name="ho_so_ids" value="{{ hs.id }}">{{ hs.sinh_vien.ma_sinh_vien }} · {{ hs.sinh_vien.nguoi_dung.ho_ten }}</label>{% endfor %}
                 </div>
             </fieldset>
             <button class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" {% if not dot_dang_mo_cham %}disabled{% endif %}>Tạo hội đồng và phân công</button>
         </form>
         {% else %}
-        <p class="rounded-lg border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">Cần có hồ sơ chưa phân công và giảng viên cùng khoa để tạo hội đồng.</p>
+        <p class="rounded-lg border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">Cần có hồ sơ chưa phân công hội đồng và giảng viên cùng khoa để tạo hội đồng.</p>
         {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-lg font-bold text-slate-900">Tình trạng phân công chấm</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[700px] text-left text-sm">
+                <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+                    <tr><th class="p-3">Sinh viên</th><th class="p-3">GV hướng dẫn</th>{% if can_phan_bien %}<th class="p-3">GV phản biện</th>{% endif %}{% if can_hoi_dong %}<th class="p-3">Hội đồng</th>{% endif %}</tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                {% for row in tong_hop_phan_cong %}
+                    <tr>
+                        <td class="p-3"><strong>{{ row.ho_so.sinh_vien.nguoi_dung.ho_ten }}</strong><br><span class="text-xs text-slate-500">{{ row.ho_so.sinh_vien.ma_sinh_vien }}</span></td>
+                        <td class="p-3">{{ row.ho_so.giang_vien_huong_dan.nguoi_dung.ho_ten|default:'Chưa có GVHD' }}</td>
+                        {% if can_phan_bien %}<td class="p-3">{{ row.phan_bien|default:'Chưa phân công' }}</td>{% endif %}
+                        {% if can_hoi_dong %}<td class="p-3">{{ row.hoi_dong|default:'Chưa phân công' }}</td>{% endif %}
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="p-6 text-center text-slate-500">Chưa có hồ sơ nào được phân công chấm.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

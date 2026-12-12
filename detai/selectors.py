@@ -130,6 +130,7 @@ def lay_hang_doi_duyet_de_tai_cho_gv(giang_vien_obj: giang_vien, dot_obj: dot) -
             "gop_y": dt_moi_nhat.gop_y_cua_gv if dt_moi_nhat else "",
             "ngay_gui": dt_moi_nhat.ngay_gui.strftime("%d/%m/%Y %H:%M") if (dt_moi_nhat and dt_moi_nhat.ngay_gui) else "--",
             "ngay_chot": dt_moi_nhat.ngay_chot.strftime("%d/%m/%Y") if (dt_moi_nhat and dt_moi_nhat.ngay_chot) else "--",
+            "tep_minh_hoa": list(dt_moi_nhat.cac_tep_minh_hoa.all()) if dt_moi_nhat else [],
         }
 
         if not dt_moi_nhat:

@@ -5,18 +5,21 @@ Phân tầng kiến trúc rõ ràng: View mỏng, chỉ nhận request, gọi Se
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.views.decorators.http import require_POST
-from django.http import HttpResponse, Http404
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
+from django.http import FileResponse, HttpResponse, Http404
 from django.core.exceptions import PermissionDenied
 from django.utils.http import url_has_allowed_host_and_scheme
 from accounts.decorators import role_required
 from accounts.permissions import require_dean_for_dot, require_lecturer_identity
-from core.constants import DotTrangThai, DeTaiGoiYTrangThai, DeTaiNguon, DeTaiTrangThai
+from core.constants import DotTrangThai, DeTaiGoiYTrangThai, DeTaiNguon, DeTaiTrangThai, HoSoTrangThai
 from dots.models import dot
+from dots.selectors import lay_dot_cho_truong_khoa
 from organization.models import giang_vien, sinh_vien
 from hoso.models import ho_so
 from detai.models import de_tai_goi_y, de_tai
 from accounts.selectors import get_nguoi_dung_for_user
-from organization.selectors import get_current_lecturer, get_current_student
+from organization.selectors import get_current_lecturer, get_current_student, lay_ho_so_cua_sinh_vien
 from detai.selectors import (
     lay_dot_chot_de_tai,
     lay_du_lieu_dashboard_sprint3,
@@ -29,11 +32,20 @@ from detai.services.topic_service import (
     dong_hoac_mo_de_tai_goi_y,
     sinh_vien_chon_de_tai_goi_y,
     sinh_vien_de_xuat_de_tai,
+    sinh_vien_huy_dang_ky_de_tai,
     gvhd_phe_duyet_de_tai,
     gvhd_duyet_hang_loat_de_tai,
     TopicValidationError,
 )
 from core.state import chuyen_trang_thai_dot, StateTransitionError
+from detai.models import tep_minh_hoa_de_tai
+from detai.services.tep_minh_hoa_service import (
+    DUOI_XEM_TRUC_TIEP,
+    TepMinhHoaError,
+    gui_de_xuat_kem_tep,
+    them_tep_vao_de_tai,
+    xoa_tep_minh_hoa,
+)
 
 
 def _lay_nguoi_thuc_hien(request, dot_obj):
@@ -53,10 +65,13 @@ def _safe_referer(request, fallback):
 @role_required("dean")
 def sprint3_dashboard_view(request, dot_id=None):
     """Màn hình chính Sprint 3: Bảng điều hành giám sát & định hướng đề tài toàn khoa (Dành cho Trưởng khoa)"""
-    dot_obj = lay_dot_chot_de_tai(dot_id)
+    dot_obj = lay_dot_cho_truong_khoa(
+        request, dot_id, [DotTrangThai.CHOT_DE_TAI, DotTrangThai.PHAN_CONG, DotTrangThai.THUC_HIEN]
+    )
     if not dot_obj:
-        messages.error(request, "Chưa có đợt thực tập / đồ án nào trong hệ thống!")
-        return redirect("/dots/")
+        if dot_id:
+            raise Http404("Không tìm thấy đợt được yêu cầu.")
+        return redirect("sprint1_dashboard")
     require_dean_for_dot(request.user, dot_obj)
 
     bo_mon_id = request.GET.get("bo_mon")
@@ -87,8 +102,15 @@ def tao_de_tai_goi_y_action(request):
         messages.error(request, "Không xác định được danh tính Giảng viên hướng dẫn!")
         return redirect(_safe_referer(request, "/giangvien/?tab=huongdan&sub=detai"))
     require_lecturer_identity(request.user, gv)
-    if dot_obj.khoa_id != gv.khoa_id or not dot_obj.cac_ho_so.filter(giang_vien_huong_dan=gv).exists():
+    if dot_obj.khoa_id != gv.khoa_id:
         raise PermissionDenied
+    if not dot_obj.cac_ho_so.filter(giang_vien_huong_dan=gv).exists():
+        messages.error(
+            request,
+            "Chưa thể tạo đề tài gợi ý: thầy/cô chưa là giảng viên hướng dẫn chính thức trong đợt này. "
+            "Đề tài gợi ý tạo được sau khi Trưởng khoa công bố danh sách phân công.",
+        )
+        return redirect(_safe_referer(request, "/giangvien/?tab=huongdan&sub=detai"))
 
     ten_de_tai = request.POST.get("ten_de_tai", "").strip()
     mo_ta = request.POST.get("mo_ta", "").strip()
@@ -145,14 +167,13 @@ def sinh_vien_dang_ky_de_tai_action(request):
         messages.error(request, "Không xác định được danh tính sinh viên đăng nhập!")
         return redirect("/sinhvien/?step=2")
 
-    current_dot = lay_dot_chot_de_tai()
-    if not current_dot:
-        messages.error(request, "Hiện chưa có đợt đăng ký đề tài.")
-        return redirect("/sinhvien/?step=2")
-    hs = ho_so.objects.filter(sinh_vien=sv, dot=current_dot).first()
+    hs = lay_ho_so_cua_sinh_vien(sv, HoSoTrangThai.CHO_CHOT_DE_TAI)
 
     if not hs:
-        messages.error(request, "Không tìm thấy hồ sơ thực tập/đồ án của bạn trong đợt này!")
+        messages.error(request, "Không tìm thấy hồ sơ thực tập của bạn trong đợt này!")
+        return redirect("/sinhvien/?step=2")
+    if hs.dot.trang_thai != DotTrangThai.CHOT_DE_TAI:
+        messages.error(request, "Đợt của bạn hiện không trong giai đoạn đăng ký và chốt đề tài.")
         return redirect("/sinhvien/?step=2")
 
     if hs.sinh_vien_id != sv.id:
@@ -175,13 +196,140 @@ def sinh_vien_dang_ky_de_tai_action(request):
         elif loai_dang_ky == "DE_XUAT":
             ten_de_tai = request.POST.get("ten_de_tai", "").strip()
             mo_ta = request.POST.get("mo_ta", "").strip()
-            sinh_vien_de_xuat_de_tai(hs, ten_de_tai=ten_de_tai, mo_ta=mo_ta, nguoi_thuc_hien=nguoi_dung, ip_address=ip)
+            gui_de_xuat_kem_tep(
+                hs,
+                ten_de_tai=ten_de_tai,
+                mo_ta=mo_ta,
+                files=request.FILES.getlist("tep_minh_hoa"),
+                lien_ket=_doc_lien_ket(request),
+                nguoi_thuc_hien=nguoi_dung,
+                ip_address=ip,
+            )
             messages.success(request, f"Đã gửi đề xuất đề tài '{ten_de_tai}' thành công đến Thầy/Cô hướng dẫn!")
         else:
             messages.error(request, "Hình thức đăng ký đề tài không hợp lệ!")
     except Exception as e:
         messages.error(request, f"Không thể đăng ký đề tài: {str(e)}")
 
+    return redirect("/sinhvien/?step=2")
+
+
+def _doc_lien_ket(request):
+    """Mỗi dòng trong ô liên kết là một liên kết minh họa."""
+    return [d.strip() for d in request.POST.get("lien_ket_minh_hoa", "").splitlines() if d.strip()]
+
+
+def _duoc_xem_tep_minh_hoa(request, tep):
+    if request.user.is_superuser:
+        return True
+    nguoi_dung = get_nguoi_dung_for_user(request.user)
+    if not nguoi_dung:
+        return False
+    hs = tep.de_tai.ho_so
+    if hs.sinh_vien.nguoi_dung_id == nguoi_dung.id:
+        return True
+    if hs.giang_vien_huong_dan_id and hs.giang_vien_huong_dan.nguoi_dung_id == nguoi_dung.id:
+        return True
+    try:
+        require_dean_for_dot(request.user, hs.dot)
+        return True
+    except PermissionDenied:
+        return False
+
+
+@role_required("dean", "lecturer", "student", "admin")
+def xem_tep_minh_hoa_view(request, tep_id):
+    """Ảnh, PDF, video mp4 mở xem ngay trên trình duyệt; định dạng khác tải về. Chỉ người liên quan được xem."""
+    tep = get_object_or_404(
+        tep_minh_hoa_de_tai.objects.select_related(
+            "de_tai__ho_so__sinh_vien", "de_tai__ho_so__giang_vien_huong_dan", "de_tai__ho_so__dot",
+        ),
+        id=tep_id,
+    )
+    if not _duoc_xem_tep_minh_hoa(request, tep):
+        raise PermissionDenied
+    if tep.la_lien_ket_ngoai:
+        return redirect(tep.duong_dan)
+    kho = FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT)
+    try:
+        f = kho.open(tep.duong_dan, "rb")
+    except (FileNotFoundError, OSError):
+        raise Http404("Không tìm thấy tệp.")
+    resp = FileResponse(
+        f,
+        as_attachment=tep.duoi_tep not in DUOI_XEM_TRUC_TIEP,
+        filename=tep.ten_tep,
+        content_type=tep.loai_mime,
+    )
+    resp["X-Content-Type-Options"] = "nosniff"
+    resp["Content-Security-Policy"] = "sandbox"
+    return resp
+
+
+@role_required("student")
+@require_POST
+def them_tep_minh_hoa_action(request, de_tai_id):
+    """Sinh viên bổ sung tệp/liên kết minh họa cho đề tài đang chờ duyệt hoặc bị trả lại."""
+    sv = get_current_student(request.user)
+    dt_obj = get_object_or_404(de_tai.objects.select_related("ho_so__dot", "ho_so__sinh_vien"), id=de_tai_id)
+    if not sv or dt_obj.ho_so.sinh_vien_id != sv.id:
+        raise PermissionDenied
+    try:
+        so = them_tep_vao_de_tai(
+            dt_obj,
+            files=request.FILES.getlist("tep_minh_hoa"),
+            lien_ket=_doc_lien_ket(request),
+            nguoi_thuc_hien=_lay_nguoi_thuc_hien(request, dt_obj.ho_so.dot),
+            ip_address=request.META.get("REMOTE_ADDR"),
+        )
+        messages.success(request, f"Đã thêm {so} tệp/liên kết minh họa cho đề tài.")
+    except TepMinhHoaError as e:
+        messages.error(request, str(e))
+    return redirect("/sinhvien/?step=2")
+
+
+@role_required("student")
+@require_POST
+def xoa_tep_minh_hoa_action(request, tep_id):
+    sv = get_current_student(request.user)
+    tep = get_object_or_404(
+        tep_minh_hoa_de_tai.objects.select_related("de_tai__ho_so__dot", "de_tai__ho_so__sinh_vien"), id=tep_id
+    )
+    if not sv or tep.de_tai.ho_so.sinh_vien_id != sv.id:
+        raise PermissionDenied
+    try:
+        xoa_tep_minh_hoa(
+            tep,
+            nguoi_thuc_hien=_lay_nguoi_thuc_hien(request, tep.de_tai.ho_so.dot),
+            ip_address=request.META.get("REMOTE_ADDR"),
+        )
+        messages.success(request, "Đã xóa tệp minh họa.")
+    except TepMinhHoaError as e:
+        messages.error(request, str(e))
+    return redirect("/sinhvien/?step=2")
+
+
+@role_required("student")
+@require_POST
+def sinh_vien_huy_dang_ky_de_tai_action(request):
+    """Sinh viên hủy đề tài đang chờ GVHD duyệt để chọn hoặc đề xuất lại."""
+    sv = get_current_student(request.user)
+    if not sv:
+        messages.error(request, "Không xác định được danh tính sinh viên đăng nhập!")
+        return redirect("/sinhvien/?step=2")
+    hs = lay_ho_so_cua_sinh_vien(sv, HoSoTrangThai.CHO_CHOT_DE_TAI)
+    if not hs:
+        messages.error(request, "Không tìm thấy hồ sơ thực tập của bạn trong đợt này!")
+        return redirect("/sinhvien/?step=2")
+    if hs.sinh_vien_id != sv.id:
+        raise PermissionDenied
+    try:
+        ten = sinh_vien_huy_dang_ky_de_tai(
+            hs, nguoi_thuc_hien=_lay_nguoi_thuc_hien(request, hs.dot), ip_address=request.META.get("REMOTE_ADDR")
+        )
+        messages.success(request, f"Đã hủy đăng ký đề tài '{ten}'. Bạn có thể chọn đề tài gợi ý khác hoặc tự đề xuất đề tài mới.")
+    except TopicValidationError as e:
+        messages.error(request, f"Không thể hủy đăng ký: {e}")
     return redirect("/sinhvien/?step=2")
 
 
@@ -246,7 +394,7 @@ def gvhd_duyet_tat_ca_action(request, dot_id):
         return redirect("/giangvien/?tab=huongdan&sub=detai")
 
     count = gvhd_duyet_hang_loat_de_tai(ids, gv, nguoi_thuc_hien=nguoi_dung, ip_address=ip)
-    messages.success(request, f"Đã duyệt chốt chính thức thành công toàn bộ {count} đề tài đồ án!")
+    messages.success(request, f"Đã duyệt chốt chính thức thành công toàn bộ {count} đề tài thực tập!")
     return redirect("/giangvien/?tab=huongdan&sub=detai")
 
 
@@ -263,11 +411,11 @@ def chuyen_sang_thuc_hien_action(request, dot_id):
             dot_obj=dot_obj,
             trang_thai_moi=DotTrangThai.THUC_HIEN,
             nguoi_thuc_hien=nguoi_dung,
-            ly_do="Chuyển sang Giai đoạn 4: Thực hiện đồ án và nộp minh chứng",
+            ly_do="Chuyển sang Giai đoạn 4: Thực hiện thực tập và nộp minh chứng",
             ip_address=ip
         )
         messages.success(request, "Đã chuyển đợt thành công sang Giai đoạn 4: Thực hiện & Nộp minh chứng tiến độ!")
-        return redirect("/thuchien/")
+        return redirect("thuchien:dashboard_dot", dot_id=dot_obj.id)
     except Exception as e:
         messages.error(request, f"Không thể chuyển giai đoạn: {str(e)}")
         return redirect("detai:dashboard_dot", dot_id=dot_id)

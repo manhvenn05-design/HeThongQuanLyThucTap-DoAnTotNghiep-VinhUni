@@ -52,7 +52,7 @@ AUDIT_OBJECT_LABELS = {
     "nguoi_dung": "Tài khoản",
     "khoa": "Khoa",
     "bo_mon": "Bộ môn",
-    "dot": "Đợt thực tập, đồ án",
+    "dot": "Đợt thực tập",
     "ho_so": "Hồ sơ sinh viên",
     "ban_phan_cong": "Bản phân công",
     "phan_cong_huong_dan": "Phân công hướng dẫn",

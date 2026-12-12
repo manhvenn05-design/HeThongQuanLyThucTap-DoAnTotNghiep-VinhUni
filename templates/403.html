@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Không có quyền truy cập{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto mt-10 bg-white rounded-2xl border border-slate-200 shadow-xs p-8 text-center space-y-4">
+    <span class="material-symbols-outlined text-5xl text-amber-500">lock</span>
+    <h1 class="text-xl font-bold font-heading text-slate-900">Bạn không có quyền truy cập trang này</h1>
+    <p class="text-sm text-slate-600">
+        Chức năng này thuộc vai trò khác hoặc thuộc khoa/đợt mà tài khoản của bạn không phụ trách.
+        Nếu cần quyền, hãy liên hệ Quản trị viên để được gán vai trò phù hợp.
+    </p>
+    <div class="flex justify-center gap-3 pt-2">
+        <a href="javascript:history.back()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Quay lại</a>
+        <a href="{% if current_role == 'admin' %}{% url 'quantri' %}{% elif current_role == 'dean' %}{% url 'sprint1_dashboard' %}{% elif current_role == 'lecturer' %}{% url 'giangvien_portal' %}{% elif current_role == 'student' %}{% url 'sinhvien_portal' %}{% else %}/{% endif %}" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">Về trang làm việc</a>
+    </div>
+</div>
+{% endblock %}

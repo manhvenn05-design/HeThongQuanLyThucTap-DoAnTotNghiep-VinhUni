@@ -33,6 +33,11 @@ class nguoi_dung(models.Model):
         verbose_name="Trạng thái tài khoản"
     )
     lan_dang_nhap_cuoi = models.DateTimeField(null=True, blank=True, verbose_name="Lần đăng nhập cuối")
+    phai_doi_mat_khau = models.BooleanField(
+        default=False,
+        verbose_name="Phải đổi mật khẩu ở lần đăng nhập tới",
+        help_text="Bật khi hệ thống cấp mật khẩu tạm; tắt khi người dùng tự đặt mật khẩu mới."
+    )
     ngay_tao = models.DateTimeField(default=timezone.now, verbose_name="Ngày tạo")
 
     class Meta:

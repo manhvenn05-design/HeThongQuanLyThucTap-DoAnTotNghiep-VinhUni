@@ -47,7 +47,7 @@
             </a>
             <a href="?step=2" class="p-3 rounded-xl flex items-center justify-center gap-2.5 transition whitespace-nowrap {% if active_step == '2' %}bg-slate-900 text-white shadow-xs{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
                 <span class="material-symbols-outlined text-base">menu_book</span>
-                <span>Đề tài Đồ án</span>
+                <span>Đề tài thực tập</span>
             </a>
             <a href="?step=3" class="p-3 rounded-xl flex items-center justify-center gap-2.5 transition whitespace-nowrap {% if active_step == '3' %}bg-slate-900 text-white shadow-xs{% else %}text-slate-600 hover:bg-slate-100{% endif %}">
                 <span class="material-symbols-outlined text-base">apartment</span>
@@ -243,6 +243,24 @@
                 </div>
                 {% endif %}
 
+                {% with co_the_sua_tep=co_the_dang_ky_de_tai %}
+                {% if de_tai_cua_toi.trang_thai == 'CHO_CHOT' or de_tai_cua_toi.trang_thai == 'TRA_LAI' %}
+                {% include 'detai/_tep_minh_hoa.html' with ds_tep=de_tai_cua_toi.tep_minh_hoa co_the_xoa=co_the_sua_tep %}
+                {% if co_the_sua_tep and de_tai_cua_toi.tep_minh_hoa|length < 5 %}
+                <details class="text-xs">
+                    <summary class="cursor-pointer font-semibold text-blue-700 hover:text-blue-900">+ Thêm tệp / liên kết minh họa</summary>
+                    <form method="POST" action="{% url 'detai:them_tep_minh_hoa' de_tai_cua_toi.id %}" enctype="multipart/form-data" class="mt-2 space-y-2">
+                        {% csrf_token %}
+                        {% include 'detai/_o_nhap_tep_minh_hoa.html' %}
+                        <button type="submit" class="px-3.5 py-1.5 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs font-semibold cursor-pointer">Tải lên</button>
+                    </form>
+                </details>
+                {% endif %}
+                {% else %}
+                {% include 'detai/_tep_minh_hoa.html' with ds_tep=de_tai_cua_toi.tep_minh_hoa co_the_xoa=False %}
+                {% endif %}
+                {% endwith %}
+
                 {% if de_tai_cua_toi.trang_thai == 'TRA_LAI' and de_tai_cua_toi.gop_y %}
                 <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 space-y-1">
                     <div class="font-bold flex items-center gap-1.5 text-rose-800">
@@ -250,6 +268,19 @@
                         <span>Ý kiến góp ý / yêu cầu chỉnh sửa từ Thầy/Cô hướng dẫn:</span>
                     </div>
                     <p class="leading-relaxed pl-5 font-medium">{{ de_tai_cua_toi.gop_y }}</p>
+                </div>
+                {% endif %}
+
+                {% if de_tai_cua_toi.trang_thai == 'CHO_CHOT' and co_the_dang_ky_de_tai %}
+                <div class="pt-2 flex flex-wrap items-center gap-2">
+                    <form method="POST" action="{% url 'detai:sinh_vien_huy_dang_ky' %}" onsubmit="return confirm('Hủy đề tài đang chờ Thầy/Cô duyệt? Sau khi hủy, bạn có thể chọn đề tài gợi ý khác hoặc tự đề xuất đề tài mới.');">
+                        {% csrf_token %}
+                        <button type="submit" class="px-3.5 py-2 bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                            <span class="material-symbols-outlined text-sm">undo</span>
+                            <span>Hủy đăng ký / đề xuất</span>
+                        </button>
+                    </form>
+                    <span class="text-[11px] text-slate-500">Chỉ hủy được khi Thầy/Cô chưa duyệt chốt.</span>
                 </div>
                 {% endif %}
 
@@ -273,12 +304,12 @@
                     </h3>
                 </div>
 
-                <form method="POST" action="{% url 'detai:sinh_vien_dang_ky' %}" class="space-y-3">
+                <form method="POST" action="{% url 'detai:sinh_vien_dang_ky' %}" enctype="multipart/form-data" class="space-y-3">
                     {% csrf_token %}
                     <input type="hidden" name="loai_dang_ky" value="DE_XUAT">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1 font-heading">
-                            Tên đề tài đồ án tốt nghiệp <span class="text-rose-500">*</span>:
+                            Tên đề tài thực tập <span class="text-rose-500">*</span>:
                         </label>
                         <input type="text" name="ten_de_tai" required value="{% if de_tai_cua_toi and de_tai_cua_toi.trang_thai == 'TRA_LAI' %}{{ de_tai_cua_toi.ten_de_tai }}{% endif %}" placeholder="Ví dụ: Nghiên cứu mô hình ngôn ngữ lớn (LLM) và ứng dụng trợ lý học tập..." class="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-800 transition">
                     </div>
@@ -287,8 +318,13 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1 font-heading">
                             Mô tả mục tiêu nghiên cứu & công nghệ áp dụng:
                         </label>
-                        <textarea name="mo_ta" rows="3" placeholder="Trình bày vắn tắt mục tiêu của đồ án, các công nghệ dự kiến sử dụng (Python, Docker, React...)" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-800 transition">{% if de_tai_cua_toi and de_tai_cua_toi.trang_thai == 'TRA_LAI' %}{{ de_tai_cua_toi.mo_ta }}{% endif %}</textarea>
+                        <textarea name="mo_ta" rows="3" placeholder="Trình bày vắn tắt mục tiêu của đề tài, các công nghệ dự kiến sử dụng (Python, Docker, React...)" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-800 transition">{% if de_tai_cua_toi and de_tai_cua_toi.trang_thai == 'TRA_LAI' %}{{ de_tai_cua_toi.mo_ta }}{% endif %}</textarea>
                     </div>
+
+                    {% include 'detai/_o_nhap_tep_minh_hoa.html' %}
+                    {% if de_tai_cua_toi and de_tai_cua_toi.trang_thai == 'TRA_LAI' and de_tai_cua_toi.tep_minh_hoa %}
+                    <p class="text-[11px] text-slate-500">Các tệp minh họa đã gửi trước đó sẽ được giữ lại cùng bản nộp lại.</p>
+                    {% endif %}
 
                     <div class="pt-2 flex items-center justify-end gap-2">
                         <button type="submit" class="px-4 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer flex items-center gap-1.5">
@@ -315,12 +351,12 @@
                 {% for dt in de_tai_goi_y %}
                 <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                     <div class="flex items-center justify-between">
-                        <span class="font-mono text-xs font-bold text-blue-700">{{ dt.ma_de_tai|default:dt.ma }}</span>
+                        <span class="font-mono text-xs font-bold text-blue-700">{{ dt.ma_de_tai }}</span>
                         <span class="text-xs font-medium {% if dt.con_lai > 0 %}text-emerald-700{% else %}text-slate-400{% endif %}">
-                            Còn lại: {{ dt.con_lai }}/{{ dt.so_luong_toi_da|default:dt.so_sv }} chỉ tiêu
+                            Còn lại: {{ dt.con_lai }}/{{ dt.so_luong_toi_da }} chỉ tiêu
                         </span>
                     </div>
-                    <h3 class="text-sm font-bold text-slate-900">{{ dt.ten_de_tai|default:dt.ten }}</h3>
+                    <h3 class="text-sm font-bold text-slate-900">{{ dt.ten_de_tai }}</h3>
                     {% if dt.mo_ta %}
                     <p class="text-xs text-slate-500 line-clamp-2">{{ dt.mo_ta }}</p>
                     {% endif %}
@@ -395,7 +431,7 @@
             {% endif %}
 
             <div class="pt-2 flex items-center gap-2">
-                {% if co_the_nop_minh_chung %}
+                {% if co_the_cap_nhat_noi_thuc_tap %}
                 <button type="button" onclick="document.getElementById('svEnterpriseModal').classList.remove('hidden');" class="px-3 py-1.5 bg-blue-700 text-white rounded-lg text-xs font-semibold hover:bg-blue-800 cursor-pointer shadow-xs">
                     Cập nhật thông tin DN
                 </button>
@@ -422,7 +458,7 @@
                     <span>Nộp minh chứng mới</span>
                 </button>
                 {% else %}
-                <span class="text-xs text-slate-500">Hồ sơ hiện ở chế độ xem; chưa thể nộp minh chứng.</span>
+                <span class="text-xs text-slate-500 max-w-md text-right">{% if ho_so and ho_so.dot.trang_thai == 'CHOT_DE_TAI' %}Nộp minh chứng mở khi đợt chuyển sang giai đoạn Thực hiện (sau khi chốt đề tài). Bây giờ bạn có thể khai báo trước thông tin đơn vị thực tập.{% elif ho_so and ho_so.dot.trang_thai == 'CHAM_DIEM' or ho_so and ho_so.dot.trang_thai == 'HOAN_TAT' %}Giai đoạn nộp minh chứng tiến độ đã kết thúc (đợt đang ở giai đoạn {{ ho_so.dot.get_trang_thai_display }}). {% if ho_so.trang_thai == 'DANG_THUC_HIEN' %}<a href="?step=4&sub=report" class="font-semibold text-blue-700 hover:underline">Nộp báo cáo cuối ở Bước 4 →</a>{% endif %}{% elif ho_so and ho_so.trang_thai == 'CHO_CHOT_DE_TAI' %}Đề tài của bạn chưa được chốt nên chưa thể nộp minh chứng.{% else %}Hồ sơ hiện ở chế độ xem; chưa thể nộp minh chứng.{% endif %}</span>
                 {% endif %}
             </div>
 
@@ -532,9 +568,11 @@
                 <div class="p-8 text-center text-xs text-slate-500 space-y-2">
                     <span class="material-symbols-outlined text-3xl text-slate-400 block">assignment_late</span>
                     <p>Bạn chưa nộp minh chứng nào cho đợt này.</p>
+                    {% if co_the_nop_minh_chung %}
                     <button type="button" onclick="document.getElementById('svSubmitEvidenceModal').classList.remove('hidden');" class="px-4 py-1.5 bg-blue-700 text-white rounded-lg font-semibold hover:bg-blue-800 cursor-pointer shadow-xs">
                         Nộp minh chứng đầu tiên
                     </button>
+                    {% endif %}
                 </div>
                 {% endfor %}
             </div>
@@ -595,7 +633,7 @@
             {% else %}
             <div class="p-5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600">
                 {% if moc_bao_cao_cuoi %}
-                    {% if ho_so and ho_so.dot.trang_thai == 'THUC_HIEN' and ho_so.trang_thai == 'DANG_THUC_HIEN' %}
+                    {% if ho_so and ho_so.dot.trang_thai in 'THUC_HIEN,CHAM_DIEM' and ho_so.trang_thai == 'DANG_THUC_HIEN' %}
                     Chưa đến thời gian mở nhận báo cáo cuối. Thời điểm mở: {{ moc_bao_cao_cuoi.ngay_mo|date:"d/m/Y H:i" }}.
                     {% else %}
                     Hiện chưa thể nộp báo cáo cuối cho hồ sơ này.
@@ -638,7 +676,7 @@
 
 </div>
 
-{% if la_dot_thuc_tap and co_the_nop_minh_chung %}
+{% if la_dot_thuc_tap and co_the_cap_nhat_noi_thuc_tap %}
 <!-- ================= MODAL CẬP NHẬT ĐƠN VỊ THỰC TẬP (UC16) ================= -->
 <div id="svEnterpriseModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -734,7 +772,7 @@
                 <select name="moc_id" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white text-slate-900">
                     <option value="">-- Chỉ dùng lựa chọn này cho giấy xác nhận thực tập --</option>
                     {% for moc in mocs_tien_do %}
-                    <option value="{{ moc.id }}">{{ moc.ten_moc }} (Hạn: {{ moc.han_cuoi|date:"d/m/Y H:i" }})</option>
+                    <option value="{{ moc.id }}" {% if moc.chua_mo %}disabled{% endif %}>{{ moc.ten_moc }} ({% if moc.chua_mo %}chưa mở — mở từ {{ moc.ngay_mo|date:"d/m/Y H:i" }}{% else %}Hạn: {{ moc.han_cuoi|date:"d/m/Y H:i" }}{% endif %})</option>
                     {% endfor %}
                 </select>
             </div>

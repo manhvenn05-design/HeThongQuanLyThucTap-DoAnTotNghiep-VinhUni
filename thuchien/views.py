@@ -23,7 +23,9 @@ from accounts.permissions import (
 )
 from core.constants import DotTrangThai, HoSoTrangThai, MinhChungLoai, MaVaiTro
 from dots.models import dot, dot_moc_thoi_gian
+from dots.selectors import lay_dot_cho_truong_khoa
 from organization.models import giang_vien, sinh_vien
+from organization.selectors import lay_ho_so_cua_sinh_vien
 from accounts.selectors import get_nguoi_dung_by_identifier
 from hoso.models import ho_so
 from thuchien.models import minh_chung, tep_dinh_kem
@@ -40,6 +42,7 @@ from thuchien.services import (
     truong_khoa_nhac_nho_tien_do,
     chuyen_sang_giai_doan_cham_diem,
 )
+from thuchien.services.progress_service import TRANG_THAI_DOT_CAP_NHAT_NOI_THUC_TAP
 
 
 def _lay_nguoi_dung_cua_request(request):
@@ -114,10 +117,11 @@ def sprint4_dashboard_view(request, dot_id=None):
     """
     Màn hình Bảng điều khiển Giám sát tiến độ & Minh chứng đồ án toàn khoa (Dành cho Trưởng khoa - UC18, UC31).
     """
-    dot_obj = lay_dot_thuc_hien(dot_id)
+    dot_obj = lay_dot_cho_truong_khoa(request, dot_id, [DotTrangThai.THUC_HIEN])
+    if dot_id and not dot_obj:
+        raise Http404("Không tìm thấy đợt được yêu cầu.")
     if not dot_obj:
-        messages.error(request, "Chưa có đợt thực tập / đồ án nào trong hệ thống!")
-        return render(request, "sprint4/dashboard.html", {"error": "Chưa có đợt thực tập nào."})
+        return redirect("sprint1_dashboard")
 
     _kiem_tra_truong_khoa(request, dot_obj)
 
@@ -153,9 +157,9 @@ def sinh_vien_nop_minh_chung_action(request):
         raise PermissionDenied
     require_student_identity(request.user, sv)
 
-    current_dot = lay_dot_thuc_hien()
-    hs = ho_so.objects.filter(sinh_vien=sv, dot=current_dot).first()
-    if not hs:
+    hs = lay_ho_so_cua_sinh_vien(sv, HoSoTrangThai.DANG_THUC_HIEN)
+    # Chỉ nhận thao tác tiến độ khi đợt của chính hồ sơ đang ở giai đoạn thực hiện.
+    if not hs or hs.dot.trang_thai != DotTrangThai.THUC_HIEN:
         raise PermissionDenied
 
     moc_id = request.POST.get("moc_id")
@@ -216,9 +220,9 @@ def sinh_vien_luu_noi_thuc_tap_action(request):
         raise PermissionDenied
     require_student_identity(request.user, sv)
 
-    current_dot = lay_dot_thuc_hien()
-    hs = ho_so.objects.filter(sinh_vien=sv, dot=current_dot).first()
-    if not hs:
+    hs = lay_ho_so_cua_sinh_vien(sv)
+    # Khai báo đơn vị thực tập mở từ giai đoạn Chốt đề tài đến hết giai đoạn Thực hiện.
+    if not hs or hs.dot.trang_thai not in TRANG_THAI_DOT_CAP_NHAT_NOI_THUC_TAP:
         raise PermissionDenied
 
     ten_don_vi = request.POST.get("ten_don_vi", "").strip()
@@ -349,7 +353,7 @@ def chuyen_sang_cham_diem_action(request, dot_id):
             ip_address=ip
         )
         messages.success(request, f"Đã chuyển đợt {dot_obj.ten_dot} sang Giai đoạn 5: Chấm điểm & Đánh giá tốt nghiệp!")
-        return redirect("/chamdiem/")
+        return redirect("chamdiem:dashboard_dot", dot_id=dot_obj.id)
     except Exception as e:
         messages.error(request, f"Không thể chuyển giai đoạn: {str(e)}")
         return redirect(f"/thuchien/{dot_id}/")

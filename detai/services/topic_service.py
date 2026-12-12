@@ -271,6 +271,67 @@ def sinh_vien_de_xuat_de_tai(
 
 
 # ==============================================================================
+# SINH VIÊN HỦY ĐĂNG KÝ / ĐỀ XUẤT ĐANG CHỜ GVHD DUYỆT
+# ==============================================================================
+
+@transaction.atomic
+def sinh_vien_huy_dang_ky_de_tai(
+    ho_so_obj: ho_so,
+    nguoi_thuc_hien=None,
+    ip_address: Optional[str] = None,
+) -> str:
+    """
+    Sinh viên rút lại đề tài đang chờ GVHD duyệt (chọn từ gợi ý hoặc tự đề xuất) để chọn/đề xuất lại.
+    Chỉ khi hồ sơ đang Chờ chốt đề tài và đợt đang ở giai đoạn Chốt đề tài; đề tài đã chốt thì không hủy được.
+    Dòng đăng ký bị xóa để trả lại chỗ cho đề tài gợi ý; nhật ký giữ lại tên đề tài đã hủy.
+    """
+    if ho_so_obj.trang_thai != HoSoTrangThai.CHO_CHOT_DE_TAI:
+        raise TopicValidationError("Hồ sơ không còn ở giai đoạn chờ chốt đề tài, không thể hủy đăng ký.")
+    if ho_so_obj.dot.trang_thai != DotTrangThai.CHOT_DE_TAI:
+        raise TopicValidationError("Đợt hiện không trong giai đoạn đăng ký và chốt đề tài.")
+
+    dt_obj = de_tai.objects.select_for_update().filter(
+        ho_so=ho_so_obj, trang_thai=DeTaiTrangThai.CHO_CHOT
+    ).first()
+    if not dt_obj:
+        if de_tai.objects.filter(ho_so=ho_so_obj, trang_thai=DeTaiTrangThai.DA_CHOT).exists():
+            raise TopicValidationError("Đề tài của bạn đã được GVHD duyệt chốt, không thể hủy.")
+        raise TopicValidationError("Bạn không có đề tài nào đang chờ duyệt để hủy.")
+
+    ten = dt_obj.ten_de_tai
+    dt_id = dt_obj.id
+    if ho_so_obj.de_tai_hien_tai_id == dt_id:
+        ho_so_obj.de_tai_hien_tai = None
+        ho_so_obj.save(update_fields=["de_tai_hien_tai"])
+    duong_dan_tep = list(dt_obj.cac_tep_minh_hoa.values_list("duong_dan", flat=True))
+    dt_obj.delete()
+    if duong_dan_tep:
+        from detai.services.tep_minh_hoa_service import xoa_tep_vat_ly
+        transaction.on_commit(lambda: xoa_tep_vat_ly(duong_dan_tep))
+
+    gvhd = ho_so_obj.giang_vien_huong_dan
+    if gvhd and gvhd.nguoi_dung:
+        thong_bao.objects.create(
+            nguoi_nhan=gvhd.nguoi_dung,
+            loai="DE_TAI",
+            tieu_de=f"Sinh viên {ho_so_obj.sinh_vien.nguoi_dung.ho_ten} đã hủy đăng ký đề tài",
+            noi_dung=f"Sinh viên {ho_so_obj.sinh_vien.nguoi_dung.ho_ten} ({ho_so_obj.sinh_vien.ma_sinh_vien}) đã rút lại đề tài '{ten}'. Không cần duyệt đề tài này nữa.",
+        )
+
+    if nguoi_thuc_hien:
+        nhat_ky_he_thong.objects.create(
+            nguoi_thuc_hien=nguoi_thuc_hien,
+            hanh_dong="HUY_DANG_KY_DE_TAI",
+            doi_tuong_loai="de_tai",
+            doi_tuong_id=dt_id,
+            mo_ta=f"SV {ho_so_obj.sinh_vien.ma_sinh_vien} hủy đề tài đang chờ duyệt: '{ten}'",
+            dia_chi_ip=ip_address,
+            thoi_gian=timezone.now(),
+        )
+    return ten
+
+
+# ==============================================================================
 # UC15: GVHD DUYỆT CHỐT HOẶC TRẢ LẠI ĐỀ TÀI
 # ==============================================================================
 
@@ -329,7 +390,7 @@ def gvhd_phe_duyet_de_tai(
             nguoi_nhan=sv.nguoi_dung,
             loai="DE_TAI_DA_CHOT",
             tieu_de="Đề tài của bạn đã được GVHD duyệt chốt chính thức",
-            noi_dung=f"Thầy/Cô hướng dẫn đã phê duyệt chính thức đề tài: '{de_tai_obj.ten_de_tai}'. Bạn có thể bắt đầu triển khai đồ án và nộp minh chứng tuần."
+            noi_dung=f"Thầy/Cô hướng dẫn đã phê duyệt chính thức đề tài: '{de_tai_obj.ten_de_tai}'. Bạn có thể bắt đầu thực hiện và nộp minh chứng tiến độ."
         )
 
     else:
@@ -346,7 +407,7 @@ def gvhd_phe_duyet_de_tai(
         thong_bao.objects.create(
             nguoi_nhan=sv.nguoi_dung,
             loai="DE_TAI_TRA_LAI",
-            tieu_de="GVHD yêu cầu chỉnh sửa đề tài đồ án",
+            tieu_de="GVHD yêu cầu chỉnh sửa đề tài thực tập",
             noi_dung=f"GVHD đã trả lại đề tài '{de_tai_obj.ten_de_tai}' kèm góp ý: {gop_y}. Vui lòng hoàn thiện và gửi lại."
         )
 

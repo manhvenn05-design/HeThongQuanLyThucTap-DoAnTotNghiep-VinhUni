@@ -232,12 +232,12 @@ class OrganizationPortalTests(TestCase):
         self.client.force_login(self.user_gv)
         self.assertEqual(self.client.get("/sinhvien/").status_code, 403)
 
-    def test_student_portal_hides_internship_ui_for_thesis_dot(self):
+    def test_student_portal_shows_internship_ui_for_graduation_internship(self):
+        """Thực tập tốt nghiệp (DO_AN) cũng có đơn vị thực tập, như thực tập chuyên ngành."""
         self.dot.loai = DotLoai.DO_AN
         self.dot.save(update_fields=["loai"])
         self.client.force_login(self.user_sv)
 
         response = self.client.get("/sinhvien/?step=3&sub=enterprise")
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, "Cập nhật thông tin DN")
-        self.assertNotContains(response, "GIAY_XAC_NHAN")
+        self.assertContains(response, "Cập nhật thông tin DN")

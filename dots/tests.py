@@ -93,9 +93,9 @@ class DotWeightConfigurationTestCase(TestCase):
         start = timezone.make_aware(datetime(2026, 1, 5, 9, 0))
         cap_nhat_cau_hinh_dot_preset(
             dot_obj=self.dot_do_an,
-            preset_key="DO_AN_15_TUAN",
+            preset_key="TT_TOT_NGHIEP_13_TUAN",
             ngay_bat_dau=start,
-            tong_so_tuan=15,
+            tong_so_tuan=13,
             nguoi_thuc_hien=self.user_tk,
         )
         mocs = list(self.dot_do_an.cac_moc_thoi_gian.order_by("thu_tu"))
@@ -108,9 +108,9 @@ class DotWeightConfigurationTestCase(TestCase):
     def test_preset_cannot_rewrite_milestones_after_preparation(self):
         cap_nhat_cau_hinh_dot_preset(
             dot_obj=self.dot_do_an,
-            preset_key="DO_AN_15_TUAN",
+            preset_key="TT_TOT_NGHIEP_13_TUAN",
             ngay_bat_dau=timezone.now(),
-            tong_so_tuan=15,
+            tong_so_tuan=13,
             nguoi_thuc_hien=self.user_tk,
         )
         original = list(self.dot_do_an.cac_moc_thoi_gian.values_list("id", "ma_moc"))
@@ -120,7 +120,7 @@ class DotWeightConfigurationTestCase(TestCase):
         with self.assertRaises(DotConfigurationError):
             cap_nhat_cau_hinh_dot_preset(
                 dot_obj=self.dot_do_an,
-                preset_key="THUC_TAP_10_TUAN",
+                preset_key="CUSTOM",
                 ngay_bat_dau=timezone.now(),
                 tong_so_tuan=10,
                 nguoi_thuc_hien=self.user_tk,
@@ -134,9 +134,9 @@ class DotWeightConfigurationTestCase(TestCase):
     def test_preset_cannot_delete_milestone_with_submitted_evidence(self):
         cap_nhat_cau_hinh_dot_preset(
             dot_obj=self.dot_do_an,
-            preset_key="DO_AN_15_TUAN",
+            preset_key="TT_TOT_NGHIEP_13_TUAN",
             ngay_bat_dau=timezone.now(),
-            tong_so_tuan=15,
+            tong_so_tuan=13,
             nguoi_thuc_hien=self.user_tk,
         )
         moc = self.dot_do_an.cac_moc_thoi_gian.filter(loai_moc="NOP_TIEN_DO").first()
@@ -160,7 +160,7 @@ class DotWeightConfigurationTestCase(TestCase):
         with self.assertRaises(DotConfigurationError):
             cap_nhat_cau_hinh_dot_preset(
                 dot_obj=self.dot_do_an,
-                preset_key="THUC_TAP_10_TUAN",
+                preset_key="CUSTOM",
                 ngay_bat_dau=timezone.now(),
                 tong_so_tuan=10,
                 nguoi_thuc_hien=self.user_tk,
@@ -169,22 +169,52 @@ class DotWeightConfigurationTestCase(TestCase):
         self.assertTrue(dot_moc_thoi_gian.objects.filter(pk=moc.pk).exists())
 
     def test_lay_trong_so_mac_dinh_do_an(self):
-        """Đồ án mặc định: HUONG_DAN 40%, PHAN_BIEN 20%, HOI_DONG 40% (Tổng = 100%)"""
-        ds = lay_trong_so_mac_dinh(DotLoai.DO_AN)
-        weights_dict = dict(ds)
-        self.assertEqual(weights_dict[ThanhPhanDiem.HUONG_DAN], 40.0)
-        self.assertEqual(weights_dict[ThanhPhanDiem.PHAN_BIEN], 20.0)
-        self.assertEqual(weights_dict[ThanhPhanDiem.HOI_DONG], 40.0)
-        self.assertEqual(sum(weights_dict.values()), 100.0)
+        """Thực tập tốt nghiệp (DO_AN) mặc định: HD 25%, đơn vị thực tập 25%, hội đồng 50%."""
+        weights_dict = dict(lay_trong_so_mac_dinh(DotLoai.DO_AN))
+        self.assertEqual(weights_dict, {
+            ThanhPhanDiem.HUONG_DAN: 25.0,
+            ThanhPhanDiem.NOI_THUC_TAP: 25.0,
+            ThanhPhanDiem.HOI_DONG: 50.0,
+        })
 
     def test_lay_trong_so_mac_dinh_thuc_tap(self):
-        """Thực tập mặc định: HUONG_DAN 40%, NOI_THUC_TAP 30%, PHAN_BIEN 30% (Tổng = 100%)"""
-        ds = lay_trong_so_mac_dinh(DotLoai.THUC_TAP)
-        weights_dict = dict(ds)
-        self.assertEqual(weights_dict[ThanhPhanDiem.HUONG_DAN], 40.0)
-        self.assertEqual(weights_dict[ThanhPhanDiem.NOI_THUC_TAP], 30.0)
-        self.assertEqual(weights_dict[ThanhPhanDiem.PHAN_BIEN], 30.0)
-        self.assertEqual(sum(weights_dict.values()), 100.0)
+        """Thực tập chuyên ngành (THUC_TAP) mặc định: HD 50%, đơn vị thực tập 50%."""
+        weights_dict = dict(lay_trong_so_mac_dinh(DotLoai.THUC_TAP))
+        self.assertEqual(weights_dict, {
+            ThanhPhanDiem.HUONG_DAN: 50.0,
+            ThanhPhanDiem.NOI_THUC_TAP: 50.0,
+        })
+
+    def test_preset_rejects_template_of_other_batch_type(self):
+        with self.assertRaises(DotConfigurationError):
+            cap_nhat_cau_hinh_dot_preset(
+                dot_obj=self.dot_do_an,
+                preset_key="TT_CHUYEN_NGANH_13_TUAN",
+                ngay_bat_dau=timezone.now(),
+                tong_so_tuan=13,
+                nguoi_thuc_hien=self.user_tk,
+            )
+        self.assertFalse(self.dot_do_an.cac_moc_thoi_gian.exists())
+
+    def test_custom_template_scales_six_milestones_and_uses_type_weights(self):
+        start = timezone.make_aware(datetime(2026, 1, 5, 9, 0))
+        cap_nhat_cau_hinh_dot_preset(
+            dot_obj=self.dot_thuc_tap, preset_key="CUSTOM", ngay_bat_dau=start,
+            tong_so_tuan=8, nguoi_thuc_hien=self.user_tk,
+        )
+        mocs = list(self.dot_thuc_tap.cac_moc_thoi_gian.order_by("thu_tu"))
+        self.assertEqual(len(mocs), 6)
+        self.assertEqual(mocs[-1].han_cuoi, start + timezone.timedelta(weeks=8))
+        self.assertTrue(all(a.han_cuoi < b.han_cuoi for a, b in zip(mocs, mocs[1:])))
+        self.assertEqual(
+            dict(self.dot_thuc_tap.cac_trong_so.values_list("thanh_phan", "trong_so")),
+            {ThanhPhanDiem.HUONG_DAN: 50, ThanhPhanDiem.NOI_THUC_TAP: 50},
+        )
+        with self.assertRaises(DotConfigurationError):
+            cap_nhat_cau_hinh_dot_preset(
+                dot_obj=self.dot_thuc_tap, preset_key="CUSTOM", ngay_bat_dau=start,
+                tong_so_tuan=5, nguoi_thuc_hien=self.user_tk,
+            )
 
     def test_khoi_tao_trong_so_mac_dinh_cho_dot_moi(self):
         """Tự động khởi tạo cấu hình trọng số mặc định cho đợt khi chưa có"""
@@ -196,8 +226,8 @@ class DotWeightConfigurationTestCase(TestCase):
     def test_get_dot_weights_selector_auto_init(self):
         """Selector get_dot_weights tự động sinh trọng số nếu đợt chưa có"""
         qs = get_dot_weights(self.dot_thuc_tap)
-        self.assertEqual(qs.count(), 3)
-        self.assertEqual(dot_trong_so.objects.filter(dot=self.dot_thuc_tap).count(), 3)
+        self.assertEqual(qs.count(), 2)
+        self.assertEqual(dot_trong_so.objects.filter(dot=self.dot_thuc_tap).count(), 2)
 
     def test_cap_nhat_trong_so_thanh_cong(self):
         """Cập nhật phân bổ trọng số điểm tùy biến hợp lệ (Tổng = 100%)"""

@@ -6,8 +6,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from chamdiem.models import diem_thanh_phan, phan_cong_cham, xac_minh_noi_thuc_tap
+from dots.selectors import dot_co_thanh_phan_diem
 from core.constants import (
-    DiemThanhPhanTrangThai, DotLoai, DotTrangThai, HoSoTrangThai, KetQuaXacMinh,
+    DiemThanhPhanTrangThai, DotTrangThai, HoSoTrangThai, KetQuaXacMinh,
     LyDoXacMinh, ThanhPhanDiem,
 )
 from core.state import chuyen_trang_thai_ho_so
@@ -29,8 +30,8 @@ def _authorize_component(dossier, lecturer, component):
             raise GradingValidationError("Chỉ giảng viên hướng dẫn của hồ sơ này mới được nhập điểm.")
         if dossier.trang_thai != HoSoTrangThai.CHAM_HUONG_DAN:
             raise GradingValidationError("Hồ sơ chưa đến giai đoạn chấm của giảng viên hướng dẫn.")
-        if component == ThanhPhanDiem.NOI_THUC_TAP and dossier.dot.loai != DotLoai.THUC_TAP:
-            raise GradingValidationError("Điểm nơi thực tập chỉ áp dụng cho hồ sơ thực tập.")
+        if component == ThanhPhanDiem.NOI_THUC_TAP and not dot_co_thanh_phan_diem(dossier.dot, component):
+            raise GradingValidationError("Đợt này không có thành phần điểm đơn vị thực tập.")
         return
 
     if dossier.trang_thai != HoSoTrangThai.CHO_PHAN_BIEN:
@@ -149,8 +150,8 @@ def ghi_nhan_xac_minh_noi_thuc_tap(*, ho_so_obj, giang_vien_obj, ket_qua, ghi_ch
         raise GradingValidationError("Kết quả xác minh không hợp lệ.")
     dossier = ho_so.objects.select_for_update().select_related("dot").get(pk=ho_so_obj.pk)
     _authorize_component(dossier, giang_vien_obj, ThanhPhanDiem.HUONG_DAN)
-    if dossier.dot.loai != DotLoai.THUC_TAP:
-        raise GradingValidationError("Xác minh nơi thực tập chỉ áp dụng cho hồ sơ thực tập.")
+    if not dot_co_thanh_phan_diem(dossier.dot, ThanhPhanDiem.NOI_THUC_TAP):
+        raise GradingValidationError("Xác minh nơi thực tập chỉ áp dụng cho đợt có điểm đơn vị thực tập.")
     note = (ghi_chu or "").strip()
     if not note:
         raise GradingValidationError("Vui lòng ghi chú cách thức hoặc nội dung xác minh.")

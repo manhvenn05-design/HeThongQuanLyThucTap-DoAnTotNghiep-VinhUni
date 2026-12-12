@@ -6,6 +6,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from hethong.views import quantri_view
+from hethong.thong_bao_views import mo_thong_bao_view, doc_tat_ca_thong_bao_view
 from hethong.admin_views import (
     cap_nhat_trang_thai_tai_khoan_view,
     danh_muc_quan_tri_view,
@@ -19,8 +20,10 @@ from hethong.admin_views import (
     trang_thai_khoa_view,
 )
 from organization.views import giangvien_portal_view, sinhvien_portal_view
-from accounts.views import login_view, logout_view
-from dots.views import switch_dot_view, update_batch_preset_view, update_dot_weights_view
+from accounts.views import login_view, logout_view, doi_mat_khau_view
+from dots.views import (
+    cap_nhat_lich_moc_view, switch_dot_view, tao_dot_view, update_batch_preset_view, update_dot_weights_view,
+)
 from hoso.views import (
     sprint1_dashboard,
     upload_excel_view,
@@ -37,12 +40,15 @@ urlpatterns = [
     path('', login_view, name='root_login'),
     path('login/', login_view, name='login'),
     path('logout/', logout_view, name='logout'),
+    path('doi-mat-khau/', doi_mat_khau_view, name='doi_mat_khau'),
 
     # Sprint 1 (CHUAN_BI) routes (Bảng điều khiển Trưởng khoa)
     path('sprint1/', sprint1_dashboard, name='sprint1_dashboard'),
     path('dots/switch/<int:dot_id>/', switch_dot_view, name='switch_dot'),
+    path('dot/tao-moi/', tao_dot_view, name='tao_dot'),
     path('dot/<int:dot_id>/config-preset/', update_batch_preset_view, name='update_batch_preset'),
     path('dot/<int:dot_id>/update-weights/', update_dot_weights_view, name='update_dot_weights'),
+    path('dot/<int:dot_id>/cap-nhat-moc/', cap_nhat_lich_moc_view, name='cap_nhat_lich_moc'),
     path('dot/<int:dot_id>/', sprint1_dashboard, name='sprint1_dashboard_dot'),
     path('dot/<int:dot_id>/upload-excel/', upload_excel_view, name='upload_excel'),
     path('import/<int:lan_nhap_id>/preview/', preview_excel_view, name='preview_excel'),
@@ -67,6 +73,8 @@ urlpatterns = [
 
     # Quản trị hệ thống (UC02, UC29, UC30)
     path('quantri/', quantri_view, name='quantri'),
+    path('thong-bao/<int:thong_bao_id>/mo/', mo_thong_bao_view, name='mo_thong_bao'),
+    path('thong-bao/doc-tat-ca/', doc_tat_ca_thong_bao_view, name='doc_tat_ca_thong_bao'),
     path('quantri/tai-khoan/', danh_sach_tai_khoan_view, name='quantri_accounts'),
     path('quantri/tai-khoan/tao/', tao_tai_khoan_view, name='quantri_account_create'),
     path('quantri/tai-khoan/<int:identity_id>/trang-thai/', cap_nhat_trang_thai_tai_khoan_view, name='quantri_account_status'),

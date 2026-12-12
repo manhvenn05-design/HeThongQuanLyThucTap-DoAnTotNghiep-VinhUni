@@ -339,6 +339,24 @@ class Sprint4ProgressTestCase(TestCase):
                 nguoi_xac_nhan="Người xác nhận",
             )
 
+    def test_moc_chua_mo_bao_ngay_mo_va_bi_khoa_trong_form(self):
+        from datetime import timedelta
+        from django.utils import timezone as tz
+        self.moc_dung_han.ngay_mo = tz.now() + timedelta(days=3)
+        self.moc_dung_han.han_cuoi = tz.now() + timedelta(days=10)
+        self.moc_dung_han.save(update_fields=["ngay_mo", "han_cuoi"])
+        with self.assertRaises(ProgressValidationError) as ctx:
+            sinh_vien_nop_minh_chung(
+                ho_so_obj=self.hs1,
+                moc_obj=self.moc_dung_han,
+                loai=MinhChungLoai.TIEN_DO,
+                file_name="a.pdf",
+                file_path="https://example.edu/a.pdf",
+                nguoi_thuc_hien=self.user_sv1,
+            )
+        self.assertIn("chưa mở", str(ctx.exception))
+        self.assertIn(tz.localtime(self.moc_dung_han.ngay_mo).strftime("%d/%m/%Y"), str(ctx.exception))
+
     def test_upload_file_is_saved_outside_public_media(self):
         """Tệp thật được lưu trong vùng riêng tư, không chỉ tạo đường dẫn giả trong CSDL."""
         with TemporaryDirectory() as private_root, override_settings(PRIVATE_MEDIA_ROOT=private_root):
@@ -424,14 +442,17 @@ class Sprint4ProgressTestCase(TestCase):
                 file_path="http://example.edu/evidence",
             )
 
-    def test_giay_xac_nhan_is_only_allowed_for_internship_dot(self):
-        with self.assertRaises(ProgressValidationError):
-            sinh_vien_nop_minh_chung(
-                ho_so_obj=self.hs1,
-                moc_obj=self.moc_dung_han,
-                loai=MinhChungLoai.GIAY_XAC_NHAN,
-                file_path="https://example.edu/evidence/internship-confirmation",
-            )
+    def test_giay_xac_nhan_is_accepted_for_graduation_internship_dot(self):
+        """Thực tập tốt nghiệp (DO_AN) cũng nộp giấy xác nhận của đơn vị."""
+        self.assertEqual(self.dot_thuc_hien.loai, DotLoai.DO_AN)
+        mc = sinh_vien_nop_minh_chung(
+            ho_so_obj=self.hs1,
+            moc_obj=self.moc_dung_han,
+            loai=MinhChungLoai.GIAY_XAC_NHAN,
+            file_path="https://example.edu/evidence/internship-confirmation",
+            nguoi_thuc_hien=self.user_sv1,
+        )
+        self.assertEqual(mc.loai, MinhChungLoai.GIAY_XAC_NHAN)
 
     def test_giay_xac_nhan_is_accepted_for_internship_dot(self):
         self.dot_thuc_hien.loai = DotLoai.THUC_TAP
@@ -471,13 +492,16 @@ class Sprint4ProgressTestCase(TestCase):
         self.assertEqual(ntt.ten_don_vi, "Công ty Phần mềm FPT Vinh")
         self.assertEqual(ntt.nguoi_xac_nhan, "Trần Văn Giám Đốc")
 
-    def test_sinh_vien_cannot_add_internship_details_to_thesis_dot(self):
-        with self.assertRaises(ProgressValidationError):
-            sinh_vien_cap_nhat_noi_thuc_tap(
-                ho_so_obj=self.hs1,
-                ten_don_vi="Công ty mẫu",
-                nguoi_xac_nhan="Người xác nhận",
-            )
+    def test_sinh_vien_adds_internship_details_for_graduation_internship_dot(self):
+        """Thực tập tốt nghiệp (DO_AN) cũng lưu thông tin đơn vị thực tập."""
+        self.assertEqual(self.dot_thuc_hien.loai, DotLoai.DO_AN)
+        sinh_vien_cap_nhat_noi_thuc_tap(
+            ho_so_obj=self.hs1,
+            ten_don_vi="Công ty mẫu",
+            nguoi_xac_nhan="Người xác nhận",
+            nguoi_thuc_hien=self.user_sv1,
+        )
+        self.assertTrue(thong_tin_noi_thuc_tap.objects.filter(ho_so=self.hs1, ten_don_vi="Công ty mẫu").exists())
 
     def test_sinh_vien_cap_nhat_noi_thuc_tap_thieu_thong_tin(self):
         """Tên đơn vị rỗng -> báo lỗi ProgressValidationError"""

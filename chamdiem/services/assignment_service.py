@@ -43,8 +43,10 @@ def phan_cong_phan_bien(*, dot_obj, ho_so_ids, giang_vien_obj, nguoi_phan_cong, 
     for dossier in dossiers:
         if dossier.giang_vien_huong_dan_id == giang_vien_obj.id:
             raise AssignmentValidationError("Giảng viên phản biện không được trùng với GVHD của hồ sơ.")
-        if phan_cong_cham.objects.filter(ho_so=dossier).exists():
-            raise AssignmentValidationError("Hồ sơ đã có phân công chấm; cần rà soát trước khi thay đổi.")
+        # Một hồ sơ có thể vừa có phản biện vừa có hội đồng khi cả hai thành phần có trọng số;
+        # chỉ chặn phân công trùng cùng loại.
+        if phan_cong_cham.objects.filter(ho_so=dossier, loai=PhanCongChamLoai.PHAN_BIEN).exists():
+            raise AssignmentValidationError("Hồ sơ đã có giảng viên phản biện; cần rà soát trước khi thay đổi.")
     assignments = []
     for dossier in dossiers:
         assignment = phan_cong_cham.objects.create(
@@ -83,8 +85,11 @@ def tao_hoi_dong_va_phan_cong(*, dot_obj, ten_hoi_dong, thoi_gian_bao_ve, dia_di
     if len(members) != len(member_ids):
         raise AssignmentValidationError("Mọi thành viên hội đồng phải là giảng viên thuộc khoa của đợt.")
     dossiers = _eligible_dossiers(dot_obj, ho_so_ids)
-    if any(phan_cong_cham.objects.filter(ho_so=dossier).exists() for dossier in dossiers):
-        raise AssignmentValidationError("Có hồ sơ đã được phân công chấm; cần rà soát trước khi thay đổi.")
+    if any(
+        phan_cong_cham.objects.filter(ho_so=dossier, loai=PhanCongChamLoai.HOI_DONG).exists()
+        for dossier in dossiers
+    ):
+        raise AssignmentValidationError("Có hồ sơ đã được phân công hội đồng; cần rà soát trước khi thay đổi.")
 
     council = hoi_dong.objects.create(
         dot=dot_obj, ten_hoi_dong=name,

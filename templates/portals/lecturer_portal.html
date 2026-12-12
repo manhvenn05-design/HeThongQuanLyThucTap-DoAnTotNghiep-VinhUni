@@ -125,7 +125,7 @@
                 <div class="p-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
                     <h2 class="text-sm font-bold font-heading text-slate-900 flex items-center gap-2">
                         <span class="material-symbols-outlined text-blue-600">group</span>
-                        <span>Danh Sách Sinh Viên Hướng Dẫn Của Thầy ({{ so_sv_huong_dan }}/{{ so_sv_toi_da }} Chỉ Tiêu)</span>
+                        <span>Danh Sách Sinh Viên Hướng Dẫn Của Thầy ({{ so_sv_huong_dan }}{% if so_sv_toi_da %}/{{ so_sv_toi_da }}{% endif %} Chỉ Tiêu)</span>
                     </h2>
                     <span class="text-xs text-slate-500">Bảo mật: Giảng viên không xem điểm GPA đầu vào</span>
                 </div>
@@ -262,6 +262,7 @@
                                     Mô tả: {{ item.mo_ta }}
                                 </p>
                                 {% endif %}
+                                {% include 'detai/_tep_minh_hoa.html' with ds_tep=item.tep_minh_hoa co_the_xoa=False %}
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <form method="POST" action="{% url 'detai:gvhd_phe_duyet' item.de_tai.id %}" onsubmit="return confirm('Xác nhận duyệt chốt chính thức đề tài này cho sinh viên?');">
@@ -304,9 +305,9 @@
                         {% for dt in de_tai_goi_y %}
                         <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                             <div class="flex items-center justify-between">
-                                <span class="font-mono font-bold text-blue-700">{{ dt.ma_de_tai|default:dt.ma }}</span>
+                                <span class="font-mono font-bold text-blue-700">{{ dt.ma_de_tai }}</span>
                                 <div class="flex items-center gap-2">
-                                    <span class="text-slate-500 font-semibold">Đã nhận: {{ dt.da_chon_count|default:dt.da_nhan }}/{{ dt.so_luong_toi_da|default:dt.so_sv }}</span>
+                                    <span class="text-slate-500 font-semibold">Đã nhận: {{ dt.da_chon_count }}/{{ dt.so_luong_toi_da }}</span>
                                     {% if dt.id %}
                                     <form method="POST" action="{% url 'detai:doi_trang_thai_goi_y' dt.id %}" class="inline">
                                         {% csrf_token %}
@@ -317,7 +318,7 @@
                                     {% endif %}
                                 </div>
                             </div>
-                            <p class="font-bold text-slate-900">{{ dt.ten_de_tai|default:dt.ten }}</p>
+                            <p class="font-bold text-slate-900">{{ dt.ten_de_tai }}</p>
                             {% if dt.mo_ta %}
                             <p class="text-[11px] text-slate-500 line-clamp-2">{{ dt.mo_ta }}</p>
                             {% endif %}
@@ -490,6 +491,24 @@
                     <div class="py-6 text-center text-sm text-slate-500">Chưa có hồ sơ đến giai đoạn chấm được phân công cho tài khoản này.</div>
                     {% endfor %}
                 </div>
+
+                {% if sinh_vien_chua_san_sang_cham %}
+                <div class="pt-3 border-t border-slate-200 space-y-2">
+                    <div class="flex items-center gap-2 text-xs font-bold text-slate-600 uppercase tracking-wide">
+                        <span class="material-symbols-outlined text-base text-amber-600">hourglass_top</span>
+                        <span>Sinh viên chưa thể chấm hướng dẫn ({{ sinh_vien_chua_san_sang_cham|length }})</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Phiếu chấm hướng dẫn chỉ mở sau khi sinh viên nộp báo cáo cuối.</p>
+                    <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white">
+                        {% for item in sinh_vien_chua_san_sang_cham %}
+                        <div class="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                            <span class="font-semibold text-slate-800">{{ item.ho_so.sinh_vien.nguoi_dung.ho_ten }} <span class="font-mono text-slate-400">({{ item.ho_so.sinh_vien.ma_sinh_vien }})</span></span>
+                            <span class="text-amber-800">{{ item.ly_do }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
             </div>
             {% endif %}
         </div>

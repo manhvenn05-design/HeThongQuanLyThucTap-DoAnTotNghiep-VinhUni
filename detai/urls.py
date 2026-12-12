@@ -15,6 +15,10 @@ urlpatterns = [
 
     # Sinh viên chọn hoặc đề xuất đề tài (UC13, UC14)
     path("dang-ky/", views.sinh_vien_dang_ky_de_tai_action, name="sinh_vien_dang_ky"),
+    path("huy-dang-ky/", views.sinh_vien_huy_dang_ky_de_tai_action, name="sinh_vien_huy_dang_ky"),
+    path("<int:de_tai_id>/them-tep/", views.them_tep_minh_hoa_action, name="them_tep_minh_hoa"),
+    path("tep/<int:tep_id>/", views.xem_tep_minh_hoa_view, name="xem_tep_minh_hoa"),
+    path("tep/<int:tep_id>/xoa/", views.xoa_tep_minh_hoa_action, name="xoa_tep_minh_hoa"),
 
     # GVHD thẩm định & chốt đề tài (UC15)
     path("<int:de_tai_id>/phe-duyet/", views.gvhd_phe_duyet_action, name="gvhd_phe_duyet"),

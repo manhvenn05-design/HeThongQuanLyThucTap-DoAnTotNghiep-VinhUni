@@ -58,6 +58,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'accounts.middleware.BatBuocDoiMatKhauMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -77,6 +78,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.persona_context',
                 'core.context_processors.dot_context',
+                'core.context_processors.thong_bao_context',
             ],
         },
     },
@@ -142,6 +144,13 @@ PRIVATE_MEDIA_ROOT = Path(os.getenv('PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_me
 MINH_CHUNG_MAX_UPLOAD_BYTES = int(os.getenv('MINH_CHUNG_MAX_UPLOAD_BYTES', str(25 * 1024 * 1024)))
 MINH_CHUNG_ALLOWED_EXTENSIONS = {
     '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip', '.png', '.jpg', '.jpeg', '.sql', '.txt'
+}
+
+# Tệp minh họa đề tài sinh viên gửi kèm đề xuất (ảnh, tài liệu, video ngắn). Video dài nên gửi liên kết HTTPS.
+DE_TAI_TEP_MAX_UPLOAD_BYTES = int(os.getenv('DE_TAI_TEP_MAX_UPLOAD_BYTES', str(25 * 1024 * 1024)))
+DE_TAI_TEP_TOI_DA = 5
+DE_TAI_TEP_ALLOWED_EXTENSIONS = {
+    '.jpg', '.jpeg', '.png', '.webp', '.pdf', '.doc', '.docx', '.ppt', '.pptx', '.mp4'
 }
 
 if not DEBUG:

@@ -240,6 +240,7 @@ class ChamDiemSecurityTestCase(TestCase):
             )
 
     def test_verification_requires_note_and_date_and_marks_suspicion_reason(self):
+        dot_trong_so.objects.create(dot=self.dot_obj, thanh_phan=ThanhPhanDiem.NOI_THUC_TAP, trong_so=Decimal("25"))
         self.hs.giang_vien_huong_dan = self.gv1
         self.hs.trang_thai = HoSoTrangThai.CHAM_HUONG_DAN
         self.hs.save(update_fields=["giang_vien_huong_dan", "trang_thai"])
@@ -283,12 +284,61 @@ class ChamDiemSecurityTestCase(TestCase):
             username=self.user_dean.ma_dinh_danh_cong,
             email="dean-dashboard@example.test", password="test-password",
         )
+        dot_trong_so.objects.create(dot=self.dot_obj, thanh_phan=ThanhPhanDiem.HUONG_DAN, trong_so=Decimal("40"))
+        dot_trong_so.objects.create(dot=self.dot_obj, thanh_phan=ThanhPhanDiem.PHAN_BIEN, trong_so=Decimal("20"))
+        dot_trong_so.objects.create(dot=self.dot_obj, thanh_phan=ThanhPhanDiem.HOI_DONG, trong_so=Decimal("40"))
         client = Client()
         client.force_login(admin_user)
         response = client.get(reverse("chamdiem:dashboard_dot", args=[self.dot_obj.id]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Phân công giảng viên phản biện")
         self.assertContains(response, "Tạo hội đồng bảo vệ")
+
+    def test_dean_dashboard_hides_council_section_when_batch_has_no_council_weight(self):
+        admin_user = User.objects.create_superuser(
+            username=self.user_dean.ma_dinh_danh_cong,
+            email="dean-dashboard-pb@example.test", password="test-password",
+        )
+        dot_trong_so.objects.create(dot=self.dot_obj, thanh_phan=ThanhPhanDiem.HUONG_DAN, trong_so=Decimal("40"))
+        dot_trong_so.objects.create(dot=self.dot_obj, thanh_phan=ThanhPhanDiem.NOI_THUC_TAP, trong_so=Decimal("30"))
+        dot_trong_so.objects.create(dot=self.dot_obj, thanh_phan=ThanhPhanDiem.PHAN_BIEN, trong_so=Decimal("30"))
+        client = Client()
+        client.force_login(admin_user)
+        response = client.get(reverse("chamdiem:dashboard_dot", args=[self.dot_obj.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Phân công giảng viên phản biện")
+        self.assertNotContains(response, "Tạo hội đồng bảo vệ")
+
+    def test_dossier_with_reviewer_can_still_be_assigned_to_council(self):
+        """Đồ án có cả trọng số PB và HĐ: đã có GVPB vẫn phải xếp được hội đồng."""
+        self.hs.giang_vien_huong_dan = self.gv1
+        self.hs.save(update_fields=["giang_vien_huong_dan"])
+        phan_cong_phan_bien(
+            dot_obj=self.dot_obj, ho_so_ids=[self.hs.id],
+            giang_vien_obj=self.gv2, nguoi_phan_cong=self.user_dean,
+        )
+        council, assignments = tao_hoi_dong_va_phan_cong(
+            dot_obj=self.dot_obj, ten_hoi_dong="Hội đồng sau phản biện",
+            thoi_gian_bao_ve=timezone.now() + timezone.timedelta(days=2),
+            dia_diem="Phòng B",
+            giang_vien_ids=[self.gv1.id, self.gv2.id], ho_so_ids=[self.hs.id],
+            nguoi_phan_cong=self.user_dean,
+        )
+        self.assertEqual(len(assignments), 1)
+        # Không được phân công phản biện lần hai, cũng không được xếp hội đồng lần hai.
+        with self.assertRaises(AssignmentValidationError):
+            phan_cong_phan_bien(
+                dot_obj=self.dot_obj, ho_so_ids=[self.hs.id],
+                giang_vien_obj=self.gv2, nguoi_phan_cong=self.user_dean,
+            )
+        with self.assertRaises(AssignmentValidationError):
+            tao_hoi_dong_va_phan_cong(
+                dot_obj=self.dot_obj, ten_hoi_dong="Hội đồng trùng",
+                thoi_gian_bao_ve=timezone.now() + timezone.timedelta(days=3),
+                dia_diem="Phòng C",
+                giang_vien_ids=[self.gv1.id, self.gv2.id], ho_so_ids=[self.hs.id],
+                nguoi_phan_cong=self.user_dean,
+            )
 
     def test_lecturer_reviewer_and_council_tabs_render_only_real_assignments(self):
         self.hs.giang_vien_huong_dan = self.gv1
@@ -415,6 +465,9 @@ class FinalReportSubmissionTestCase(TestCase):
             trang_thai=DotTrangThai.THUC_HIEN,
             nguoi_tao=self.dean_identity,
         )
+        # Thực tập chuyên ngành: GVHD 50% + đơn vị thực tập 50% (xác minh nơi thực tập áp dụng).
+        dot_trong_so.objects.create(dot=self.batch, thanh_phan=ThanhPhanDiem.HUONG_DAN, trong_so=Decimal("50"))
+        dot_trong_so.objects.create(dot=self.batch, thanh_phan=ThanhPhanDiem.NOI_THUC_TAP, trong_so=Decimal("50"))
         self.dossier = ho_so.objects.create(
             dot=self.batch,
             sinh_vien=self.student,
@@ -468,6 +521,17 @@ class FinalReportSubmissionTestCase(TestCase):
         self.assertFalse(self.dossier.cac_lan_nop_minh_chung.exists())
         self.dossier.refresh_from_db()
         self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.DANG_THUC_HIEN)
+
+    def test_final_report_is_accepted_while_batch_is_grading(self):
+        """Đặc tả 5.1: báo cáo cuối vẫn nộp được khi đợt đã sang CHAM_DIEM."""
+        self.batch.trang_thai = DotTrangThai.CHAM_DIEM
+        self.batch.save(update_fields=["trang_thai"])
+        with self.settings(PRIVATE_MEDIA_ROOT=self.private_root.name):
+            sinh_vien_nop_bao_cao_cuoi(
+                self.dossier, self._upload(), self.student_identity, "127.0.0.1"
+            )
+        self.dossier.refresh_from_db()
+        self.assertEqual(self.dossier.trang_thai, HoSoTrangThai.CHAM_HUONG_DAN)
 
     def test_final_report_requires_configured_milestone(self):
         self.milestone.delete()

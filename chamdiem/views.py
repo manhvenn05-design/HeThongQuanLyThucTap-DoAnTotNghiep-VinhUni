@@ -9,6 +9,7 @@ from django.utils import timezone
 from accounts.decorators import role_required
 from accounts.permissions import require_dean_for_dot, require_student_identity, require_lecturer_identity
 from dots.models import dot
+from dots.selectors import lay_dot_cho_truong_khoa
 from hoso.models import ho_so
 from organization.selectors import get_current_student, get_current_lecturer
 from core.constants import DotTrangThai
@@ -25,9 +26,7 @@ def sprint5_dashboard_view(request, dot_id=None):
     if dot_id is not None:
         current_dot = get_object_or_404(dot, id=dot_id)
     else:
-        current_dot = dot.objects.filter(trang_thai=DotTrangThai.CHAM_DIEM).order_by("-id").first()
-        if current_dot is None:
-            current_dot = dot.objects.order_by("-id").first()
+        current_dot = lay_dot_cho_truong_khoa(request, None, [DotTrangThai.CHAM_DIEM])
 
     if current_dot:
         require_dean_for_dot(request.user, current_dot)
