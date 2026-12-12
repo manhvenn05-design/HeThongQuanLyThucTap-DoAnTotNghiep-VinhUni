@@ -82,3 +82,56 @@ class de_tai(models.Model):
 
     def __str__(self):
         return f"{self.ten_de_tai} ({self.ho_so.sinh_vien.ma_sinh_vien}) - [{self.get_trang_thai_display()}]"
+
+
+class tep_minh_hoa_de_tai(models.Model):
+    """Tệp hoặc liên kết minh họa sinh viên gửi kèm đề tài để GVHD xem trước khi chốt (UC14, UC15)."""
+    id = models.BigAutoField(primary_key=True, verbose_name="ID")
+    de_tai = models.ForeignKey(
+        de_tai,
+        on_delete=models.CASCADE,
+        related_name="cac_tep_minh_hoa",
+        verbose_name="Thuộc đề tài"
+    )
+    ten_tep = models.CharField(max_length=255, verbose_name="Tên tệp gốc hoặc tiêu đề liên kết")
+    duong_dan = models.CharField(
+        max_length=500,
+        verbose_name="Đường dẫn lưu trong vùng riêng tư hoặc liên kết HTTPS"
+    )
+    loai_mime = models.CharField(max_length=100, verbose_name="Định dạng tệp (MIME type)")
+    kich_thuoc = models.BigIntegerField(default=0, verbose_name="Kích thước (bytes); 0 với liên kết")
+    nguoi_tai = models.ForeignKey(
+        'accounts.nguoi_dung',
+        on_delete=models.PROTECT,
+        related_name="cac_tep_minh_hoa_de_tai",
+        verbose_name="Người tải lên"
+    )
+    ngay_tai = models.DateTimeField(default=timezone.now, verbose_name="Thời điểm tải lên")
+
+    class Meta:
+        db_table = "tep_minh_hoa_de_tai"
+        verbose_name = "Tệp minh họa đề tài"
+        verbose_name_plural = "Các tệp minh họa đề tài"
+        ordering = ["ngay_tai", "id"]
+
+    @property
+    def la_lien_ket_ngoai(self):
+        return self.duong_dan.startswith("https://")
+
+    @property
+    def duoi_tep(self):
+        from pathlib import PurePosixPath
+        return PurePosixPath(self.ten_tep.replace("\\", "/")).suffix.lower()
+
+    @property
+    def kieu_hien_thi(self):
+        """Nhóm hiển thị cho giao diện: anh / pdf / video / lien_ket / tai_ve."""
+        if self.la_lien_ket_ngoai:
+            return "lien_ket"
+        return {
+            ".jpg": "anh", ".jpeg": "anh", ".png": "anh", ".webp": "anh",
+            ".pdf": "pdf", ".mp4": "video",
+        }.get(self.duoi_tep, "tai_ve")
+
+    def __str__(self):
+        return f"{self.ten_tep} ({self.kich_thuoc} bytes)"

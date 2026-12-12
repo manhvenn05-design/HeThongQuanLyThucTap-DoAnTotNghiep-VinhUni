@@ -20,6 +20,9 @@ def chuyen_trang_thai_dot(dot_obj, trang_thai_moi, nguoi_thuc_hien, ly_do="", ip
     Chuyển trạng thái của một đợt thực tập / đồ án.
     Kiểm tra tiền điều kiện chặt chẽ và tự động ghi log vào nhat_ky_he_thong.
     """
+    original_dot_obj = dot_obj
+    from dots.models import dot
+    dot_obj = dot.objects.select_for_update().get(pk=dot_obj.pk)
     trang_thai_cu = dot_obj.trang_thai
     if trang_thai_cu == trang_thai_moi:
         return dot_obj
@@ -56,6 +59,7 @@ def chuyen_trang_thai_dot(dot_obj, trang_thai_moi, nguoi_thuc_hien, ly_do="", ip
     # 2. Cập nhật trạng thái
     dot_obj.trang_thai = trang_thai_moi
     dot_obj.save(update_fields=["trang_thai"])
+    original_dot_obj.trang_thai = trang_thai_moi
 
     # 3. Ghi nhật ký hệ thống
     nhat_ky_he_thong.objects.create(
@@ -68,7 +72,7 @@ def chuyen_trang_thai_dot(dot_obj, trang_thai_moi, nguoi_thuc_hien, ly_do="", ip
         thoi_gian=timezone.now()
     )
 
-    return dot_obj
+    return original_dot_obj
 
 
 @transaction.atomic
@@ -77,25 +81,36 @@ def chuyen_trang_thai_ho_so(ho_so_obj, trang_thai_moi, nguoi_thuc_hien, ly_do=""
     Chuyển trạng thái của một hồ sơ sinh viên.
     Tự động cập nhật ngay_cap_nhat và ghi nhật ký hệ thống (không ghi điểm số).
     """
+    original_ho_so_obj = ho_so_obj
+    from hoso.models import ho_so
+    ho_so_obj = ho_so.objects.select_for_update().get(pk=ho_so_obj.pk)
     trang_thai_cu = ho_so_obj.trang_thai
     if trang_thai_cu == trang_thai_moi:
         return ho_so_obj
 
-    # Danh sách thứ tự trạng thái cho phép
-    ds_trang_thai = [
-        HoSoTrangThai.TRONG_DANH_SACH,
-        HoSoTrangThai.CHO_XAC_NHAN,
-        HoSoTrangThai.CHO_CHOT_DE_TAI,
-        HoSoTrangThai.DANG_THUC_HIEN,
-        HoSoTrangThai.CHAM_HUONG_DAN,
-        HoSoTrangThai.CHO_PHAN_BIEN,
-        HoSoTrangThai.HOAN_TAT,
-    ]
+    cac_trang_thai_hop_le = {
+        HoSoTrangThai.TRONG_DANH_SACH: {HoSoTrangThai.CHO_XAC_NHAN},
+        HoSoTrangThai.CHO_XAC_NHAN: {
+            HoSoTrangThai.TRONG_DANH_SACH,
+            HoSoTrangThai.CHO_CHOT_DE_TAI,
+        },
+        HoSoTrangThai.CHO_CHOT_DE_TAI: {HoSoTrangThai.DANG_THUC_HIEN},
+        HoSoTrangThai.DANG_THUC_HIEN: {HoSoTrangThai.CHAM_HUONG_DAN},
+        HoSoTrangThai.CHAM_HUONG_DAN: {HoSoTrangThai.CHO_PHAN_BIEN},
+        HoSoTrangThai.CHO_PHAN_BIEN: {HoSoTrangThai.HOAN_TAT},
+        HoSoTrangThai.HOAN_TAT: set(),
+    }
+    if trang_thai_moi not in cac_trang_thai_hop_le.get(trang_thai_cu, set()):
+        raise StateTransitionError(
+            f"Chuyển trạng thái hồ sơ không hợp lệ: từ [{trang_thai_cu}] sang [{trang_thai_moi}]."
+        )
 
     # Cập nhật trạng thái
     ho_so_obj.trang_thai = trang_thai_moi
     ho_so_obj.ngay_cap_nhat = timezone.now()
     ho_so_obj.save(update_fields=["trang_thai", "ngay_cap_nhat"])
+    original_ho_so_obj.trang_thai = ho_so_obj.trang_thai
+    original_ho_so_obj.ngay_cap_nhat = ho_so_obj.ngay_cap_nhat
 
     # Ghi nhật ký hệ thống
     nhat_ky_he_thong.objects.create(
@@ -108,4 +123,4 @@ def chuyen_trang_thai_ho_so(ho_so_obj, trang_thai_moi, nguoi_thuc_hien, ly_do=""
         thoi_gian=timezone.now()
     )
 
-    return ho_so_obj
+    return original_ho_so_obj

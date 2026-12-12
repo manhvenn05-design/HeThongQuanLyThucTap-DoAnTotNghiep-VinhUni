@@ -96,6 +96,10 @@ class tep_dinh_kem(models.Model):
         verbose_name = "Tệp đính kèm"
         verbose_name_plural = "Các tệp đính kèm"
 
+    @property
+    def la_lien_ket_ngoai(self):
+        return self.duong_dan.startswith("https://")
+
     def __str__(self):
         return f"{self.ten_tep} ({self.kich_thuoc} bytes)"
 

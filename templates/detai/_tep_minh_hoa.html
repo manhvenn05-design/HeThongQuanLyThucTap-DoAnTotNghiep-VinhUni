@@ -1,0 +1,42 @@
+{% comment %}
+Danh sách tệp minh họa đề tài. Tham số: ds_tep (list), co_the_xoa (bool, chỉ sinh viên chủ đề tài).
+Ảnh hiển thị ảnh thu nhỏ; PDF, video, liên kết mở tab mới; Word/PowerPoint tải về.
+{% endcomment %}
+{% if ds_tep %}
+<div class="space-y-1.5">
+    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Tệp minh họa ({{ ds_tep|length }})</div>
+    <div class="flex flex-wrap gap-2">
+        {% for tep in ds_tep %}
+        <div class="group relative flex items-center gap-2 p-1.5 pr-2.5 bg-white border border-slate-200 rounded-xl text-xs max-w-[260px]">
+            {% if tep.kieu_hien_thi == 'anh' %}
+            <a href="{% url 'detai:xem_tep_minh_hoa' tep.id %}" target="_blank" rel="noopener" title="Xem ảnh">
+                <img src="{% url 'detai:xem_tep_minh_hoa' tep.id %}" alt="{{ tep.ten_tep }}" loading="lazy" class="w-14 h-14 object-cover rounded-lg border border-slate-200">
+            </a>
+            {% else %}
+            <span class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0
+                {% if tep.kieu_hien_thi == 'pdf' %}bg-rose-50 text-rose-600{% elif tep.kieu_hien_thi == 'video' %}bg-violet-50 text-violet-600{% elif tep.kieu_hien_thi == 'lien_ket' %}bg-sky-50 text-sky-600{% else %}bg-blue-50 text-blue-600{% endif %}">
+                <span class="material-symbols-outlined text-xl">{% if tep.kieu_hien_thi == 'pdf' %}picture_as_pdf{% elif tep.kieu_hien_thi == 'video' %}movie{% elif tep.kieu_hien_thi == 'lien_ket' %}link{% else %}description{% endif %}</span>
+            </span>
+            {% endif %}
+            <div class="min-w-0">
+                {% if tep.la_lien_ket_ngoai %}
+                <a href="{{ tep.duong_dan }}" target="_blank" rel="noopener noreferrer" class="block font-semibold text-blue-700 hover:underline truncate" title="{{ tep.duong_dan }}">{{ tep.ten_tep }}</a>
+                <span class="text-[10px] text-slate-400">Liên kết ngoài</span>
+                {% else %}
+                <a href="{% url 'detai:xem_tep_minh_hoa' tep.id %}" target="_blank" rel="noopener" class="block font-semibold text-blue-700 hover:underline truncate" title="{{ tep.ten_tep }}">{{ tep.ten_tep }}</a>
+                <span class="text-[10px] text-slate-400">{{ tep.kich_thuoc|filesizeformat }} · {% if tep.kieu_hien_thi == 'tai_ve' %}Tải về{% else %}Xem trực tiếp{% endif %}</span>
+                {% endif %}
+            </div>
+            {% if co_the_xoa %}
+            <form method="POST" action="{% url 'detai:xoa_tep_minh_hoa' tep.id %}" onsubmit="return confirm('Xóa tệp minh họa này?');" class="ml-1">
+                {% csrf_token %}
+                <button type="submit" title="Xóa tệp" class="text-slate-400 hover:text-rose-600 cursor-pointer">
+                    <span class="material-symbols-outlined text-base">close</span>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

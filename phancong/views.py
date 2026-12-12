@@ -6,7 +6,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.views.decorators.http import require_POST, require_http_methods
 from django.http import HttpResponse, Http404
+from django.core.exceptions import PermissionDenied
+from accounts.decorators import role_required
+from accounts.permissions import require_dean_for_dot, require_lecturer_identity
 from dots.models import dot
+from dots.selectors import lay_dot_cho_truong_khoa
 from organization.models import giang_vien
 from hoso.models import ho_so
 from phancong.models import ban_phan_cong, phan_cong_huong_dan
@@ -27,38 +31,31 @@ from phancong.services.allocation_service import (
     cong_bo_danh_sach_chinh_thuc,
 )
 from phancong.services.excel_export import xuat_excel_du_thao_phan_cong
+from phancong.services.tai_khoan_export import xuat_tai_khoan_sinh_vien
+from accounts.selectors import get_nguoi_dung_for_user
 from core.state import chuyen_trang_thai_dot, StateTransitionError
 
 
 def _lay_nguoi_thuc_hien(request, dot_obj):
-    """Lấy user thực hiện từ request hoặc fallback người tạo đợt nếu chưa login"""
-    if request.user.is_authenticated:
-        return request.user
-    return dot_obj.nguoi_tao
+    """Lấy người thao tác thực tế; không ghi nhận người tạo đợt thay người dùng."""
+    identity = get_nguoi_dung_for_user(request.user)
+    if not identity:
+        raise PermissionDenied("Tài khoản cần được liên kết với hồ sơ người dùng trước khi thao tác.")
+    return identity
 
 
+@role_required("dean")
 def sprint2_dashboard_view(request, dot_id=None):
     """Màn hình chính Sprint 2: Bảng điều khiển phân công hướng dẫn (Dành cho Trưởng khoa)"""
-    dot_obj = lay_dot_phan_cong(dot_id)
+    dot_obj = lay_dot_cho_truong_khoa(
+        request, dot_id, [DotTrangThai.PHAN_CONG, DotTrangThai.CHUAN_BI, DotTrangThai.CHOT_DE_TAI]
+    )
     if not dot_obj:
-        messages.error(request, "Chưa có đợt thực tập / đồ án nào trong hệ thống!")
-        return redirect("/dots/")
-
-    # Tự động nâng trạng thái từ CHUAN_BI lên PHAN_CONG nếu đợt đã có hồ sơ và đang xem Sprint 2
-    if dot_obj.trang_thai == DotTrangThai.CHUAN_BI and dot_obj.cac_ho_so.exists():
-        try:
-            nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
-            chuyen_trang_thai_dot(
-                dot_obj=dot_obj,
-                trang_thai_moi=DotTrangThai.PHAN_CONG,
-                nguoi_thuc_hien=nguoi_dung,
-                ly_do="Khởi động Phân công Hướng dẫn"
-            )
-        except Exception:
-            pass
-
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
-    bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
+        if dot_id:
+            raise Http404("Không tìm thấy đợt được yêu cầu.")
+        return redirect("sprint1_dashboard")
+    require_dean_for_dot(request.user, dot_obj)
+    bpc = ban_phan_cong.objects.filter(dot=dot_obj).order_by("-id").first()
 
     bo_mon_id = request.GET.get("bo_mon")
     bo_mon_id = int(bo_mon_id) if bo_mon_id and bo_mon_id.isdigit() else None
@@ -81,11 +78,12 @@ def sprint2_dashboard_view(request, dot_id=None):
     return render(request, "sprint2/dashboard.html", context_data)
 
 
+@role_required("dean")
 @require_POST
 def chay_snake_draft_action(request, dot_id):
     """Kích hoạt thuật toán Snake-draft chia đều theo GPA (UC07, UC08)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     if bpc.trang_thai == BanPhanCongTrangThai.DA_CONG_BO:
@@ -94,19 +92,24 @@ def chay_snake_draft_action(request, dot_id):
 
     try:
         ip = request.META.get("REMOTE_ADDR")
+        da_gui = bpc.trang_thai == BanPhanCongTrangThai.DA_GUI
         so_luong = thuat_toan_snake_draft(dot_obj, bpc, nguoi_dung, ip)
-        messages.success(request, f"Đã áp dụng thành công thuật toán Snake-draft chia đều {so_luong} sinh viên cho các giảng viên!")
+        if da_gui:
+            messages.success(request, f"Đã phân bổ lại {so_luong} sinh viên chưa có giảng viên và gửi ngay cho giảng viên mới xác nhận. Các phân công đang chờ hoặc đã được đồng ý được giữ nguyên.")
+        else:
+            messages.success(request, f"Đã áp dụng thành công thuật toán Snake-draft chia đều {so_luong} sinh viên cho các giảng viên!")
     except Exception as e:
         messages.error(request, f"Lỗi khi chạy thuật toán phân công: {str(e)}")
 
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def gan_thu_cong_action(request, dot_id):
     """Trưởng khoa ghép thủ công một sinh viên cho giảng viên"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     ho_so_id = request.POST.get("ho_so_id")
@@ -119,23 +122,23 @@ def gan_thu_cong_action(request, dot_id):
     try:
         ip = request.META.get("REMOTE_ADDR")
         pc = gan_sinh_vien_thu_cong(bpc, int(ho_so_id), int(giang_vien_id), nguoi_dung, ip)
-        messages.success(request, f"Đã gán thành công sinh viên {pc.ho_so.sinh_vien.nguoi_dung.ho_ten} cho {pc.giang_vien.nguoi_dung.ho_ten}!")
+        if pc.trang_thai == PhanCongHuongDanTrangThai.CHO_XAC_NHAN:
+            messages.success(request, f"Đã phân công lại sinh viên {pc.ho_so.sinh_vien.nguoi_dung.ho_ten} cho {pc.giang_vien.nguoi_dung.ho_ten} và gửi giảng viên xác nhận.")
+        else:
+            messages.success(request, f"Đã gán thành công sinh viên {pc.ho_so.sinh_vien.nguoi_dung.ho_ten} cho {pc.giang_vien.nguoi_dung.ho_ten}!")
     except Exception as e:
         messages.error(request, f"Không thể gán thủ công: {str(e)}")
 
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def xoa_phan_cong_action(request, dot_id, ho_so_id):
     """Gỡ sinh viên khỏi giảng viên để trả về danh sách chưa phân công"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
-
-    if bpc.trang_thai == BanPhanCongTrangThai.DA_CONG_BO:
-        messages.error(request, "Danh sách đã công bố chính thức, không thể gỡ phân công!")
-        return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
     try:
         ip = request.META.get("REMOTE_ADDR")
@@ -147,28 +150,30 @@ def xoa_phan_cong_action(request, dot_id, ho_so_id):
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def gui_ban_phan_cong_action(request, dot_id):
     """Trưởng khoa gửi bản phân công cho toàn thể GVHD xác nhận (UC07)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     try:
         ip = request.META.get("REMOTE_ADDR")
         so_gv = gui_ban_phan_cong_cho_giang_vien(bpc, nguoi_dung, ip)
-        messages.success(request, f"Đã gửi bản phân công thành công tới {so_gv} giảng viên để xác nhận tiếp nhận sinh viên!")
+        messages.success(request, f"Đã gửi phân công tới {so_gv} giảng viên để xác nhận tiếp nhận sinh viên!")
     except Exception as e:
         messages.error(request, f"Không thể gửi bản phân công: {str(e)}")
 
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 @require_POST
 def cong_bo_chinh_thuc_action(request, dot_id):
     """Trưởng khoa công bố danh sách phân công chính thức (UC09)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
 
     try:
@@ -181,17 +186,38 @@ def cong_bo_chinh_thuc_action(request, dot_id):
     return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
 
+@role_required("dean")
 def xuat_excel_du_thao_action(request, dot_id):
     """Tải file Excel dự thảo phân công hướng dẫn (UC08)"""
     dot_obj = get_object_or_404(dot, id=dot_id)
-    nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
     bpc = lay_hoac_khoi_tao_ban_phan_cong(dot_obj, nguoi_dung)
     return xuat_excel_du_thao_phan_cong(bpc)
 
 
+@role_required("dean")
+@require_POST
+def xuat_tai_khoan_sinh_vien_action(request, dot_id):
+    """Sau khi công bố: cấp mật khẩu tạm cho sinh viên chưa tự đặt mật khẩu và tải file theo GVHD."""
+    dot_obj = get_object_or_404(dot, id=dot_id)
+    nguoi_dung = require_dean_for_dot(request.user, dot_obj)
+    bpc = ban_phan_cong.objects.filter(dot=dot_obj).order_by("-id").first()
+    if not bpc:
+        messages.error(request, "Đợt chưa có bản phân công.")
+        return redirect("phancong:dashboard_dot", dot_id=dot_id)
+    try:
+        return xuat_tai_khoan_sinh_vien(bpc, nguoi_thuc_hien=nguoi_dung, ip_address=request.META.get("REMOTE_ADDR"))
+    except ValueError as e:
+        messages.error(request, str(e))
+        return redirect("phancong:dashboard_dot", dot_id=dot_id)
+
+
+@role_required("lecturer")
 def xac_nhan_giang_vien_view(request, gv_id, dot_id=None):
     """Giao diện dành cho Giảng viên xác nhận hoặc từ chối sinh viên được phân công (UC10)"""
     try:
+        gv = get_object_or_404(giang_vien, id=gv_id)
+        require_lecturer_identity(request.user, gv)
         context_data = lay_danh_sach_xac_nhan_cho_giang_vien(gv_id, dot_id)
         context_data["active_sprint"] = 2
         context_data["current_dot"] = context_data.get("dot")
@@ -202,10 +228,12 @@ def xac_nhan_giang_vien_view(request, gv_id, dot_id=None):
     return render(request, "sprint2/lecturer_confirm.html", context_data)
 
 
+@role_required("lecturer")
 @require_POST
 def gv_dong_y_tat_ca_action(request, gv_id, dot_id):
     """Giảng viên bấm nút Đồng ý tất cả sinh viên được phân công"""
     gv = get_object_or_404(giang_vien, id=gv_id)
+    require_lecturer_identity(request.user, gv)
     dot_obj = get_object_or_404(dot, id=dot_id)
     bpc = get_object_or_404(ban_phan_cong, dot=dot_obj)
     nguoi_dung = _lay_nguoi_thuc_hien(request, dot_obj)
@@ -220,10 +248,12 @@ def gv_dong_y_tat_ca_action(request, gv_id, dot_id):
     return redirect("phancong:xac_nhan_giang_vien_dot", gv_id=gv_id, dot_id=dot_id)
 
 
+@role_required("lecturer")
 @require_POST
 def gv_phan_hoi_don_le_action(request, gv_id, pc_id):
     """Giảng viên đồng ý hoặc từ chối từng sinh viên"""
     pc = get_object_or_404(phan_cong_huong_dan, id=pc_id, giang_vien_id=gv_id)
+    require_lecturer_identity(request.user, pc.giang_vien)
     dot_id = pc.ban_phan_cong.dot_id
     nguoi_dung = _lay_nguoi_thuc_hien(request, pc.ban_phan_cong.dot)
 

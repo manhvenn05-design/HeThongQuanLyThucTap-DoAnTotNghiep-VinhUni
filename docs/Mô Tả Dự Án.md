@@ -10,6 +10,7 @@
 1. **Thứ tự ưu tiên khi có mâu thuẫn:** (1) mục 5 vòng đời và mục 7 quy tắc nghiệp vụ; (2) mục 10 CSDL; (3) mục 6 use case; (4) mục 13 màn hình; (5) các tài liệu khác của người dùng (sơ đồ, sprint giao diện). Nếu sprint giao diện của người dùng mâu thuẫn với tài liệu này, **dừng lại và hỏi**, không tự chọn.
 2. **Không tự thêm tính năng** ngoài 31 use case ở mục 6. Mục 2 liệt kê những gì nằm ngoài phạm vi.
 3. **Không đổi tên** bảng, cột, giá trị liệt kê (enum), mã trạng thái. Tên bảng và cột viết tiếng Việt không dấu, dạng `snake_case`, giữ đúng như mục 10 và 11.
+   Chỉ bổ sung cột khi đặc tả nghiệp vụ cần mà schema hiện tại không thể biểu diễn an toàn; cập nhật mục 10, giữ dữ liệu cũ, tạo migration Django cộng dồn và kiểm tra trên CSDL thử nghiệm trước khi áp dụng.
 4. Khi gặp điểm chưa rõ, dùng giá trị mặc định ghi ở mục 19 và đánh dấu trong code bằng comment `# ASSUMPTION: ...`. Không im lặng chọn một cách khác.
 5. **Quy tắc bất di bất dịch (không bao giờ vi phạm):**
    - Không lưu mật khẩu của cổng sinh viên USMART ở bất kỳ đâu (CSDL, log, session).
@@ -38,7 +39,7 @@
 5. Sinh viên chọn đề tài GVHD đưa ra hoặc tự đề xuất; GVHD chốt hoặc trả lại.
 6. Giai đoạn thực hiện: sinh viên nộp **minh chứng tiến độ** theo mốc; GVHD nhận xét; trưởng khoa theo dõi.
 7. Sinh viên nộp báo cáo/khóa luận cuối. GVHD chấm điểm hướng dẫn và nhập điểm nơi thực tập (đối chiếu bản gốc có dấu, có thể xác minh với nơi thực tập).
-8. Trưởng khoa phân công **phản biện** (hoặc **hội đồng** với đồ án); người chấm nhập điểm.
+8. Trưởng khoa phân công **phản biện** và/hoặc **hội đồng** theo thành phần điểm của đợt (Thực tập tốt nghiệp mặc định chấm hội đồng); người chấm nhập điểm.
 9. Hệ thống tính **điểm cuối theo trọng số** của đợt; trưởng khoa tổng hợp, **chốt và lưu hồ sơ**; sinh viên xem kết quả.
 
 **Mục tiêu thiết kế:** ít bước, hướng theo "việc đang chờ tôi", minh bạch trạng thái, làm hàng loạt, giảm nhập tay, chống gian lận điểm nơi thực tập, hệ thống dùng được cho nhiều khoa/trường (cấu hình theo đợt, không cứng hóa quy trình).
@@ -200,7 +201,7 @@ Mỗi use case: tác nhân, điều kiện trước, kết quả, bảng dữ li
 |---|---|---|---|---|---|
 | UC01 | Đăng nhập bằng tài khoản cổng | Tất cả; USMART | Người dùng có trong `nguoi_dung` (từ danh sách hoặc quản trị) | Tạo phiên; chuyển vào màn đầu theo vai trò. Lần đầu: lưu `tai_khoan_lien_ket`. Không có tài khoản/đợt: màn "Bạn chưa thuộc đợt này" | nguoi_dung, tai_khoan_lien_ket, nhat_ky_he_thong |
 | UC02 | Xem thông báo | Tất cả | Đã đăng nhập | Chuông cố định mọi màn; bấm thông báo → màn xử lý; đánh dấu đã đọc | thong_bao |
-| UC03 | Mở đợt và cấu hình đợt | TKhoa | Có quyền khoa | Tạo `dot` (CHUAN_BI) + mốc + trọng số; tổng trọng số = 100; `hinh_thuc_cham = HOI_DONG` chỉ khi `loai = DO_AN` | dot, dot_moc_thoi_gian, dot_trong_so |
+| UC03 | Mở đợt và cấu hình đợt | TKhoa | Có quyền khoa | Tạo `dot` (CHUAN_BI) theo mẫu 13 tuần (1 học kỳ) của loại đợt hoặc tùy chỉnh số tuần (6–24) → 6 mốc + trọng số mặc định; Trưởng khoa chỉnh từng mốc (đến trước HOAN_TAT) và trọng số; tổng trọng số = 100; `hinh_thuc_cham = HOI_DONG` chỉ khi `loai = DO_AN` (Thực tập tốt nghiệp) | dot, dot_moc_thoi_gian, dot_trong_so |
 | UC04 | Tải file danh sách lên | TKhoa | Đợt CHUAN_BI. «include» UC05 | Bóc tách file Excel (mã SV, họ tên, lớp, [điểm]); tạo `lan_nhap_danh_sach` XEM_TRUOC | lan_nhap_danh_sach, dong_nhap_danh_sach |
 | UC05 | Xem trước và xác nhận danh sách | TKhoa | Có lần nhập XEM_TRUOC | Sửa/bỏ dòng lỗi; xác nhận → tạo/ cập nhật `nguoi_dung` (CHUA_KICH_HOAT), `sinh_vien`, `ho_so` TRONG_DANH_SACH | ho_so, sinh_vien, nguoi_dung |
 | UC06 | Lấy điểm TB tích lũy từ USMART | TKhoa; USMART | Danh sách đã xác nhận | Lưu `diem_dau_vao` (hệ 4 + tín chỉ), một lần, ghi ngày; thiếu → nguồn KHONG_CO; báo "N sinh viên, M có điểm, K chưa có" | diem_dau_vao, lan_lay_diem |
@@ -211,18 +212,18 @@ Mỗi use case: tác nhân, điều kiện trước, kết quả, bảng dữ li
 | UC11 | Xem giảng viên hướng dẫn | SV | Ban `DA_CONG_BO` | Hiển thị GVHD; trước đó "Chưa có giảng viên hướng dẫn" | ho_so |
 | UC12 | Đưa ra đề tài | HD | Đợt CHOT_DE_TAI; tùy chọn | Tạo `de_tai_goi_y` (MO/DONG, số lượng tối đa) | de_tai_goi_y |
 | UC13 | Chọn đề tài giảng viên đưa ra | SV | Hồ sơ CHO_CHOT_DE_TAI, chưa có đề tài CHO_CHOT/DA_CHOT | `de_tai` nguồn GV_DUA_RA, CHO_CHOT; kiểm tra còn chỗ; thông báo HD | de_tai |
-| UC14 | Đề xuất đề tài mới | SV | Như UC13 | `de_tai` nguồn SV_DE_XUAT, CHO_CHOT | de_tai |
+| UC14 | Đề xuất đề tài mới | SV | Như UC13 | `de_tai` nguồn SV_DE_XUAT, CHO_CHOT. Khi đề tài còn CHO_CHOT, SV được hủy để chọn/đề xuất lại (xóa dòng chờ duyệt, trả chỗ đề tài gợi ý, thông báo HD). SV gửi kèm tối đa 5 tệp/liên kết minh họa (ảnh, PDF, Word, PowerPoint, mp4 ≤ 25 MB, liên kết HTTPS) để HD xem trước khi chốt; khóa khi đã chốt | de_tai, tep_minh_hoa_de_tai |
 | UC15 | Chốt hoặc trả lại đề tài | HD | Có đề tài CHO_CHOT | Chấp nhận → DA_CHOT, `ho_so.de_tai_hien_tai_id`, ho_so DANG_THUC_HIEN; trả lại → TRA_LAI + góp ý bắt buộc; có chấp nhận hàng loạt | de_tai, ho_so |
-| UC16 | Nộp minh chứng tiến độ | SV | Hồ sơ DANG_THUC_HIEN; mốc đang mở | Tạo `minh_chung` + `tep_dinh_kem`; quá hạn vẫn nhận, `tre_han = TRUE`; thực tập: nhập `thong_tin_noi_thuc_tap` + bản scan giấy xác nhận | minh_chung, tep_dinh_kem, thong_tin_noi_thuc_tap |
+| UC16 | Nộp minh chứng tiến độ | SV | Hồ sơ DANG_THUC_HIEN; mốc đang mở | Tạo `minh_chung` + `tep_dinh_kem`; quá hạn vẫn nhận, `tre_han = TRUE`; thực tập: nhập `thong_tin_noi_thuc_tap` (được khai báo sớm từ giai đoạn Chốt đề tài) + bản scan giấy xác nhận | minh_chung, tep_dinh_kem, thong_tin_noi_thuc_tap |
 | UC17 | Nhận xét minh chứng | HD | Có lần nộp | Lưu `nhan_xet_minh_chung`; minh chứng → CO_NHAN_XET; thông báo SV | nhan_xet_minh_chung |
 | UC18 | Theo dõi tiến độ của khoa | TKhoa | — | Bảng hồ sơ có lọc, cờ "Quá mốc/Nộp trễ", chọn nhiều để "Nhắc hàng loạt" | ho_so, minh_chung, thong_bao |
 | UC19 | Nộp báo cáo hoặc khóa luận cuối | SV | Hồ sơ DANG_THUC_HIEN; mốc báo cáo cuối mở | `minh_chung` loai BAO_CAO_CUOI; ho_so → CHAM_HUONG_DAN; chọn hồ sơ cần xác minh (8.3); thông báo HD | minh_chung, xac_minh_noi_thuc_tap |
 | UC20 | Nhập điểm nơi thực tập | HD | Hồ sơ CHAM_HUONG_DAN; đợt thực tập | Bắt buộc tick "đã đối chiếu bản gốc" (có ngày) trước khi nhập điểm; lưu `diem_thanh_phan` NOI_THUC_TAP | diem_thanh_phan, xac_minh_noi_thuc_tap |
 | UC31 | Xác minh điểm với nơi thực tập | HD | «extend» UC20; `can_xac_minh = TRUE` | Ghi kết quả DA_XAC_MINH/NGHI_VAN + ngày + ghi chú; NGHI_VAN → thông báo TKhoa và cờ ở tổng hợp | xac_minh_noi_thuc_tap |
 | UC21 | Chấm điểm hướng dẫn | HD | Hồ sơ CHAM_HUONG_DAN | `diem_thanh_phan` HUONG_DAN; "Lưu nháp" (NHAP) rồi "Gửi điểm" (DA_GUI, khóa) → ho_so CHO_PHAN_BIEN | diem_thanh_phan |
-| UC22 | Phân công phản biện hoặc hội đồng | TKhoa | Hồ sơ CHO_PHAN_BIEN | Phản biện: chọn giảng viên khác HD, cùng khoa. Hội đồng: tạo hội đồng, thành viên, buổi bảo vệ, gán hồ sơ. Thông báo người chấm | phan_cong_cham, hoi_dong, thanh_vien_hoi_dong, buoi_bao_ve |
+| UC22 | Phân công phản biện hoặc hội đồng | TKhoa | Hồ sơ CHO_PHAN_BIEN | Phản biện: chọn giảng viên khác HD, cùng khoa. Hội đồng: tạo hội đồng (một lịch bảo vệ), thành viên, gán hồ sơ. Thông báo người chấm | phan_cong_cham, hoi_dong, thanh_vien_hoi_dong |
 | UC23 | Nhận xét và chấm điểm phản biện | PB | Có phân công | `diem_thanh_phan` PHAN_BIEN (nháp → gửi) | diem_thanh_phan |
-| UC24 | Chấm điểm và nhận xét tại hội đồng | HĐ | Có phân công hội đồng | Chọn buổi → sinh viên → chấm; **mỗi thành viên một dòng điểm** `HOI_DONG` | diem_thanh_phan |
+| UC24 | Chấm điểm và nhận xét tại hội đồng | HĐ | Có phân công hội đồng | Chọn hội đồng/lịch bảo vệ (mỗi hội đồng một buổi) → sinh viên → chấm; **mỗi thành viên một dòng điểm** `HOI_DONG` | diem_thanh_phan |
 | UC25 | Tổng hợp điểm và lưu hồ sơ | TKhoa | «include» UC26 | Bảng điểm; hồ sơ thiếu điểm bị chặn và chỉ rõ thiếu gì; chốt hàng loạt → `ket_qua_ho_so`, ho_so HOAN_TAT | ket_qua_ho_so, ho_so |
 | UC26 | Tính điểm cuối theo trọng số | Hệ thống | Gọi từ UC25 | Điểm cuối theo mục 8.2 | dot_trong_so, diem_thanh_phan |
 | UC27 | Xem kết quả | SV | Hồ sơ HOAN_TAT | Điểm từng phần, điểm cuối, trọng số đã dùng, nhận xét | ket_qua_ho_so, diem_thanh_phan |
@@ -259,6 +260,7 @@ Mỗi use case: tác nhân, điều kiện trước, kết quả, bảng dữ li
 | BR21 | Phản biện ≠ HD của hồ sơ đó; cùng khoa | kiểm tra trong service (+ trigger tùy chọn) |
 | BR22 | `phan_cong_cham.loai = PHAN_BIEN` ⇒ có `giang_vien_id`, không `hoi_dong_id`; `HOI_DONG` ⇒ ngược lại | CHECK |
 | BR23 | Tổng `dot_trong_so.trong_so` của đợt = 100 (chỉ tính thành phần áp dụng cho loại đợt) | form + service |
+| BR23a | Trọng số mặc định (chỉnh được): Thực tập tốt nghiệp = Hội đồng 50 + Đơn vị thực tập 25 + GVHD 25; Thực tập chuyên ngành = GVHD 50 + Đơn vị thực tập 50. Điểm và xác minh đơn vị thực tập áp dụng khi trọng số đơn vị thực tập > 0 | service |
 | BR24 | Không chốt điểm cuối nếu thiếu thành phần có trọng số > 0 | guard CHOT_HO_SO |
 | BR25 | Điểm hội đồng của hồ sơ = trung bình điểm các thành viên đã gửi | mục 8.2 |
 | BR26 | `ket_qua_ho_so.trong_so_su_dung` lưu ảnh chụp trọng số và điểm thành phần lúc chốt; đổi cấu hình sau không làm lệch kết quả cũ | service |
@@ -332,12 +334,13 @@ class UsmartClient(Protocol):
 - `RealUsmartClient` (`USMART_MODE=real`): để trống (`NotImplementedError`) cho tới khi có tài liệu từ nhà trường.
 - **Phương án dự phòng nếu không tích hợp được** (không đổi cấu trúc bảng): đăng nhập Google (`nha_cung_cap = GOOGLE`, `trang_thai_duyet = CHO_DUYET` rồi TKhoa duyệt liên kết mã sinh viên); điểm lấy từ cột `Điểm TB` trong file danh sách (`diem_dau_vao.nguon = FILE`).
 - Chỉ lấy `diem_tb_he4` và `tin_chi_tich_luy`. Không lấy gì khác. Không bao giờ nhận hay lưu mật khẩu cổng: sinh viên nhập mật khẩu **trực tiếp trên USMART**.
+- **Phương án vận hành khi chưa có USMART (đã cài):** sau khi công bố phân công chính thức (UC09), Trưởng khoa bấm *Tải tài khoản sinh viên*. Hệ thống cấp cho mỗi sinh viên đang hoạt động chưa tự đặt mật khẩu một **mật khẩu tạm ngẫu nhiên riêng** (chỉ lưu bản băm, đặt `nguoi_dung.phai_doi_mat_khau = TRUE`) và trả file Excel mỗi GVHD một sheet. Tải lại thì mật khẩu tạm được cấp mới, file cũ hết hiệu lực; sinh viên đã tự đặt mật khẩu không bị cấp lại. Lần đăng nhập đầu, sinh viên chỉ vào được trang *Đổi mật khẩu*. Nhật ký ghi `CAP_MAT_KHAU_TAM` và `DOI_MAT_KHAU`, không ghi mật khẩu. Đây là mật khẩu nội bộ của hệ thống, không phải mật khẩu cổng USMART (BR29 giữ nguyên).
 
 ---
 
 ## 10. Cơ sở dữ liệu
 
-PostgreSQL. 33 bảng, 8 nhóm. **Quy ước:** mọi bảng có `id BIGINT` khóa chính tự tăng (Django `BigAutoField`); tên bảng và cột đúng như dưới đây (đặt `db_table`/`db_column` nếu tên model Python khác). Model Python đặt `PascalCase` tương ứng (ví dụ `ho_so` → `HoSo`). Cột "Ràng buộc" có `UNIQUE(a, b)` nghĩa là ràng buộc nhiều cột (dùng `Meta.constraints`). Thời gian dùng `TIMESTAMPTZ`.
+PostgreSQL. 32 bảng, 8 nhóm. Mỗi hội đồng có một lịch bảo vệ lưu tại chính `hoi_dong`; đây là cách triển khai đã được người dùng xác nhận ngày 2026-12-04 và khớp schema chuẩn trong tài liệu CSDL. **Quy ước:** mọi bảng có `id BIGINT` khóa chính tự tăng (Django `BigAutoField`); tên bảng và cột đúng như dưới đây (đặt `db_table`/`db_column` nếu tên model Python khác). Model Python đặt `PascalCase` tương ứng (ví dụ `ho_so` → `HoSo`). Cột "Ràng buộc" có `UNIQUE(a, b)` nghĩa là ràng buộc nhiều cột (dùng `Meta.constraints`). Thời gian dùng `TIMESTAMPTZ`.
 
 ### 10.1 Danh sách bảng theo nhóm
 
@@ -369,13 +372,12 @@ PostgreSQL. 33 bảng, 8 nhóm. **Quy ước:** mọi bảng có `id BIGINT` kh�
 | 24 | `nhan_xet_minh_chung` | F. Thực hiện và minh chứng | Nhận xét của HD cho từng lần nộp | UC17 |
 | 25 | `hoi_dong` | G. Chấm điểm và kết quả | Hội đồng chấm đồ án tốt nghiệp | UC22, UC24 |
 | 26 | `thanh_vien_hoi_dong` | G. Chấm điểm và kết quả | Giảng viên là thành viên của hội đồng | UC22, UC24 |
-| 27 | `buoi_bao_ve` | G. Chấm điểm và kết quả | Buổi bảo vệ của một hội đồng (một hội đồng có thể có nhiều buổi) | UC22, UC24 |
-| 28 | `phan_cong_cham` | G. Chấm điểm và kết quả | Phân công phản biện hoặc hội đồng cho từng hồ sơ | UC22 |
-| 29 | `diem_thanh_phan` | G. Chấm điểm và kết quả | Điểm của từng thành phần do người chấm nhập | UC20, UC21, UC23, UC24 |
-| 30 | `xac_minh_noi_thuc_tap` | G. Chấm điểm và kết quả | Đối chiếu bản gốc và xác minh điểm nơi thực tập (chống giả mạo) | UC20, UC31 |
-| 31 | `ket_qua_ho_so` | G. Chấm điểm và kết quả | Điểm cuối và việc lưu hồ sơ | UC25, UC26, UC27 |
-| 32 | `thong_bao` | H. Hệ thống | Thông báo gửi đến người dùng | UC02 |
-| 33 | `nhat_ky_he_thong` | H. Hệ thống | Nhật ký hành động quan trọng; chỉ thêm, không sửa; không ghi nội dung điểm | UC30 |
+| 27 | `phan_cong_cham` | G. Chấm điểm và kết quả | Phân công phản biện hoặc hội đồng cho từng hồ sơ | UC22 |
+| 28 | `diem_thanh_phan` | G. Chấm điểm và kết quả | Điểm của từng thành phần do người chấm nhập | UC20, UC21, UC23, UC24 |
+| 29 | `xac_minh_noi_thuc_tap` | G. Chấm điểm và kết quả | Đối chiếu bản gốc và xác minh điểm nơi thực tập (chống giả mạo) | UC20, UC31 |
+| 30 | `ket_qua_ho_so` | G. Chấm điểm và kết quả | Điểm cuối và việc lưu hồ sơ | UC25, UC26, UC27 |
+| 31 | `thong_bao` | H. Hệ thống | Thông báo gửi đến người dùng | UC02 |
+| 32 | `nhat_ky_he_thong` | H. Hệ thống | Nhật ký hành động quan trọng; chỉ thêm, không sửa; không ghi nội dung điểm | UC30 |
 
 
 ### 10.2 Chi tiết từng bảng
@@ -419,6 +421,7 @@ Tài khoản dùng chung cho mọi người dùng; không lưu mật khẩu cổ
 | `loai_nguoi_dung` | VARCHAR(20) | NOT NULL, CHECK | SINH_VIEN / GIANG_VIEN / QUAN_TRI |
 | `trang_thai` | VARCHAR(20) | NOT NULL, CHECK | CHUA_KICH_HOAT / HOAT_DONG / KHOA |
 | `lan_dang_nhap_cuoi` | TIMESTAMPTZ | NULL | Lần đăng nhập gần nhất |
+| `phai_doi_mat_khau` | BOOLEAN | NOT NULL, mặc định FALSE | TRUE khi đang dùng mật khẩu tạm do hệ thống cấp; hệ thống chặn mọi trang cho tới khi người dùng tự đặt mật khẩu mới |
 | `ngay_tao` | TIMESTAMPTZ | NOT NULL, mặc định now() | Ngày tạo |
 
 ##### 4. `tai_khoan_lien_ket`
@@ -495,13 +498,13 @@ Một đợt thực tập hoặc đồ án tốt nghiệp của một khoa. UC: 
 | `id` | BIGINT | PK, tự tăng | Khóa chính |
 | `ma_dot` | VARCHAR(30) | NOT NULL, UNIQUE | Mã đợt |
 | `ten_dot` | VARCHAR(200) | NOT NULL | Tên đợt |
-| `loai` | VARCHAR(20) | NOT NULL, CHECK | THUC_TAP / DO_AN |
+| `loai` | VARCHAR(20) | NOT NULL, CHECK | THUC_TAP (Thực tập chuyên ngành) / DO_AN (Thực tập tốt nghiệp) |
 | `hoc_ky` | SMALLINT | NOT NULL, CHECK 1..3 | Học kỳ |
 | `nam_hoc` | VARCHAR(9) | NOT NULL | Ví dụ 2026-2027 |
 | `khoa_id` | BIGINT | FK → khoa.id, NOT NULL | Khoa sở hữu đợt |
 | `trang_thai` | VARCHAR(20) | NOT NULL, CHECK | CHUAN_BI / PHAN_CONG / CHOT_DE_TAI / THUC_HIEN / CHAM_DIEM / HOAN_TAT |
 | `so_sv_toi_da_moi_gv` | SMALLINT | NOT NULL, CHECK > 0 | Hạn mức sinh viên tối đa cho mỗi giảng viên hướng dẫn |
-| `hinh_thuc_cham` | VARCHAR(20) | NOT NULL, CHECK | PHAN_BIEN / HOI_DONG (HOI_DONG chỉ cho đồ án) |
+| `hinh_thuc_cham` | VARCHAR(20) | NOT NULL, CHECK | PHAN_BIEN / HOI_DONG (HOI_DONG chỉ cho Thực tập tốt nghiệp) |
 | `nguoi_tao_id` | BIGINT | FK → nguoi_dung.id, NOT NULL | Người mở đợt |
 | `ngay_tao` | TIMESTAMPTZ | NOT NULL, mặc định now() | Ngày tạo |
 
@@ -517,7 +520,8 @@ Các mốc thời gian của đợt (nộp minh chứng, nộp báo cáo, chấm
 | `ten_moc` | VARCHAR(150) | NOT NULL | Tên mốc |
 | `loai_moc` | VARCHAR(20) | NOT NULL, CHECK | PHAN_CONG / CHOT_DE_TAI / NOP_TIEN_DO / NOP_BAO_CAO / CHAM_DIEM |
 | `thu_tu` | SMALLINT | NOT NULL | Thứ tự trong đợt |
-| `han_cuoi` | TIMESTAMPTZ | NOT NULL | Hạn cuối của mốc |
+| `ngay_mo` | TIMESTAMPTZ | NULL với dữ liệu cũ; mốc mới có thời điểm mở | Thời điểm bắt đầu nhận bài; NULL nghĩa là không chặn theo ngày mở |
+| `han_cuoi` | TIMESTAMPTZ | NOT NULL; `ngay_mo` không được sau hạn cuối | Hạn cuối; sau hạn vẫn nhận và gắn `tre_han = TRUE` (BR15) |
 
 ##### 11. `dot_trong_so`
 
@@ -743,7 +747,8 @@ Hội đồng chấm đồ án tốt nghiệp. UC: UC22, UC24.
 | `id` | BIGINT | PK, tự tăng | Khóa chính |
 | `dot_id` | BIGINT | FK → dot.id, NOT NULL | Đợt |
 | `ten_hoi_dong` | VARCHAR(150) | NOT NULL, UNIQUE(dot_id, ten_hoi_dong) | Tên hội đồng |
-| `ghi_chu` | VARCHAR(300) | NULL | Ghi chú |
+| `thoi_gian_bao_ve` | TIMESTAMPTZ | NULL | Thời gian của buổi bảo vệ duy nhất thuộc hội đồng |
+| `dia_diem` | VARCHAR(200) | NULL | Địa điểm bảo vệ |
 
 ##### 26. `thanh_vien_hoi_dong`
 
@@ -756,19 +761,7 @@ Giảng viên là thành viên của hội đồng. UC: UC22, UC24.
 | `giang_vien_id` | BIGINT | FK → giang_vien.id, NOT NULL | Thành viên; UNIQUE(hoi_dong_id, giang_vien_id) |
 | `vai_tro_trong_hoi_dong` | VARCHAR(30) | NULL | Chủ tịch / thư ký / ủy viên (tùy chọn, chờ thầy xác nhận) |
 
-##### 27. `buoi_bao_ve`
-
-Buổi bảo vệ của một hội đồng (một hội đồng có thể có nhiều buổi). UC: UC22, UC24.
-
-| Cột | Kiểu | Ràng buộc | Mô tả |
-|---|---|---|---|
-| `id` | BIGINT | PK, tự tăng | Khóa chính |
-| `hoi_dong_id` | BIGINT | FK → hoi_dong.id, NOT NULL | Hội đồng |
-| `ten_buoi` | VARCHAR(100) | NOT NULL | Ví dụ: Buổi sáng 20/12 |
-| `thoi_gian` | TIMESTAMPTZ | NOT NULL | Thời gian bắt đầu |
-| `dia_diem` | VARCHAR(200) | NULL | Địa điểm |
-
-##### 28. `phan_cong_cham`
+##### 27. `phan_cong_cham`
 
 Phân công phản biện hoặc hội đồng cho từng hồ sơ. UC: UC22.
 
@@ -779,11 +772,10 @@ Phân công phản biện hoặc hội đồng cho từng hồ sơ. UC: UC22.
 | `loai` | VARCHAR(15) | NOT NULL, CHECK | PHAN_BIEN / HOI_DONG |
 | `giang_vien_id` | BIGINT | FK → giang_vien.id, NULL | Giảng viên phản biện; bắt buộc khi PHAN_BIEN, phải khác HD của hồ sơ |
 | `hoi_dong_id` | BIGINT | FK → hoi_dong.id, NULL | Hội đồng; bắt buộc khi HOI_DONG |
-| `buoi_bao_ve_id` | BIGINT | FK → buoi_bao_ve.id, NULL | Buổi bảo vệ của hồ sơ; có thể gán sau khi phân hội đồng, phải thuộc đúng hội đồng đó |
 | `nguoi_phan_cong_id` | BIGINT | FK → nguoi_dung.id, NOT NULL | TKhoa thực hiện |
 | `ngay_phan_cong` | TIMESTAMPTZ | NOT NULL, mặc định now() | Ngày phân công |
 
-##### 29. `diem_thanh_phan`
+##### 28. `diem_thanh_phan`
 
 Điểm của từng thành phần do người chấm nhập. UC: UC20, UC21, UC23, UC24.
 
@@ -798,7 +790,7 @@ Phân công phản biện hoặc hội đồng cho từng hồ sơ. UC: UC22.
 | `trang_thai` | VARCHAR(10) | NOT NULL, CHECK | NHAP / DA_GUI (DA_GUI không sửa nếu không mở lại) |
 | `ngay_gui` | TIMESTAMPTZ | NULL | Ngày gửi điểm |
 
-##### 30. `xac_minh_noi_thuc_tap`
+##### 29. `xac_minh_noi_thuc_tap`
 
 Đối chiếu bản gốc và xác minh điểm nơi thực tập (chống giả mạo). UC: UC20, UC31.
 
@@ -815,7 +807,7 @@ Phân công phản biện hoặc hội đồng cho từng hồ sơ. UC: UC22.
 | `ngay_xac_minh` | DATE | NULL | Ngày xác minh |
 | `ghi_chu` | VARCHAR(1000) | NULL | Ghi chú (người liên hệ, cách xác minh) |
 
-##### 31. `ket_qua_ho_so`
+##### 30. `ket_qua_ho_so`
 
 Điểm cuối và việc lưu hồ sơ. UC: UC25, UC26, UC27.
 
@@ -912,21 +904,19 @@ Sinh từ các khóa ngoại ở 10.2 (1 – 1 là cột có `UNIQUE`).
 | 41 | `dot` | `hoi_dong` | 1 – N | `dot_id` |
 | 42 | `hoi_dong` | `thanh_vien_hoi_dong` | 1 – N | `hoi_dong_id` |
 | 43 | `giang_vien` | `thanh_vien_hoi_dong` | 1 – N | `giang_vien_id` |
-| 44 | `hoi_dong` | `buoi_bao_ve` | 1 – N | `hoi_dong_id` |
-| 45 | `ho_so` | `phan_cong_cham` | 1 – N | `ho_so_id` |
-| 46 | `giang_vien` | `phan_cong_cham` | 1 – N | `giang_vien_id` (có thể rỗng) |
-| 47 | `hoi_dong` | `phan_cong_cham` | 1 – N | `hoi_dong_id` (có thể rỗng) |
-| 48 | `buoi_bao_ve` | `phan_cong_cham` | 1 – N | `buoi_bao_ve_id` (có thể rỗng) |
-| 49 | `nguoi_dung` | `phan_cong_cham` | 1 – N | `nguoi_phan_cong_id` |
-| 50 | `ho_so` | `diem_thanh_phan` | 1 – N | `ho_so_id` |
-| 51 | `giang_vien` | `diem_thanh_phan` | 1 – N | `nguoi_cham_id` |
-| 52 | `ho_so` | `xac_minh_noi_thuc_tap` | 1 – 1 | `ho_so_id` |
-| 53 | `giang_vien` | `xac_minh_noi_thuc_tap` | 1 – N | `nguoi_doi_chieu_id` (có thể rỗng) |
-| 54 | `ho_so` | `ket_qua_ho_so` | 1 – 1 | `ho_so_id` |
-| 55 | `nguoi_dung` | `ket_qua_ho_so` | 1 – N | `nguoi_chot_id` |
-| 56 | `nguoi_dung` | `thong_bao` | 1 – N | `nguoi_nhan_id` |
-| 57 | `ho_so` | `thong_bao` | 1 – N | `ho_so_id` (có thể rỗng) |
-| 58 | `nguoi_dung` | `nhat_ky_he_thong` | 1 – N | `nguoi_thuc_hien_id` (có thể rỗng) |
+| 44 | `ho_so` | `phan_cong_cham` | 1 – N | `ho_so_id` |
+| 45 | `giang_vien` | `phan_cong_cham` | 1 – N | `giang_vien_id` (có thể rỗng) |
+| 46 | `hoi_dong` | `phan_cong_cham` | 1 – N | `hoi_dong_id` (có thể rỗng) |
+| 47 | `nguoi_dung` | `phan_cong_cham` | 1 – N | `nguoi_phan_cong_id` |
+| 48 | `ho_so` | `diem_thanh_phan` | 1 – N | `ho_so_id` |
+| 49 | `giang_vien` | `diem_thanh_phan` | 1 – N | `nguoi_cham_id` |
+| 50 | `ho_so` | `xac_minh_noi_thuc_tap` | 1 – 1 | `ho_so_id` |
+| 51 | `giang_vien` | `xac_minh_noi_thuc_tap` | 1 – N | `nguoi_doi_chieu_id` (có thể rỗng) |
+| 52 | `ho_so` | `ket_qua_ho_so` | 1 – 1 | `ho_so_id` |
+| 53 | `nguoi_dung` | `ket_qua_ho_so` | 1 – N | `nguoi_chot_id` |
+| 54 | `nguoi_dung` | `thong_bao` | 1 – N | `nguoi_nhan_id` |
+| 55 | `ho_so` | `thong_bao` | 1 – N | `ho_so_id` (có thể rỗng) |
+| 56 | `nguoi_dung` | `nhat_ky_he_thong` | 1 – N | `nguoi_thuc_hien_id` (có thể rỗng) |
 
 
 ### 10.4 Ràng buộc và chỉ mục bổ sung (bắt buộc cài)
@@ -935,7 +925,7 @@ Sinh từ các khóa ngoại ở 10.2 (1 – 1 là cột có `UNIQUE`).
 - `phan_cong_huong_dan`: chỉ mục UNIQUE một phần trên `(ho_so_id)` **WHERE `trang_thai` NOT IN ('TU_CHOI','DA_THAY_THE')**.
 - `de_tai`: chỉ mục UNIQUE một phần trên `(ho_so_id)` **WHERE `trang_thai` IN ('CHO_CHOT','DA_CHOT')**.
 - `de_tai`: CHECK `nguon = 'GV_DUA_RA'` ⇒ `de_tai_goi_y_id IS NOT NULL`.
-- `phan_cong_cham`: CHECK theo BR22; `buoi_bao_ve_id` (nếu có) phải thuộc đúng `hoi_dong_id`.
+- `phan_cong_cham`: CHECK theo BR22; với loại HOI_DONG, `hoi_dong_id` bắt buộc và lịch bảo vệ được lấy từ chính hội đồng đó.
 - `diem_thanh_phan`: `UNIQUE(ho_so_id, thanh_phan, nguoi_cham_id)`; CHECK `diem BETWEEN 0 AND 10`.
 - `dot_trong_so`: `UNIQUE(dot_id, thanh_phan)`; CHECK `trong_so BETWEEN 0 AND 100`.
 - `dot_moc_thoi_gian`: `UNIQUE(dot_id, ma_moc)`.
@@ -953,9 +943,9 @@ Lưu dạng `VARCHAR` + CHECK/`TextChoices`; **giữ đúng chuỗi**.
 
 | Cột | Giá trị | Ý nghĩa |
 |---|---|---|
-| `dot.loai` | THUC_TAP, DO_AN | Loại đợt |
+| `dot.loai` | THUC_TAP, DO_AN | Loại đợt: THUC_TAP = Thực tập chuyên ngành; DO_AN = Thực tập tốt nghiệp (giữ mã cũ để không phải chuyển đổi dữ liệu) |
 | `dot.trang_thai` | CHUAN_BI, PHAN_CONG, CHOT_DE_TAI, THUC_HIEN, CHAM_DIEM, HOAN_TAT | Sáu giai đoạn |
-| `dot.hinh_thuc_cham` | PHAN_BIEN, HOI_DONG | HOI_DONG chỉ khi DO_AN |
+| `dot.hinh_thuc_cham` | PHAN_BIEN, HOI_DONG | HOI_DONG chỉ khi DO_AN (Thực tập tốt nghiệp) |
 | `dot_moc_thoi_gian.loai_moc` | PHAN_CONG, CHOT_DE_TAI, NOP_TIEN_DO, NOP_BAO_CAO, CHAM_DIEM | Loại mốc |
 | `dot_trong_so.thanh_phan`, `diem_thanh_phan.thanh_phan` | HUONG_DAN, NOI_THUC_TAP, PHAN_BIEN, HOI_DONG | Thành phần điểm |
 | `ho_so.trang_thai` | TRONG_DANH_SACH, CHO_XAC_NHAN, CHO_CHOT_DE_TAI, DANG_THUC_HIEN, CHAM_HUONG_DAN, CHO_PHAN_BIEN, HOAN_TAT | Bảy trạng thái |
@@ -1050,7 +1040,7 @@ Mô tả hành vi chi tiết từng màn nằm trong tài liệu "Luồng chi ti
 | M35 | Chi tiết sinh viên, nhận xét minh chứng | HD | UC17 | `/giang-vien/sinh-vien/<ho_so_id>/` |
 | M36 | Chấm hướng dẫn (chia đôi) | HD | UC20, UC31, UC21 | `/giang-vien/cham/huong-dan/<ho_so_id>/` |
 | M37 | Chấm phản biện | PB | UC23 | `/giang-vien/cham/phan-bien/<ho_so_id>/` |
-| M38 | Chấm hội đồng (buổi → sinh viên → chấm) | HĐ | UC24 | `/giang-vien/hoi-dong/` |
+| M38 | Chấm hội đồng (hội đồng → sinh viên → chấm) | HĐ | UC24 | `/giang-vien/hoi-dong/` |
 | M50 | Hồ sơ của tôi | SV | UC11 | `/sinh-vien/` |
 | M51 | Chọn hoặc đề xuất đề tài | SV | UC13, UC14 | `/sinh-vien/de-tai/` |
 | M52 | Nộp minh chứng | SV | UC16 | `/sinh-vien/minh-chung/<moc_id>/` |
@@ -1090,7 +1080,7 @@ project/
 ├── phancong/               # ban_phan_cong, phan_cong_huong_dan, thuật toán gợi ý chia đều
 ├── detai/                  # de_tai_goi_y, de_tai
 ├── thuchien/               # thong_tin_noi_thuc_tap, minh_chung, tep_dinh_kem, nhan_xet_minh_chung
-├── chamdiem/               # hoi_dong, thanh_vien_hoi_dong, buoi_bao_ve, phan_cong_cham, diem_thanh_phan, xac_minh_noi_thuc_tap, ket_qua_ho_so, tính điểm
+├── chamdiem/               # hoi_dong (một lịch bảo vệ/hội đồng), thanh_vien_hoi_dong, phan_cong_cham, diem_thanh_phan, xac_minh_noi_thuc_tap, ket_qua_ho_so, tính điểm
 ├── hethong/                # thong_bao, nhat_ky_he_thong
 ├── integrations/usmart/    # base.py (Protocol), mock.py, real.py
 ├── templates/              # base.html, components/, từng app
@@ -1185,7 +1175,7 @@ Nếu người dùng đã có sprint giao diện riêng, **theo sprint của ng�
 | 5 | Điểm hội đồng | Mỗi thành viên chấm riêng, lấy trung bình | Thầy (nên hỏi) |
 | 6 | Thực tập có phản biện không | Cấu hình `hinh_thuc_cham`; mặc định theo luồng thầy kể: có phản biện | **Thầy** |
 | 7 | Đổi HD sau công bố | Cho TKhoa đổi, bắt buộc lý do, giữ lịch sử `DA_THAY_THE` (chưa có trong 31 UC, báo thầy) | Thầy |
-| 8 | Hội đồng nhiều buổi | Có bảng `buoi_bao_ve` | Thầy (nên hỏi) |
+| 8 | Số buổi bảo vệ của một hội đồng | Một buổi cho mỗi hội đồng; thời gian và địa điểm lưu trực tiếp ở `hoi_dong`, không cần bảng/cột bổ sung | Người dùng xác nhận ngày 2026-12-04 |
 | 9 | Chuyển giai đoạn đợt | Tự động ở CHUAN_BI→PHAN_CONG, PHAN_CONG→CHOT_DE_TAI, →HOAN_TAT; còn lại thủ công | Thầy |
 | 10 | Tỷ lệ xác minh ngẫu nhiên nơi thực tập | `XAC_MINH_TY_LE = 0.10` | Thầy |
 | 11 | Quy tắc làm tròn điểm cuối | 2 chữ số thập phân | Thầy |

@@ -24,6 +24,11 @@
 
         <!-- Các nút thao tác cấp đợt (Thẳng hàng, không gãy dòng, không chèn nhau) -->
         <div class="flex items-center gap-2 overflow-x-auto custom-scrollbar shrink-0 whitespace-nowrap">
+            <a href="{% url 'tao_dot' %}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs whitespace-nowrap">
+                <span class="material-symbols-outlined text-base text-emerald-600">add_circle</span>
+                <span>Mở đợt mới</span>
+            </a>
             <!-- Nút Cấu hình Thời lượng & Mốc thời gian (UC03) -->
             <button type="button" onclick="openBatchConfigModal()" 
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs cursor-pointer whitespace-nowrap">
@@ -167,38 +172,59 @@
 
     <!-- ================= SECTION 1: DANH SÁCH SINH VIÊN (CHUYÊN TRÁCH) ================= -->
     {% if active_section == 'students' or not active_section %}
-    <!-- KPI THỐNG KÊ GỌN GÀNG - CHUẨN HỌC THUẬT QUỐC TẾ (KHÔNG ICON MÀU MÈ) -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- KPI THỐNG KÊ GỌN GÀNG - CHUẨN HỌC THUẬT (UC06: KIỂM SOÁT ĐIỀU KIỆN ĐỒ ÁN) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 font-sans">Tổng sinh viên đủ điều kiện</p>
-            <p class="text-3xl font-bold text-slate-900 font-sans mt-1.5">{{ tong_ho_so }} <span class="text-sm font-normal text-slate-500">hồ sơ</span></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 font-sans">Tổng sinh viên tiếp nhận</p>
+            <p class="text-3xl font-bold text-slate-900 font-heading mt-1.5">{{ tong_ho_so }} <span class="text-sm font-normal text-slate-500">hồ sơ</span></p>
         </div>
 
         <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 font-sans">Đã đồng bộ điểm USMART</p>
-            <p class="text-3xl font-bold text-slate-900 font-sans mt-1.5">{{ co_diem_count }} <span class="text-sm font-medium text-slate-500">({{ tyle_diem }}%)</span></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600 font-sans">Đủ điều kiện (≥110 TC)</p>
+            <p class="text-3xl font-bold text-emerald-700 font-heading mt-1.5">{{ du_dieu_kien_count }} <span class="text-sm font-medium text-slate-500">({{ tyle_du_dieu_kien }}%)</span></p>
         </div>
 
         <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 font-sans">Chưa có điểm tích lũy</p>
-            <p class="text-3xl font-bold text-slate-900 font-sans mt-1.5">{{ thieu_diem_count }} <span class="text-sm font-normal text-slate-500">hồ sơ</span></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-600 font-sans">Chưa đủ điều kiện / Hậu kiểm</p>
+            <p class="text-3xl font-bold text-amber-700 font-heading mt-1.5">{{ chua_du_dieu_kien_count }} <span class="text-sm font-normal text-slate-500">hồ sơ</span></p>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-blue-600 font-sans">Đồng bộ dữ liệu USMART</p>
+            <p class="text-3xl font-bold text-slate-900 font-heading mt-1.5">{{ co_diem_count }} <span class="text-sm font-medium text-slate-500">/ {{ tong_ho_so }} ({{ tyle_diem }}%)</span></p>
         </div>
     </div>
 
     <!-- BẢNG DANH SÁCH SINH VIÊN (CHỮ TO RÕ RÀNG, CHUẨN HỌC THUẬT) -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <!-- Bộ lọc -->
-        <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <h2 class="text-base font-bold font-sans text-slate-900">Danh sách sinh viên</h2>
+        <!-- Bộ lọc & Tab phân loại UC06 -->
+        <div class="p-5 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <!-- 3 Tabs lọc nhanh điều kiện -->
+            <div class="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl text-xs font-semibold font-sans overflow-x-auto custom-scrollbar">
+                <a href="?section=students&status=all{% if q %}&q={{ q }}{% endif %}{% if lop_filter %}&lop={{ lop_filter }}{% endif %}" 
+                   class="px-3 py-1.5 rounded-lg transition whitespace-nowrap {% if status_filter == 'all' or not status_filter %}bg-white text-slate-900 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                    Tất cả ({{ tong_ho_so }})
+                </a>
+                <a href="?section=students&status=eligible{% if q %}&q={{ q }}{% endif %}{% if lop_filter %}&lop={{ lop_filter }}{% endif %}" 
+                   class="px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 {% if status_filter == 'eligible' %}bg-white text-emerald-800 shadow-xs font-bold{% else %}text-slate-600 hover:text-emerald-700{% endif %}">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Đủ điều kiện thực tập ({{ du_dieu_kien_count }})
+                </a>
+                <a href="?section=students&status=ineligible{% if q %}&q={{ q }}{% endif %}{% if lop_filter %}&lop={{ lop_filter }}{% endif %}" 
+                   class="px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 {% if status_filter == 'ineligible' %}bg-white text-rose-800 shadow-xs font-bold{% else %}text-slate-600 hover:text-rose-700{% endif %}">
+                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    Chưa đủ điều kiện ({{ chua_du_dieu_kien_count }})
+                </a>
             </div>
 
+            <!-- Form tìm kiếm & Lọc theo lớp -->
             <form method="GET" class="flex flex-wrap items-center gap-3">
                 <input type="hidden" name="section" value="students">
+                <input type="hidden" name="status" value="{{ status_filter }}">
                 <!-- Ô tìm kiếm -->
                 <div class="relative">
                     <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-lg">search</span>
-                    <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo mã sinh viên hoặc họ tên..." 
+                    <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo MSSV hoặc họ tên..." 
                            class="pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-800 w-64 font-sans">
                 </div>
 
@@ -211,13 +237,13 @@
                     {% endfor %}
                 </select>
 
-                {% if q or lop_filter %}
+                {% if q or lop_filter or status_filter != 'all' %}
                 <a href="?section=students" class="text-xs font-semibold text-rose-600 hover:underline">Xóa lọc</a>
                 {% endif %}
             </form>
         </div>
 
-        <!-- Bảng hiển thị (Đã bỏ hoàn toàn viền bọc xanh AI lòe loẹt và ngôi sao thừa) -->
+        <!-- Bảng hiển thị chuẩn học thuật quốc tế -->
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm font-sans">
                 <thead>
@@ -227,7 +253,8 @@
                         <th class="py-3.5 px-4">Họ và tên</th>
                         <th class="py-3.5 px-4">Lớp sinh hoạt</th>
                         <th class="py-3.5 px-4">Điểm TB tích lũy (USMART)</th>
-                        <th class="py-3.5 px-4">Số tín chỉ</th>
+                        <th class="py-3.5 px-4">Tín chỉ tích lũy</th>
+                        <th class="py-3.5 px-4 text-center">Thẩm định điều kiện</th>
                         <th class="py-3.5 px-4 text-center">Trạng thái hồ sơ</th>
                     </tr>
                 </thead>
@@ -238,7 +265,7 @@
                         <td class="py-3.5 px-4 font-bold text-slate-900 font-mono">{{ hs.sinh_vien.ma_sinh_vien }}</td>
                         <td class="py-3.5 px-4 font-semibold text-slate-800">{{ hs.sinh_vien.nguoi_dung.ho_ten }}</td>
                         <td class="py-3.5 px-4 text-slate-600">{{ hs.sinh_vien.lop|default:"—" }}</td>
-                        <!-- Cột điểm: Đã đổi sang chuẩn học thuật quốc tế thuần túy -->
+                        <!-- Cột điểm TB hệ 4 -->
                         <td class="py-3.5 px-4 font-mono text-[14px]">
                             {% if hs.diem_dau_vao.diem_tb_he4 %}
                             <span class="font-bold text-slate-900">{{ hs.diem_dau_vao.diem_tb_he4 }}</span>
@@ -247,22 +274,42 @@
                             <span class="text-xs text-slate-400 italic font-sans">Chưa có điểm</span>
                             {% endif %}
                         </td>
-                        <td class="py-3.5 px-4 font-mono text-slate-600 text-xs">
+                        <!-- Cột số tín chỉ tích lũy -->
+                        <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700">
                             {% if hs.diem_dau_vao.tin_chi_tich_luy %}
                             {{ hs.diem_dau_vao.tin_chi_tich_luy }} TC
                             {% else %}
-                            —
+                            <span class="text-slate-400 font-normal italic">—</span>
                             {% endif %}
                         </td>
-                        <!-- Cột trạng thái: Chữ thanh lịch, không viền bọc lòe loẹt -->
+                        <!-- Cột thẩm định điều kiện đồ án (UC06) -->
+                        <td class="py-3.5 px-4 text-center">
+                            {% if hs.diem_dau_vao.tin_chi_tich_luy >= 110 and hs.diem_dau_vao.diem_tb_he4 >= 2.0 %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                Đủ điều kiện
+                            </span>
+                            {% elif not hs.diem_dau_vao or not hs.diem_dau_vao.diem_tb_he4 %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                Chưa có điểm USMART
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                Thiếu tín chỉ (<110)
+                            </span>
+                            {% endif %}
+                        </td>
+                        <!-- Cột trạng thái hồ sơ -->
                         <td class="py-3.5 px-4 text-center text-xs font-semibold text-slate-700">
                             {{ hs.get_trang_thai_display }}
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="py-12 text-center text-slate-400 text-sm">
-                            Chưa có dữ liệu sinh viên. Vui lòng bấm <b>"Nhập danh sách Excel"</b> ở trên.
+                        <td colspan="8" class="py-12 text-center text-slate-400 text-sm">
+                            Không tìm thấy hồ sơ sinh viên phù hợp với tiêu chí lọc.
                         </td>
                     </tr>
                     {% endfor %}
@@ -398,61 +445,58 @@
                         <span class="material-symbols-outlined text-amber-600">tune</span>
                         <span>Cấu hình Thời lượng Đợt & Sinh Mốc Tự động (UC03)</span>
                     </h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Trưởng khoa có thể chọn nhanh theo 3 mẫu chuẩn mực của Nhà trường hoặc tự do tùy chỉnh số tuần</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Chọn mẫu 13 tuần (1 học kỳ) theo loại đợt hoặc tùy chỉnh số tuần</p>
                 </div>
+                {% if current_dot.trang_thai == 'CHUAN_BI' %}
                 <button type="button" onclick="openBatchConfigModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs flex items-center gap-2">
                     <span class="material-symbols-outlined text-sm">settings</span>
-                    <span>Hiệu chỉnh mốc chi tiết</span>
+                    <span>Áp dụng lại mẫu</span>
                 </button>
+                {% else %}
+                <span class="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium">Mốc đã khóa sau giai đoạn chuẩn bị</span>
+                {% endif %}
             </div>
 
-            <!-- 4 Thẻ Mẫu Preset chọn nhanh -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <!-- Mẫu 1: Đồ án chính quy 15 tuần -->
-                <div class="p-4 rounded-xl border-2 border-slate-900 bg-slate-50/80 space-y-2 relative cursor-pointer hover:shadow-xs transition">
-                    <span class="absolute top-3 right-3 text-xs font-bold px-2 py-0.5 bg-slate-900 text-white rounded-full">Đang dùng</span>
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Mẫu 1</span>
-                    <h3 class="text-sm font-bold text-slate-900 font-sans">Đồ án tốt nghiệp chính quy</h3>
-                    <div class="text-xl font-bold text-slate-900 font-heading">15 <span class="text-xs font-normal text-slate-500">tuần học kỳ</span></div>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">Áp dụng cho học kỳ 1 & 2 chính khóa. Đầy đủ các mốc: Chốt đề tài, nộp giữa kỳ, phản biện và hội đồng.</p>
+            {% if current_dot.trang_thai == 'CHUAN_BI' %}
+            <!-- Thẻ mẫu chọn nhanh (đúng loại đợt) + tùy chỉnh -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {% for p in presets %}
+                <div onclick="selectPreset('{{ p.key }}')" class="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-400 space-y-2 cursor-pointer hover:shadow-xs transition">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">{{ p.loai_label }}</span>
+                    <h3 class="text-sm font-bold text-slate-900 font-sans">{{ p.ten }}</h3>
+                    <div class="text-xl font-bold text-slate-900 font-heading">{{ p.so_tuan }} <span class="text-xs font-normal text-slate-500">tuần · {{ p.mocs|length }} mốc</span></div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">Trọng số mặc định: {{ p.trong_so }}.</p>
                 </div>
-
-                <!-- Mẫu 2: Thực tập doanh nghiệp 10 tuần -->
-                <div onclick="selectPreset('thuc_tap_10')" class="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-400 space-y-2 cursor-pointer hover:shadow-xs transition">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Mẫu 2</span>
-                    <h3 class="text-sm font-bold text-slate-900 font-sans">Thực tập tốt nghiệp</h3>
-                    <div class="text-xl font-bold text-slate-900 font-heading">10 <span class="text-xs font-normal text-slate-500">tuần tại DN</span></div>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">Dành cho sinh viên đi thực tập chuyên sâu tại doanh nghiệp. Mốc tiếp nhận, nhật ký định kỳ và xác nhận DN.</p>
-                </div>
-
-                <!-- Mẫu 3: Học kỳ hè rút gọn 8 tuần -->
-                <div onclick="selectPreset('he_8')" class="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-400 space-y-2 cursor-pointer hover:shadow-xs transition">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Mẫu 3</span>
-                    <h3 class="text-sm font-bold text-slate-900 font-sans">Học kỳ hè rút gọn</h3>
-                    <div class="text-xl font-bold text-slate-900 font-heading">8 <span class="text-xs font-normal text-slate-500">tuần học kỳ phụ</span></div>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">Đợt phụ hè rút ngắn tiến độ. Rút gọn mốc báo cáo, tập trung kiểm tra tiến độ nhanh và bảo vệ gọn nhẹ.</p>
-                </div>
-
-                <!-- Mẫu 4: Tùy chỉnh số tuần -->
-                <div onclick="openBatchConfigModal()" class="p-4 rounded-xl border border-dashed border-slate-300 bg-white hover:border-slate-600 hover:bg-slate-50/50 space-y-2 cursor-pointer transition">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Mẫu 4</span>
-                    <h3 class="text-sm font-bold text-slate-900 font-sans">Tùy chỉnh linh hoạt</h3>
-                    <div class="text-xl font-bold text-blue-700 font-heading">Tự chọn <span class="text-xs font-normal text-slate-500">số tuần</span></div>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">Nhập ngày bắt đầu + số tuần mong muốn $\rightarrow$ hệ thống tự động tính toán sinh đều các mốc nộp bài.</p>
+                {% endfor %}
+                <div onclick="selectPreset('CUSTOM')" class="p-4 rounded-xl border border-dashed border-slate-300 bg-white hover:border-slate-600 hover:bg-slate-50/50 space-y-2 cursor-pointer transition">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Linh hoạt</span>
+                    <h3 class="text-sm font-bold text-slate-900 font-sans">Tùy chỉnh số tuần</h3>
+                    <div class="text-xl font-bold text-blue-700 font-heading">6–24 <span class="text-xs font-normal text-slate-500">tuần</span></div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">6 mốc được co giãn theo số tuần; trọng số mặc định theo loại đợt.</p>
                 </div>
             </div>
+            {% endif %}
         </div>
 
         <!-- Danh sách mốc thời gian trọng yếu của đợt -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                    <h2 class="text-base font-bold font-sans text-slate-900">Danh sách mốc thời gian đang áp dụng (Khung 15 tuần)</h2>
+                    <h2 class="text-base font-bold font-sans text-slate-900">Danh sách mốc thời gian đang áp dụng ({{ current_dot.ten_dot }})</h2>
                     <p class="text-xs text-slate-500 mt-0.5">Sinh viên và giảng viên căn cứ các mốc này để thực hiện và nộp minh chứng</p>
                 </div>
-                <span class="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg border border-slate-200">
-                    5 mốc tiến độ chính
-                </span>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg border border-slate-200">
+                        {{ moc_thoi_gian|length }} mốc sự kiện
+                    </span>
+                    {% if co_the_sua_moc and moc_thoi_gian %}
+                    <button type="button" onclick="document.getElementById('editMilestonesModal').classList.remove('hidden')"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition cursor-pointer">
+                        <span class="material-symbols-outlined text-base">edit_calendar</span>
+                        <span>Điều chỉnh mốc</span>
+                    </button>
+                    {% endif %}
+                </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
@@ -461,15 +505,51 @@
                     <div class="flex-1">
                         <div class="flex items-center gap-2">
                             <span class="w-6 h-6 rounded-full bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center">{{ forloop.counter }}</span>
-                            <p class="text-sm font-bold text-slate-900 font-sans">{{ m.get_loai_moc_display }}</p>
+                            <p class="text-sm font-bold text-slate-900 font-sans">{{ m.ten_moc }}</p>
                         </div>
-                        <p class="text-xs text-slate-500 mt-2">Hạn chót nộp:</p>
-                        <p class="text-sm font-mono font-bold text-blue-900 mt-0.5">{{ m.thoi_gian_ket_thuc|date:"d/m/Y H:i" }}</p>
+                        <p class="text-xs text-slate-500 mt-2">Phân loại: <span class="font-medium text-slate-700">{{ m.get_loai_moc_display }}</span></p>
+                        <p class="text-xs text-slate-500 mt-1">Bắt đầu nhận bài:</p>
+                        <p class="text-sm font-mono font-semibold text-slate-700 mt-0.5">{{ m.ngay_mo|date:"d/m/Y H:i"|default:"Không giới hạn theo ngày mở" }}</p>
+                        <p class="text-xs text-slate-500 mt-1">Hạn chót:</p>
+                        <p class="text-sm font-mono font-bold text-blue-900 mt-0.5">{{ m.han_cuoi|date:"d/m/Y H:i" }}</p>
                     </div>
                 </div>
                 {% empty %}
                 <div class="col-span-3 py-8 text-center text-slate-400 text-sm">
-                    Đợt đang áp dụng khung mốc thời gian chuẩn của Trường Đại học Vinh.
+                    Đợt chưa có mốc thời gian nào. Vui lòng bấm <b>"Cấu hình đợt"</b> ở trên để chọn mẫu tiến độ.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Khối cấu hình phân phối trọng số điểm thành phần (UC03) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-base font-bold font-sans text-slate-900 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-blue-700">balance</span>
+                        <span>Phân phối trọng số điểm thành phần ({{ current_dot.ten_dot }})</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Tỷ lệ % tính điểm tổng kết tốt nghiệp theo quy chế đào tạo (Bắt buộc tổng = 100%)</p>
+                </div>
+                <button type="button" onclick="openUpdateWeightsModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer shrink-0">
+                    <span class="material-symbols-outlined text-base">tune</span>
+                    <span>Tùy chỉnh phân bổ điểm</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
+                {% for ts in trong_so %}
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-sans">{{ ts.get_thanh_phan_display }}</p>
+                    <p class="text-2xl font-bold text-slate-900 font-sans">{{ ts.trong_so }}%</p>
+                    <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2">
+                        <div class="bg-blue-800 h-1.5 rounded-full" style="width: {{ ts.trong_so }}%"></div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-4 p-5 rounded-xl border border-slate-200 bg-slate-50 text-center">
+                    <p class="text-sm font-bold text-slate-800">Chưa có cấu hình trọng số cho đợt này. Vui lòng bấm "Tùy chỉnh phân bổ điểm" để thiết lập.</p>
                 </div>
                 {% endfor %}
             </div>
@@ -497,7 +577,7 @@
             </div>
             {% empty %}
             <div class="col-span-3 p-5 rounded-xl border border-slate-200 bg-slate-50 text-center">
-                <p class="text-sm font-bold text-slate-800">Cơ cấu mặc định: Hướng dẫn 40% — Phản biện 20% — Hội đồng 40%</p>
+                <p class="text-sm font-bold text-slate-800">Chưa có cấu hình trọng số cho đợt này.</p>
             </div>
             {% endfor %}
         </div>
@@ -536,6 +616,7 @@
 </div>
 
 <!-- ================= MODAL CẤU HÌNH THỜI LƯỢNG ĐỢT & 4 MẪU PRESETS (UC03) ================= -->
+{% if current_dot.trang_thai == 'CHUAN_BI' %}
 <div id="batchConfigModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-4 border-b border-slate-200">
@@ -553,110 +634,81 @@
             </button>
         </div>
 
-        <!-- 4 Lựa chọn Mẫu (Preset Radios) -->
-        <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 font-heading">
-                Chọn Mẫu thời lượng tiến độ:
-            </label>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label class="p-3.5 rounded-xl border-2 border-slate-900 bg-slate-50 flex items-start gap-3 cursor-pointer">
-                    <input type="radio" name="preset_option" value="15" checked class="mt-1 text-slate-900 focus:ring-slate-800" onchange="updatePresetView(15)">
-                    <div>
-                        <div class="text-sm font-bold text-slate-900">Mẫu 1: Đồ án chính quy (15 tuần)</div>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Chuẩn học kỳ chính. Chốt đề tài $\rightarrow$ Giữa kỳ $\rightarrow$ Phản biện $\rightarrow$ Hội đồng.</p>
-                    </div>
-                </label>
-
-                <label class="p-3.5 rounded-xl border border-slate-200 hover:border-slate-400 bg-white flex items-start gap-3 cursor-pointer">
-                    <input type="radio" name="preset_option" value="10" class="mt-1 text-slate-900 focus:ring-slate-800" onchange="updatePresetView(10)">
-                    <div>
-                        <div class="text-sm font-bold text-slate-900">Mẫu 2: Thực tập DN (10 tuần)</div>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Tiếp nhận doanh nghiệp, 4 mốc nhật ký tuần, xác nhận công ty.</p>
-                    </div>
-                </label>
-
-                <label class="p-3.5 rounded-xl border border-slate-200 hover:border-slate-400 bg-white flex items-start gap-3 cursor-pointer">
-                    <input type="radio" name="preset_option" value="8" class="mt-1 text-slate-900 focus:ring-slate-800" onchange="updatePresetView(8)">
-                    <div>
-                        <div class="text-sm font-bold text-slate-900">Mẫu 3: Học kỳ hè (8 tuần)</div>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Học kỳ phụ rút gọn. Tiến độ cô đọng, bảo vệ nhanh chóng.</p>
-                    </div>
-                </label>
-
-                <label class="p-3.5 rounded-xl border border-dashed border-slate-300 hover:border-slate-600 bg-white flex items-start gap-3 cursor-pointer">
-                    <input type="radio" name="preset_option" value="custom" class="mt-1 text-blue-600 focus:ring-blue-600" onchange="updatePresetView('custom')">
-                    <div>
-                        <div class="text-sm font-bold text-blue-700">Mẫu 4: Tùy chỉnh số tuần</div>
-                        <p class="text-[11px] text-slate-500 mt-0.5">Nhập số tuần bất kỳ theo kế hoạch riêng của Khoa.</p>
-                    </div>
-                </label>
-            </div>
-        </div>
-
-        <!-- Khung nhập ngày bắt đầu & số tuần tùy chỉnh -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+        <form action="{% url 'update_batch_preset' dot_id=current_dot.id %}" method="POST" class="space-y-5">
+            {% csrf_token %}
+            <!-- 4 Lựa chọn Mẫu (Preset Radios) -->
             <div>
-                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1.5 font-heading">
-                    Ngày bắt đầu đợt:
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 font-heading">
+                    Chọn Mẫu thời lượng tiến độ:
                 </label>
-                <input type="date" id="inputStartDate" value="2026-09-01" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-medium text-slate-800">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for p in presets %}
+                    <label id="label_{{ p.key }}" class="preset-label p-3.5 rounded-xl border border-slate-200 hover:border-slate-400 bg-white flex items-start gap-3 cursor-pointer">
+                        <input type="radio" name="preset_option" value="{{ p.key }}" {% if forloop.first %}checked{% endif %} class="mt-1 text-slate-900 focus:ring-slate-800" onchange="updatePresetView('{{ p.key }}')">
+                        <div>
+                            <div class="text-sm font-bold text-slate-900">{{ p.ten }}</div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Trọng số: {{ p.trong_so }}</p>
+                        </div>
+                    </label>
+                    {% endfor %}
+                    <label id="label_CUSTOM" class="preset-label p-3.5 rounded-xl border border-dashed border-slate-300 hover:border-slate-600 bg-white flex items-start gap-3 cursor-pointer">
+                        <input type="radio" name="preset_option" value="CUSTOM" class="mt-1 text-blue-600 focus:ring-blue-600" onchange="updatePresetView('CUSTOM')">
+                        <div>
+                            <div class="text-sm font-bold text-blue-700">Tùy chỉnh số tuần</div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Nhập số tuần (6–24); 6 mốc được co giãn theo số tuần.</p>
+                        </div>
+                    </label>
+                </div>
             </div>
+
+            <!-- Khung nhập ngày bắt đầu & số tuần tùy chỉnh -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1.5 font-heading">
+                        Ngày bắt đầu đợt:
+                    </label>
+                    <input type="date" name="start_date" id="inputStartDate" value="{{ default_start_date|date:'Y-m-d' }}" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-medium text-slate-800">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1.5 font-heading">
+                        Tổng số tuần thực hiện:
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" name="total_weeks" id="inputTotalWeeks" min="6" max="24" value="13" readonly oninput="renderPreview()" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-bold font-mono text-slate-900">
+                        <span class="font-bold text-slate-600 whitespace-nowrap">tuần</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bảng xem trước các mốc sẽ được hệ thống sinh tự động -->
             <div>
-                <label class="block font-bold text-slate-700 uppercase tracking-wide mb-1.5 font-heading">
-                    Tổng số tuần thực hiện:
-                </label>
-                <div class="flex items-center gap-2">
-                    <input type="number" id="inputTotalWeeks" min="4" max="24" value="15" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-bold font-mono text-slate-900">
-                    <span class="font-bold text-slate-600 whitespace-nowrap">tuần</span>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-700 uppercase tracking-wider font-heading">Xem trước các mốc tiến độ tự động:</span>
+                    <span class="text-[11px] font-semibold text-slate-600" id="previewWeeksLabel"></span>
                 </div>
+                <div class="space-y-1.5 border border-slate-200 rounded-xl p-3 bg-white max-h-48 overflow-y-auto text-xs divide-y divide-slate-100" id="presetMilestonesPreview"></div>
+                <p class="mt-2 text-[11px] text-slate-500">Áp dụng mẫu sẽ sinh lại toàn bộ mốc và trọng số. Sau đó vẫn chỉnh được từng mốc ở danh sách mốc và trọng số ở khối phân phối điểm.</p>
             </div>
-        </div>
 
-        <!-- Bảng xem trước các mốc sẽ được hệ thống sinh tự động -->
-        <div>
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-slate-700 uppercase tracking-wider font-heading">Xem trước các mốc tiến độ tự động:</span>
-                <span class="text-[11px] text-slate-500" id="previewWeeksLabel">Áp dụng khung: 15 tuần</span>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+                <button type="button" onclick="closeBatchConfigModal()" class="px-4 py-2 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    Đóng
+                </button>
+                <button type="submit" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs">
+                    Áp dụng mẫu thời lượng này vào CSDL
+                </button>
             </div>
-            <div class="space-y-1.5 border border-slate-200 rounded-xl p-3 bg-white max-h-48 overflow-y-auto text-xs divide-y divide-slate-100" id="presetMilestonesPreview">
-                <div class="py-1.5 flex items-center justify-between">
-                    <span class="font-bold text-slate-800">Tuần 1 - 3: Phân công & Chốt đề tài</span>
-                    <span class="font-mono text-slate-500">21/09/2026</span>
-                </div>
-                <div class="py-1.5 flex items-center justify-between">
-                    <span class="font-bold text-slate-800">Tuần 4 - 8: Báo cáo tiến độ đợt 1 (Giữa kỳ)</span>
-                    <span class="font-mono text-slate-500">26/10/2026</span>
-                </div>
-                <div class="py-1.5 flex items-center justify-between">
-                    <span class="font-bold text-slate-800">Tuần 9 - 13: Báo cáo thử nghiệm & Hoàn thiện</span>
-                    <span class="font-mono text-slate-500">30/11/2026</span>
-                </div>
-                <div class="py-1.5 flex items-center justify-between">
-                    <span class="font-bold text-slate-800">Tuần 14: Chấm phản biện & Nộp toàn văn</span>
-                    <span class="font-mono text-slate-500">07/12/2026</span>
-                </div>
-                <div class="py-1.5 flex items-center justify-between">
-                    <span class="font-bold text-slate-800">Tuần 15: Tổ chức Hội đồng bảo vệ & Tổng kết</span>
-                    <span class="font-mono text-slate-500">14/12/2026</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-            <button type="button" onclick="closeBatchConfigModal()" class="px-4 py-2 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                Đóng
-            </button>
-            <button type="button" onclick="saveBatchPreset()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs">
-                Áp dụng mẫu thời lượng này
-            </button>
-        </div>
+        </form>
     </div>
+</div>
+{% endif %}
 
-/div>
-
+{{ presets|json_script:"presetData" }}
+{{ custom_base_mocs|json_script:"customBaseData" }}
 <script>
     function openBatchConfigModal() {
         document.getElementById('batchConfigModal').classList.remove('hidden');
+        updatePresetView(selectedPreset());
     }
 
     function closeBatchConfigModal() {
@@ -665,55 +717,298 @@
 
     function selectPreset(type) {
         openBatchConfigModal();
-        const weeks = type === 'thuc_tap_10' ? 10 : (type === 'he_8' ? 8 : 15);
-        document.querySelector(`input[name="preset_option"][value="${weeks}"]`).checked = true;
-        updatePresetView(weeks);
+        const radio = document.querySelector(`input[name="preset_option"][value="${type}"]`);
+        if (radio) {
+            radio.checked = true;
+            updatePresetView(type);
+        }
+    }
+
+    const PRESET_DATA = JSON.parse(document.getElementById('presetData').textContent);
+    const CUSTOM_BASE = JSON.parse(document.getElementById('customBaseData').textContent);
+
+    function selectedPreset() {
+        const checked = document.querySelector('input[name="preset_option"]:checked');
+        return checked ? checked.value : 'CUSTOM';
+    }
+
+    function renderPreview() {
+        const val = selectedPreset();
+        const weeksInput = document.getElementById('inputTotalWeeks');
+        const previewLabel = document.getElementById('previewWeeksLabel');
+        const container = document.getElementById('presetMilestonesPreview');
+        let mocs = [];
+        if (val === 'CUSTOM') {
+            const n = Math.max(6, Math.min(24, parseInt(weeksInput.value, 10) || 13));
+            let prev = 0;
+            CUSTOM_BASE.forEach(function (m, idx) {
+                const remain = CUSTOM_BASE.length - idx - 1;
+                let w = Math.round(m.tuan * n / 13);
+                w = Math.max(prev + 1, Math.min(w, n - remain));
+                mocs.push({ten: m.ten, tuan: w});
+                prev = w;
+            });
+            previewLabel.innerText = 'Tùy chỉnh: ' + n + ' tuần';
+        } else {
+            const p = PRESET_DATA.find(function (x) { return x.key === val; });
+            if (p) { mocs = p.mocs; previewLabel.innerText = p.ten; }
+        }
+        container.innerHTML = '';
+        let prev = 0;
+        mocs.forEach(function (m, idx) {
+            const row = document.createElement('div');
+            row.className = 'py-1.5 flex items-center justify-between';
+            const name = document.createElement('span');
+            name.className = 'font-bold text-slate-800';
+            name.textContent = 'Tuần ' + (prev + 1 === m.tuan ? m.tuan : (prev + 1) + ' - ' + m.tuan) + ': ' + m.ten;
+            const tag = document.createElement('span');
+            tag.className = 'font-mono text-slate-500';
+            tag.textContent = 'Mốc ' + (idx + 1);
+            row.appendChild(name); row.appendChild(tag);
+            container.appendChild(row);
+            prev = m.tuan;
+        });
     }
 
     function updatePresetView(val) {
         const weeksInput = document.getElementById('inputTotalWeeks');
-        const previewLabel = document.getElementById('previewWeeksLabel');
-        const container = document.getElementById('presetMilestonesPreview');
-
-        if (val === 'custom') {
-            previewLabel.innerText = 'Áp dụng khung: Tùy chỉnh';
-            weeksInput.disabled = false;
+        document.querySelectorAll('.preset-label').forEach(function (el) {
+            const active = el.id === 'label_' + val;
+            el.classList.toggle('border-2', active);
+            el.classList.toggle('border-slate-900', active);
+            el.classList.toggle('bg-slate-50', active);
+        });
+        if (val === 'CUSTOM') {
+            weeksInput.readOnly = false;
             weeksInput.focus();
         } else {
-            weeksInput.value = val;
-            weeksInput.disabled = true;
-            previewLabel.innerText = `Áp dụng khung: ${val} tuần`;
-            
-            if (val == 10) {
-                container.innerHTML = `
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 1 - 2: Tiếp nhận đơn vị thực tập & Giấy giới thiệu</span><span class="font-mono text-slate-500">14/09/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 3 - 6: Nhật ký công việc thực tế tại doanh nghiệp</span><span class="font-mono text-slate-500">12/10/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 7 - 9: Hoàn thiện báo cáo thực tập & Xin xác nhận</span><span class="font-mono text-slate-500">02/11/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 10: Nộp báo cáo xác nhận doanh nghiệp & Vào điểm</span><span class="font-mono text-slate-500">09/11/2026</span></div>
-                `;
-            } else if (val == 8) {
-                container.innerHTML = `
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 1: Chốt đề tài rút gọn</span><span class="font-mono text-slate-500">07/07/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 2 - 4: Tiến độ giai đoạn 1</span><span class="font-mono text-slate-500">28/07/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 5 - 7: Hoàn thiện sản phẩm & Chấm phản biện</span><span class="font-mono text-slate-500">18/08/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 8: Bảo vệ hội đồng kết thúc học kỳ hè</span><span class="font-mono text-slate-500">25/08/2026</span></div>
-                `;
-            } else {
-                container.innerHTML = `
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 1 - 3: Phân công & Chốt đề tài</span><span class="font-mono text-slate-500">21/09/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 4 - 8: Báo cáo tiến độ đợt 1 (Giữa kỳ)</span><span class="font-mono text-slate-500">26/10/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 9 - 13: Báo cáo thử nghiệm & Hoàn thiện</span><span class="font-mono text-slate-500">30/11/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 14: Chấm phản biện & Nộp toàn văn</span><span class="font-mono text-slate-500">07/12/2026</span></div>
-                    <div class="py-1.5 flex items-center justify-between"><span class="font-bold text-slate-800">Tuần 15: Tổ chức Hội đồng bảo vệ & Tổng kết</span><span class="font-mono text-slate-500">14/12/2026</span></div>
-                `;
+            const p = PRESET_DATA.find(function (x) { return x.key === val; });
+            weeksInput.value = p ? p.so_tuan : 13;
+            weeksInput.readOnly = true;
+        }
+        renderPreview();
+    }
+
+    function openUpdateWeightsModal() {
+        let hd = 0, ntt = 0, pb = 0, hoidong = 0;
+        {% for ts in trong_so %}
+            {% if ts.thanh_phan == 'HUONG_DAN' %}hd = {{ ts.trong_so }};{% endif %}
+            {% if ts.thanh_phan == 'NOI_THUC_TAP' %}ntt = {{ ts.trong_so }};{% endif %}
+            {% if ts.thanh_phan == 'PHAN_BIEN' %}pb = {{ ts.trong_so }};{% endif %}
+            {% if ts.thanh_phan == 'HOI_DONG' %}hoidong = {{ ts.trong_so }};{% endif %}
+        {% endfor %}
+        if (hd === 0 && ntt === 0 && pb === 0 && hoidong === 0) {
+            {% if current_dot.loai == 'DO_AN' %}
+            hd = 25; ntt = 25; pb = 0; hoidong = 50;
+            {% else %}
+            hd = 50; ntt = 50; pb = 0; hoidong = 0;
+            {% endif %}
+        }
+        document.getElementById('inp_HUONG_DAN').value = hd;
+        document.getElementById('inp_NOI_THUC_TAP').value = ntt;
+        document.getElementById('inp_PHAN_BIEN').value = pb;
+        document.getElementById('inp_HOI_DONG').value = hoidong;
+        calculateTotalWeight();
+        document.getElementById('updateWeightsModal').classList.remove('hidden');
+    }
+
+    function closeUpdateWeightsModal() {
+        document.getElementById('updateWeightsModal').classList.add('hidden');
+    }
+
+    function applyWeightPreset(hd, ntt, pb, hoidong) {
+        document.getElementById('inp_HUONG_DAN').value = hd;
+        document.getElementById('inp_NOI_THUC_TAP').value = ntt;
+        document.getElementById('inp_PHAN_BIEN').value = pb;
+        document.getElementById('inp_HOI_DONG').value = hoidong;
+        calculateTotalWeight();
+    }
+
+    function calculateTotalWeight() {
+        const hd = parseFloat(document.getElementById('inp_HUONG_DAN').value) || 0;
+        const ntt = parseFloat(document.getElementById('inp_NOI_THUC_TAP').value) || 0;
+        const pb = parseFloat(document.getElementById('inp_PHAN_BIEN').value) || 0;
+        const hoidong = parseFloat(document.getElementById('inp_HOI_DONG').value) || 0;
+        const total = Math.round((hd + ntt + pb + hoidong) * 100) / 100;
+
+        const box = document.getElementById('weightSummaryBox');
+        const icon = document.getElementById('weightSummaryIcon');
+        const text = document.getElementById('weightSummaryText');
+        const totalVal = document.getElementById('weightTotalValue');
+        const btn = document.getElementById('btnSubmitWeights');
+
+        if (totalVal) totalVal.innerText = total + '%';
+
+        if (Math.abs(total - 100) < 0.01) {
+            if (box) box.className = "p-3.5 rounded-xl border flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-800 transition";
+            if (icon) {
+                icon.className = "material-symbols-outlined text-xl text-emerald-600";
+                icon.innerText = "check_circle";
+            }
+            if (text) text.innerText = "Tổng trọng số: Hợp lệ (100%)";
+            if (totalVal) totalVal.className = "text-base font-mono font-bold text-emerald-700";
+            if (btn) {
+                btn.disabled = false;
+                btn.className = "px-5 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white font-bold shadow-xs cursor-pointer transition";
+            }
+        } else {
+            if (box) box.className = "p-3.5 rounded-xl border flex items-center justify-between bg-rose-50 border-rose-200 text-rose-800 transition";
+            if (icon) {
+                icon.className = "material-symbols-outlined text-xl text-rose-600";
+                icon.innerText = "error";
+            }
+            if (text) text.innerText = "Chưa hợp lệ: Tổng trọng số phải bằng đúng 100%!";
+            if (totalVal) totalVal.className = "text-base font-mono font-bold text-rose-700";
+            if (btn) {
+                btn.disabled = true;
+                btn.className = "px-5 py-2 rounded-lg bg-slate-300 text-slate-500 font-bold shadow-xs cursor-not-allowed transition";
             }
         }
     }
-
-    function saveBatchPreset() {
-        const weeks = document.getElementById('inputTotalWeeks').value;
-        showToast('Áp dụng thời lượng', `Đã cấu hình thời lượng đợt thành công: ${weeks} tuần với các mốc thời gian tương ứng!`, 'success');
-        closeBatchConfigModal();
-    }
 </script>
+
+<!-- ================= MODAL CẤU HÌNH PHÂN PHỐI TRỌNG SỐ ĐIỂM (UC03) ================= -->
+<div id="updateWeightsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div>
+                <h3 class="text-base font-bold font-sans text-slate-900 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-blue-700">balance</span>
+                    <span>Cấu hình phân phối điểm thành phần</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Đợt: <strong>{{ current_dot.ten_dot }}</strong> ({{ current_dot.get_loai_display }})</p>
+            </div>
+            <button type="button" onclick="closeUpdateWeightsModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <span class="material-symbols-outlined text-xl">close</span>
+            </button>
+        </div>
+
+        <!-- Mẫu gợi ý nhanh -->
+        <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-500 font-medium">Mẫu gợi ý:</span>
+            <button type="button" onclick="applyWeightPreset(25, 25, 0, 50)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-semibold transition cursor-pointer">
+                Thực tập tốt nghiệp (HD 25 · ĐV 25 · HĐ 50)
+            </button>
+            <button type="button" onclick="applyWeightPreset(50, 50, 0, 0)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-semibold transition cursor-pointer">
+                Thực tập chuyên ngành (HD 50 · ĐV 50)
+            </button>
+        </div>
+
+        <form action="{% url 'update_dot_weights' dot_id=current_dot.id %}" method="POST" class="space-y-4 text-xs font-sans">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide">
+                        1. Điểm đánh giá GVHD (%):
+                    </label>
+                    <div class="relative">
+                        <input type="number" id="inp_HUONG_DAN" name="weight_HUONG_DAN" min="0" max="100" step="1" required
+                               oninput="calculateTotalWeight()" class="w-full p-2.5 pr-8 bg-white border border-slate-300 rounded-lg text-slate-900 font-bold font-mono text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+                        <span class="absolute right-3 top-2.5 text-slate-400 font-bold">%</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Giảng viên hướng dẫn trực tiếp chấm tiến độ & kết quả.</p>
+                </div>
+
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide">
+                        2. Điểm đơn vị thực tập (%):
+                    </label>
+                    <div class="relative">
+                        <input type="number" id="inp_NOI_THUC_TAP" name="weight_NOI_THUC_TAP" min="0" max="100" step="1" required
+                               oninput="calculateTotalWeight()" class="w-full p-2.5 pr-8 bg-white border border-slate-300 rounded-lg text-slate-900 font-bold font-mono text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+                        <span class="absolute right-3 top-2.5 text-slate-400 font-bold">%</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Cơ quan / doanh nghiệp nơi sinh viên thực tập đánh giá.</p>
+                </div>
+
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide">
+                        3. Điểm phản biện (%):
+                    </label>
+                    <div class="relative">
+                        <input type="number" id="inp_PHAN_BIEN" name="weight_PHAN_BIEN" min="0" max="100" step="1" required
+                               oninput="calculateTotalWeight()" class="w-full p-2.5 pr-8 bg-white border border-slate-300 rounded-lg text-slate-900 font-bold font-mono text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+                        <span class="absolute right-3 top-2.5 text-slate-400 font-bold">%</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Giảng viên phản biện độc lập (khác GVHD).</p>
+                </div>
+
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                    <label class="block font-bold text-slate-700 uppercase tracking-wide">
+                        4. Điểm hội đồng bảo vệ (%):
+                    </label>
+                    <div class="relative">
+                        <input type="number" id="inp_HOI_DONG" name="weight_HOI_DONG" min="0" max="100" step="1" required
+                               oninput="calculateTotalWeight()" class="w-full p-2.5 pr-8 bg-white border border-slate-300 rounded-lg text-slate-900 font-bold font-mono text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+                        <span class="absolute right-3 top-2.5 text-slate-400 font-bold">%</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Hội đồng chấm bảo vệ (đặt 0% nếu đợt không tổ chức hội đồng).</p>
+                </div>
+            </div>
+
+            <!-- Tổng trọng số & Báo động real-time -->
+            <div id="weightSummaryBox" class="p-3.5 rounded-xl border flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-800 transition">
+                <div class="flex items-center gap-2">
+                    <span id="weightSummaryIcon" class="material-symbols-outlined text-xl text-emerald-600">check_circle</span>
+                    <span id="weightSummaryText" class="font-bold text-xs">Tổng trọng số: Hợp lệ (100%)</span>
+                </div>
+                <span id="weightTotalValue" class="text-base font-mono font-bold text-emerald-700">100%</span>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeUpdateWeightsModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer">
+                    Hủy
+                </button>
+                <button type="submit" id="btnSubmitWeights" class="px-5 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white font-bold shadow-xs cursor-pointer transition">
+                    Lưu phân bổ trọng số
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if co_the_sua_moc and moc_thoi_gian %}
+<!-- ================= MODAL ĐIỀU CHỈNH TỪNG MỐC (UC03) ================= -->
+<div id="editMilestonesModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div>
+                <h3 class="text-base font-bold font-sans text-slate-900 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-blue-700">edit_calendar</span>
+                    <span>Điều chỉnh mốc thời gian</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Ngày mở phải trước hạn chót; hạn chót không được sớm hơn mốc đứng trước. Minh chứng đã nộp giữ nguyên trạng thái đúng hạn/trễ hạn lúc nộp.</p>
+            </div>
+            <button type="button" onclick="document.getElementById('editMilestonesModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <span class="material-symbols-outlined text-xl">close</span>
+            </button>
+        </div>
+        <form action="{% url 'cap_nhat_lich_moc' dot_id=current_dot.id %}" method="POST" class="space-y-4 text-xs">
+            {% csrf_token %}
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[720px] text-left">
+                    <thead class="bg-slate-50 text-[11px] uppercase text-slate-500">
+                        <tr><th class="p-2">#</th><th class="p-2">Tên mốc</th><th class="p-2">Loại</th><th class="p-2">Ngày mở</th><th class="p-2">Hạn chót</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for m in moc_thoi_gian %}
+                        <tr>
+                            <td class="p-2 font-mono font-bold">{{ forloop.counter }}</td>
+                            <td class="p-2"><input name="ten_moc_{{ m.id }}" value="{{ m.ten_moc }}" maxlength="150" required class="w-full rounded-lg border-slate-300 text-xs"></td>
+                            <td class="p-2 text-slate-600">{{ m.get_loai_moc_display }}</td>
+                            <td class="p-2"><input type="datetime-local" name="ngay_mo_{{ m.id }}" value="{{ m.ngay_mo|date:'Y-m-d\TH:i' }}" class="rounded-lg border-slate-300 text-xs"></td>
+                            <td class="p-2"><input type="datetime-local" name="han_cuoi_{{ m.id }}" value="{{ m.han_cuoi|date:'Y-m-d\TH:i' }}" required class="rounded-lg border-slate-300 text-xs"></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('editMilestonesModal').classList.add('hidden')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer">Hủy</button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-blue-800 hover:bg-blue-900 text-white font-bold shadow-xs cursor-pointer">Lưu các mốc</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

@@ -15,6 +15,7 @@ urlpatterns = [
     path("<int:dot_id>/gui-ban-phan-cong/", views.gui_ban_phan_cong_action, name="gui_ban_phan_cong"),
     path("<int:dot_id>/cong-bo-chinh-thuc/", views.cong_bo_chinh_thuc_action, name="cong_bo_chinh_thuc"),
     path("<int:dot_id>/xuat-excel/", views.xuat_excel_du_thao_action, name="xuat_excel"),
+    path("<int:dot_id>/tai-khoan-sinh-vien/", views.xuat_tai_khoan_sinh_vien_action, name="xuat_tai_khoan_sinh_vien"),
 
     # Màn hình Giảng viên xác nhận (UC10)
     path("xac-nhan/<int:gv_id>/", views.xac_nhan_giang_vien_view, name="xac_nhan_giang_vien"),

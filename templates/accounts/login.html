@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Đăng nhập - Cổng Quản lý Đồ án & Thực tập | ĐH Vinh</title>
+    <title>Đăng nhập - Cổng Quản lý Thực tập | ĐH Vinh</title>
     <!-- Google Fonts: Plus Jakarta Sans (Modern Headings & Antigravity Style), Inter (Clean UI Sans), JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -93,7 +93,7 @@
                         TRƯỜNG ĐẠI HỌC VINH
                     </p>
                     <p class="text-[11px] font-medium uppercase tracking-wide text-slate-500 font-sans">
-                        Hệ thống Quản lý Thực tập & Đồ án tốt nghiệp
+                        Hệ thống Quản lý Thực tập
                     </p>
                 </div>
                 <div class="w-12 h-0.5 bg-blue-800 mx-auto mt-2.5 rounded-full"></div>
@@ -106,7 +106,10 @@
                     <span class="material-symbols-outlined text-blue-700 text-base">verified_user</span>
                     <span>Phiên làm việc gần nhất: <strong>{{ request.user.username }}</strong></span>
                 </div>
-                <a href="{% url 'logout' %}" class="text-rose-600 font-bold hover:underline">Đăng xuất</a>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="text-rose-600 font-bold hover:underline">Đăng xuất</button>
+                </form>
             </div>
             {% endif %}
 
@@ -155,40 +158,6 @@
                 </div>
             </form>
 
-            <!-- Danh sách tài khoản kiểm thử vai trò hệ thống -->
-            <div class="mt-7 pt-5 border-t border-slate-200">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 text-center font-sans">
-                    Đăng nhập nhanh theo vai trò
-                </p>
-                <div class="space-y-2">
-                    <button type="button" onclick="fillAccount('truongkhoa', 'vinhuni123')"
-                            class="w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left group">
-                        <div>
-                            <p class="text-sm font-bold text-slate-900 group-hover:text-blue-800 font-sans">TS. Phan Anh Phong</p>
-                            <p class="text-xs text-slate-500 font-sans">Trưởng khoa (CB_TK01)</p>
-                        </div>
-                        <span class="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">truongkhoa</span>
-                    </button>
-
-                    <button type="button" onclick="fillAccount('gv_son', 'vinhuni123')"
-                            class="w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left group">
-                        <div>
-                            <p class="text-sm font-bold text-slate-900 group-hover:text-blue-800 font-sans">TS. Cao Thanh Sơn</p>
-                            <p class="text-xs text-slate-500 font-sans">Giảng viên HD/PB (CB_GV01)</p>
-                        </div>
-                        <span class="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">gv_son</span>
-                    </button>
-
-                    <button type="button" onclick="fillAccount('sv_manh', 'vinhuni123')"
-                            class="w-full flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left group">
-                        <div>
-                            <p class="text-sm font-bold text-slate-900 group-hover:text-blue-800 font-sans">Nguyễn Trọng Mạnh</p>
-                            <p class="text-xs text-slate-500 font-sans">Sinh viên (211108234)</p>
-                        </div>
-                        <span class="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">sv_manh</span>
-                    </button>
-                </div>
-            </div>
         </div>
 
         <!-- Footer -->
@@ -198,14 +167,5 @@
         </div>
     </div>
 
-    <script>
-        function fillAccount(username, password) {
-            document.getElementById('username').value = username;
-            document.getElementById('password').value = password;
-            setTimeout(() => {
-                document.querySelector('form').submit();
-            }, 120);
-        }
-    </script>
 </body>
 </html>

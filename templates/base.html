@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>{% block title %}Hệ thống Quản lý Thực tập & Đồ án tốt nghiệp{% endblock %} - ĐH Vinh</title>
+    <title>{% block title %}Hệ thống Quản lý Thực tập{% endblock %} - ĐH Vinh</title>
     <!-- Google Fonts: Plus Jakarta Sans (Modern Antigravity Headings), Inter (Clean UI Sans), JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -159,7 +159,7 @@
         <!-- Thân Sidebar: Danh sách Chức năng Nghiệp vụ chuẩn mực -->
         <div class="flex-1 overflow-y-auto px-3 py-4 custom-scrollbar space-y-4 relative z-10">
 
-            {% if current_role == 'dean' %}
+            {% if 'dean' in current_roles %}
             <!-- ================= CÁC MODULE NGHIỆP VỤ CỦA TRƯỞNG KHOA ================= -->
             
             <!-- NHÓM A: ĐIỀU HÀNH & PHÂN CÔNG -->
@@ -181,6 +181,10 @@
                             </button>
                         </div>
                         <div id="sub-dot" class="submenu-container border-l-2 border-white/20 ml-7 pl-2.5 my-2 space-y-1.5 {% if active_sprint != 1 %}hidden{% endif %}">
+                            <a href="{% url 'tao_dot' %}"
+                               class="block py-1.5 px-2.5 rounded-lg text-[13px] font-medium transition {% if request.resolver_match.url_name == 'tao_dot' %}text-amber-300 font-bold bg-white/10{% else %}text-slate-200 hover:text-white hover:bg-white/5{% endif %}">
+                                Mở đợt mới
+                            </a>
                             <a href="{% url 'sprint1_dashboard' %}?section=students" 
                                class="block py-1.5 px-2.5 rounded-lg text-[13px] font-medium transition {% if active_sprint == 1 and active_section == 'students' or not active_section and active_sprint == 1 %}text-amber-300 font-bold bg-white/10{% else %}text-slate-200 hover:text-white hover:bg-white/5{% endif %}">
                                 Danh sách sinh viên
@@ -346,25 +350,6 @@
                 </nav>
             </div>
 
-            <!-- NHÓM C: HỆ THỐNG -->
-            <div class="pt-2 border-t border-white/10">
-                <p class="nav-text text-[10px] font-bold uppercase tracking-wider text-sky-300/70 px-3 mb-1.5 font-heading">
-                    C. HỆ THỐNG
-                </p>
-                <nav class="space-y-1 text-sm font-medium">
-                    <a href="{% url 'quantri' %}" 
-                       class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition">
-                        <span class="material-symbols-outlined text-sky-400 text-lg shrink-0">tune</span>
-                        <span class="nav-text truncate">Danh mục Đào tạo</span>
-                    </a>
-                    <a href="/admin/" target="_blank" 
-                       class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition">
-                        <span class="material-symbols-outlined text-sky-400 text-lg shrink-0">database</span>
-                        <span class="nav-text truncate">Django Admin CSDL</span>
-                    </a>
-                </nav>
-            </div>
-
             {% elif current_role == 'lecturer' %}
             <!-- ================= CÁC MODULE NGHIỆP VỤ CỦA GIẢNG VIÊN (TS. CAO THANH SƠN) ================= -->
             
@@ -379,7 +364,7 @@
                         <div class="flex items-center justify-between px-3 py-2.5 text-white">
                             <a href="{% url 'giangvien_portal' %}?tab=huongdan" class="nav-item flex items-center gap-3 truncate flex-1">
                                 <span class="material-symbols-outlined text-amber-300 text-xl shrink-0">school</span>
-                                <span class="nav-text truncate">Hướng dẫn Đồ án</span>
+                                <span class="nav-text truncate">Hướng dẫn Thực tập</span>
                             </a>
                             <button type="button" onclick="toggleAccordion(event, 'sub-gv-hd-main')" title="Đóng/Mở mục con"
                                     class="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0">
@@ -451,7 +436,7 @@
                         <div class="flex items-center justify-between px-3 py-2.5 text-white">
                             <a href="{% url 'sinhvien_portal' %}?step=2" class="nav-item flex items-center gap-3 truncate flex-1">
                                 <span class="material-symbols-outlined text-sky-300 text-xl shrink-0">menu_book</span>
-                                <span class="nav-text truncate">Đề tài Khóa luận</span>
+                                <span class="nav-text truncate">Đề tài Thực tập</span>
                             </a>
                             <button type="button" onclick="toggleAccordion(event, 'sub-sv-detai')" title="Đóng/Mở mục con"
                                     class="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0">
@@ -529,6 +514,41 @@
             </div>
             {% endif %}
 
+            {% if 'admin' in current_roles %}
+            <!-- NHÓM C: HỆ THỐNG -->
+            <div class="pt-2 border-t border-white/10">
+                <p class="nav-text text-[10px] font-bold uppercase tracking-wider text-sky-300/70 px-3 mb-1.5 font-heading">
+                    C. HỆ THỐNG
+                </p>
+                <nav class="space-y-1 text-sm font-medium">
+                    <a href="{% url 'quantri' %}" 
+                       class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition">
+                        <span class="material-symbols-outlined text-sky-400 text-lg shrink-0">tune</span>
+                        <span class="nav-text truncate">Danh mục Đào tạo</span>
+                    </a>
+                    <a href="{% url 'quantri_accounts' %}" class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition">
+                        <span class="material-symbols-outlined text-sky-400 text-lg shrink-0">manage_accounts</span>
+                        <span class="nav-text truncate">Tài khoản & vai trò</span>
+                    </a>
+                    <a href="{% url 'quantri_catalogs' %}" class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition">
+                        <span class="material-symbols-outlined text-sky-400 text-lg shrink-0">account_tree</span>
+                        <span class="nav-text truncate">Khoa & bộ môn</span>
+                    </a>
+                    <a href="{% url 'quantri_audit' %}" class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition">
+                        <span class="material-symbols-outlined text-sky-400 text-lg shrink-0">receipt_long</span>
+                        <span class="nav-text truncate">Nhật ký hoạt động</span>
+                    </a>
+                    {% if user.is_staff %}
+                    <a href="/admin/" target="_blank" 
+                       class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition">
+                        <span class="material-symbols-outlined text-sky-400 text-lg shrink-0">database</span>
+                        <span class="nav-text truncate">Django Admin CSDL</span>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+
         </div>
 
         <!-- Chân Sidebar: Thông tin người dùng đang làm việc & Nút Đăng xuất -->
@@ -544,12 +564,19 @@
                     </div>
                 </div>
 
-                <!-- Nút Đăng xuất -->
-                <a href="{% url 'logout' %}" 
-                   title="Đăng xuất khỏi hệ thống"
-                   class="w-8 h-8 rounded-xl text-slate-300 hover:text-rose-400 hover:bg-rose-500/20 flex items-center justify-center transition shrink-0">
-                    <span class="material-symbols-outlined text-xl">logout</span>
+                <!-- Nút Đổi mật khẩu -->
+                <a href="{% url 'doi_mat_khau' %}" title="Đổi mật khẩu"
+                   class="w-8 h-8 rounded-xl text-slate-300 hover:text-sky-300 hover:bg-sky-500/20 flex items-center justify-center transition shrink-0 ml-auto">
+                    <span class="material-symbols-outlined text-xl">key</span>
                 </a>
+                <!-- Nút Đăng xuất -->
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" title="Đăng xuất khỏi hệ thống"
+                            class="w-8 h-8 rounded-xl text-slate-300 hover:text-rose-400 hover:bg-rose-500/20 flex items-center justify-center transition shrink-0">
+                        <span class="material-symbols-outlined text-xl">logout</span>
+                    </button>
+                </form>
             </div>
         </div>
     </aside>
@@ -570,12 +597,12 @@
                         TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ
                     </span>
                     <span class="font-sans text-xs text-slate-500 font-medium truncate">
-                        {% if current_role == 'dean' %}
-                            Hệ thống Điều hành & Quản trị Khóa luận Tốt nghiệp
+                        {% if current_role == 'dean' or current_role == 'admin' %}
+                            Hệ thống Điều hành & Quản trị Thực tập
                         {% elif current_role == 'lecturer' %}
                             Cổng Tác nghiệp Giảng viên Hướng dẫn & Hội đồng
                         {% else %}
-                            Cổng Theo dõi & Báo cáo Khóa luận Sinh viên
+                            Cổng Theo dõi & Báo cáo Thực tập Sinh viên
                         {% endif %}
                     </span>
                 </div>
@@ -655,6 +682,48 @@
                 </div>
                 {% endif %}
 
+                {% if is_authenticated_user %}
+                <!-- CHUÔNG THÔNG BÁO -->
+                <div class="relative" id="notifContainer">
+                    <button type="button" onclick="toggleNotifDropdown(event)" class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition text-slate-700" title="Thông báo">
+                        <span class="material-symbols-outlined text-lg">notifications</span>
+                        {% if so_thong_bao_chua_doc %}
+                        <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center" id="notifBadge">{{ so_thong_bao_chua_doc }}</span>
+                        {% endif %}
+                    </button>
+                    <div id="notifDropdown" class="hidden absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 text-xs whitespace-normal">
+                        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                            <h4 class="font-bold text-slate-900 font-heading text-sm">Thông báo{% if so_thong_bao_chua_doc %} ({{ so_thong_bao_chua_doc }} chưa đọc){% endif %}</h4>
+                            {% if so_thong_bao_chua_doc %}
+                            <form method="POST" action="{% url 'doc_tat_ca_thong_bao' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="text-blue-600 hover:text-blue-800 font-semibold">Đánh dấu đã đọc tất cả</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        <div class="max-h-96 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+                            {% for tb in thong_bao_gan_day %}
+                            <form method="POST" action="{% url 'mo_thong_bao' tb.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition flex gap-2.5 {% if not tb.da_doc %}bg-blue-50/60{% endif %}">
+                                    <span class="mt-1 w-2 h-2 rounded-full shrink-0 {% if tb.da_doc %}bg-transparent{% else %}bg-blue-600{% endif %}"></span>
+                                    <span class="min-w-0">
+                                        <span class="block font-semibold text-slate-900">{{ tb.tieu_de }}</span>
+                                        <span class="block text-slate-600 mt-0.5">{{ tb.noi_dung|truncatechars:180 }}</span>
+                                        <span class="block text-[11px] text-slate-400 mt-1">{{ tb.ngay_tao|date:"H:i d/m/Y" }}</span>
+                                    </span>
+                                </button>
+                            </form>
+                            {% empty %}
+                            <div class="px-4 py-8 text-center text-slate-400">Chưa có thông báo nào.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
                 <div class="h-4 w-px bg-slate-200 hidden sm:block"></div>
 
                 <span class="font-bold uppercase tracking-wider text-slate-800">
@@ -707,6 +776,23 @@
     <!-- Script điều khiển thu phóng Sidebar & Ghi nhớ trạng thái -->
     <script>
         // Bật/tắt menu Dropdown chuyển đổi đợt học thuật
+        function toggleNotifDropdown(event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const menu = document.getElementById('notifDropdown');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', function(e) {
+            const container = document.getElementById('notifContainer');
+            const menu = document.getElementById('notifDropdown');
+            if (container && menu && !container.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
         function toggleBatchDropdown(event) {
             if (event) {
                 event.preventDefault();

@@ -18,7 +18,7 @@ class DotAdmin(admin.ModelAdmin):
 
 @admin.register(dot_moc_thoi_gian)
 class DotMocThoiGianAdmin(admin.ModelAdmin):
-    list_display = ("dot", "ma_moc", "ten_moc", "loai_moc", "thu_tu", "han_cuoi")
+    list_display = ("dot", "ma_moc", "ten_moc", "loai_moc", "thu_tu", "ngay_mo", "han_cuoi")
     list_filter = ("dot", "loai_moc")
 
 @admin.register(dot_trong_so)

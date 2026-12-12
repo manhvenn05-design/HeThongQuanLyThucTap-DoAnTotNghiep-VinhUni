@@ -30,8 +30,10 @@ class MaVaiTro(models.TextChoices):
     QUAN_TRI = 'QUAN_TRI', 'Quản trị viên'
 
 class DotLoai(models.TextChoices):
-    THUC_TAP = 'THUC_TAP', 'Thực tập tốt nghiệp'
-    DO_AN = 'DO_AN', 'Đồ án tốt nghiệp'
+    # Giữ nguyên mã lưu trong CSDL để dữ liệu cũ không phải chuyển đổi; chỉ đổi nhãn hiển thị:
+    # DO_AN là đợt Thực tập tốt nghiệp (chấm hội đồng), THUC_TAP là đợt Thực tập chuyên ngành.
+    THUC_TAP = 'THUC_TAP', 'Thực tập chuyên ngành'
+    DO_AN = 'DO_AN', 'Thực tập tốt nghiệp'
 
 class DotTrangThai(models.TextChoices):
     CHUAN_BI = 'CHUAN_BI', 'Chuẩn bị đợt'
