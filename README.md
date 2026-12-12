@@ -56,15 +56,15 @@ Tạo file `.env` từ mẫu `.env.example`:
   ```
 Mẫu này chọn `dev.sqlite3` để phát triển riêng, không tự dùng `db.sqlite3` có thể đã chứa dữ liệu. Nếu cần mở một database SQLite khác, đổi `DATABASE_NAME` trong `.env` (đường dẫn tương đối tính từ thư mục dự án; đường dẫn tuyệt đối cũng được).
 
-### Bước 5: Đồng bộ Cơ sở dữ liệu & Nạp dữ liệu mẫu (Seed Data)
-Chạy lần lượt 2 lệnh sau để tạo bảng CSDL và nạp sẵn 26 tài khoản người dùng cùng 4 đợt mẫu:
-```bash
+### Bước 5: Tạo database phát triển và tài khoản demo
+Hai lệnh dưới đây tạo file `dev.sqlite3` mới (mỗi máy một file riêng, không đưa lên GitHub) rồi dựng khoa, 4 bộ môn, Trưởng khoa, 5 giảng viên và tài khoản quản trị:
+```powershell
 python manage.py migrate
-python manage.py loaddata fixtures/seed_data.json
+python manage.py demo_khoi_tao
 ```
-Chỉ chạy trên database phát triển mới/trống được chọn bởi `DATABASE_NAME`. Không chạy `migrate`, `loaddata`, reset hoặc seed lên SQLite đang có dữ liệu nghiệp vụ; xem quy tắc trong `docs/KE_HOACH_TONG_THE.md` trước khi thao tác với database hiện hữu. Fixture có danh tính nghiệp vụ mẫu; hãy tự tạo superuser bằng `python manage.py createsuperuser` để đăng nhập quản trị, không giả định fixture cung cấp mật khẩu dùng được.
+Tài khoản sau khi chạy (mật khẩu chung `Demo@2026`): `CB_TK01` (Trưởng khoa), `CB_GV01`–`CB_GV05` (giảng viên), `QT01` (quản trị). Sinh viên được đưa vào bằng bước nhập Excel trên giao diện Trưởng khoa (file mẫu ở `demo_data/`), xem [`docs/HUONG_DAN_DEMO.md`](docs/HUONG_DAN_DEMO.md).
 
-Fixture chỉ chứa danh tính và dữ liệu nghiệp vụ mẫu, không chứa tài khoản Django, session hay mật khẩu. Để mở các dashboard nghiệp vụ sau khi nạp fixture, tạo superuser với username trùng `ma_dinh_danh_cong` của hồ sơ Trưởng khoa được nạp; để thử cổng giảng viên/sinh viên, tạo tài khoản Django có username trùng mã định danh của hồ sơ tương ứng rồi đặt mật khẩu riêng trong Django Admin. Không dùng chung mật khẩu mẫu.
+`demo_khoi_tao` tự từ chối chạy nếu `DATABASE_NAME` trống hoặc trỏ vào `db.sqlite3`. Không chạy `migrate`, `loaddata`, reset hoặc seed lên SQLite đang có dữ liệu nghiệp vụ. Muốn làm lại từ đầu: tắt server, xóa `dev.sqlite3`, chạy lại hai lệnh trên.
 
 ### Bước 6: Khởi chạy máy chủ phát triển
 ```bash
@@ -76,7 +76,7 @@ python manage.py runserver
 
 ## 3. TÀI KHOẢN PHÁT TRIỂN
 
-Tài khoản đăng nhập phụ thuộc dữ liệu fixture và cấu hình từng môi trường. Không có mật khẩu mặc định được bảo đảm trong README; không dùng mật khẩu thử nghiệm cho hệ thống thật. Chỉ nạp fixture vào database phát triển trống, không nạp vào SQLite đang có dữ liệu nghiệp vụ.
+Tài khoản demo do `demo_khoi_tao` tạo (bước 5) chỉ dùng trên máy phát triển, mật khẩu `Demo@2026`. Không dùng các tài khoản và mật khẩu này cho hệ thống thật.
 
 ## 4. QUY TRÌNH LÀM VIỆC & GIT
 
@@ -88,6 +88,8 @@ Tài khoản đăng nhập phụ thuộc dữ liệu fixture và cấu hình t�
 git checkout <nhanh-cua-ban>      # duy hoặc duc
 git pull origin main              # lấy code mới nhất đã được duyệt
 ```
+
+Nếu code mới có migration, chạy `python manage.py migrate` (trên `dev.sqlite3` của máy mình) trước khi `runserver`.
 
 Đọc `AGENT_CONTEXT.md` và checklist sprint hiện tại. Nếu working tree có thay đổi chưa rõ chủ sở hữu, xem diff và giữ nguyên; không ghi đè.
 
