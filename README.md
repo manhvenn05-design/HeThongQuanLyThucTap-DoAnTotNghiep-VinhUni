@@ -78,27 +78,26 @@ python manage.py runserver
 
 Tài khoản đăng nhập phụ thuộc dữ liệu fixture và cấu hình từng môi trường. Không có mật khẩu mặc định được bảo đảm trong README; không dùng mật khẩu thử nghiệm cho hệ thống thật. Chỉ nạp fixture vào database phát triển trống, không nạp vào SQLite đang có dữ liệu nghiệp vụ.
 
-## 4. QUY TRÌNH LÀM VIỆC HYBRID & GIT
+## 4. QUY TRÌNH LÀM VIỆC & GIT
 
-Antigravity và VS Code Codex dùng chung repository và nhánh để đồng bộ code. Roadmap chuẩn ở `docs/KE_HOACH_TONG_THE.md`; trạng thái bàn giao ở `AGENT_CONTEXT.md`.
+`main` là đầu code duy nhất của dự án. Mỗi thành viên làm trên nhánh mang tên mình (`duy`, `duc`), không ai push thẳng lên `main`. Roadmap ở `docs/KE_HOACH_TONG_THE.md`; trạng thái bàn giao ở `AGENT_CONTEXT.md`.
 
 ### Bắt đầu phiên
 
 ```powershell
-git status
-git pull origin feature/sprint4-thuchien
+git checkout <nhanh-cua-ban>      # duy hoặc duc
+git pull origin main              # lấy code mới nhất đã được duyệt
 ```
 
-Đọc `AGENT_CONTEXT.md`, roadmap và checklist sprint hiện tại. Nếu working tree có thay đổi chưa rõ chủ sở hữu, xem diff và giữ nguyên; không ghi đè.
+Đọc `AGENT_CONTEXT.md` và checklist sprint hiện tại. Nếu working tree có thay đổi chưa rõ chủ sở hữu, xem diff và giữ nguyên; không ghi đè.
 
 ### Kết thúc phiên
 
 1. Chạy kiểm tra phù hợp; chỉ ghi kết quả thực sự vừa chạy.
-2. Cập nhật `AGENT_CONTEXT.md` với việc đã làm, commit, test, điều chưa xác minh và bước kế tiếp.
+2. Cập nhật `AGENT_CONTEXT.md` với việc đã làm, test, điều chưa xác minh và bước kế tiếp.
 3. Rà `git status`/diff; chỉ stage file thuộc công việc. Không thêm `.env`, `.venv`, SQLite, media riêng tư hoặc dữ liệu định danh thật.
-4. Commit và push lên `feature/sprint4-thuchien` để AI tiếp theo pull về.
-
-Không tự chuyển sang `main`, tạo nhánh riêng hoặc merge nhánh khác trong khi quy trình hybrid đang dùng nhánh chung. Chỉ đổi chiến lược nhánh khi người dùng chốt kế hoạch chuyển nhánh.
+4. Commit và push lên nhánh của mình: `git push origin <nhanh-cua-ban>`.
+5. Mở Pull Request vào `main`, báo nhóm vào xem. Trưởng nhóm duyệt và merge; việc cần đồng thuận thì cả nhóm cùng duyệt.
 
 ## 5. NGUYÊN TẮC VÀNG TRÁNH XUNG ĐỘT CODE (MERGE CONFLICT)
 

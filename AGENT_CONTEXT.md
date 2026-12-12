@@ -6,10 +6,10 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 
 | Mục | Trạng thái |
 |---|---|
-| Nhánh dùng chung | `feature/sprint4-thuchien` |
+| Nhánh chính | `main` — đầu code duy nhất; `feature/sprint4-thuchien` (cùng các nhánh sprint1–3) đã được gộp vào `main` ngày 2026-12-12 |
 | Cập nhật handoff | 2026-12-12 (tối) — Claude Code |
 | Tip/working tree | Các thay đổi của phiên demo 2026-12-11 và rà soát 2026-12-12 đã commit trong `69b1b92`. Chưa triển khai server |
-| Nhánh thành viên | `duy` và `duc`, tách từ `feature/sprint4-thuchien`; mỗi người làm trên nhánh của mình, nhóm duyệt rồi mới merge |
+| Nhánh thành viên | `duy` và `duc`, tách từ `main`; mỗi người làm trên nhánh của mình, mở PR vào `main`, nhóm duyệt rồi mới merge |
 | `dev.sqlite3` | 2026-12-12: đã xóa toàn bộ dữ liệu mẫu (đợt, sinh viên, hồ sơ, đề tài, minh chứng, điểm, thông báo, nhật ký, phiên) và 11 tệp tải lên chỉ dữ liệu mẫu dùng. Chỉ còn khoa, 4 bộ môn, vai trò và 7 tài khoản `CB_TK01`, `CB_GV01–05`, `QT01` (mật khẩu `Demo@2026`). Bản sao lưu trước khi xóa ở `local_backups/` (bị `.gitignore`). `db.sqlite3` không bị động tới |
 | Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
