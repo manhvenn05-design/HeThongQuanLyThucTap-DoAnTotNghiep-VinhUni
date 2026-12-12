@@ -7,12 +7,14 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Mục | Trạng thái |
 |---|---|
 | Nhánh dùng chung | `feature/sprint4-thuchien` |
-| Cập nhật handoff | 2026-12-11 (tối) — Claude Code |
-| Tip/working tree | Tip `5bbe309`; working tree có thay đổi **chưa commit** của phiên chuẩn bị demo 2026-12-11 (xem mục dưới). Chưa push, chưa triển khai server |
+| Cập nhật handoff | 2026-12-12 (tối) — Claude Code |
+| Tip/working tree | Các thay đổi của phiên demo 2026-12-11 và rà soát 2026-12-12 đã commit trong `69b1b92`. Chưa triển khai server |
+| Nhánh thành viên | `duy` và `duc`, tách từ `feature/sprint4-thuchien`; mỗi người làm trên nhánh của mình, nhóm duyệt rồi mới merge |
+| `dev.sqlite3` | 2026-12-12: đã xóa toàn bộ dữ liệu mẫu (đợt, sinh viên, hồ sơ, đề tài, minh chứng, điểm, thông báo, nhật ký, phiên) và 11 tệp tải lên chỉ dữ liệu mẫu dùng. Chỉ còn khoa, 4 bộ môn, vai trò và 7 tài khoản `CB_TK01`, `CB_GV01–05`, `QT01` (mật khẩu `Demo@2026`). Bản sao lưu trước khi xóa ở `local_backups/` (bị `.gitignore`). `db.sqlite3` không bị động tới |
 | Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
-| Kiểm thử | Toàn bộ hồi quy đạt **197/197** test; `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Kiểm thử | Toàn bộ hồi quy đạt **201/201** test (2026-12-12, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Một migration `dots/0004_doi_nhan_loai_dot` chỉ đổi nhãn choices (sqlmigrate: no-op, không đổi dữ liệu). SQLite nghiệp vụ không được dùng làm test data |
 
 ## Chuẩn bị demo localhost — 2026-12-11 (Claude Code, chưa commit)
