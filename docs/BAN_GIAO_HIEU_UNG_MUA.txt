@@ -1,0 +1,79 @@
+BAN GIAO - HIEU UNG BON MUA VA NGAY LE (FRONTEND)
+Ngay: 14/12/2026 | Nhanh: duy | Pham vi: chi giao dien (template, CSS, JS)
+Khong dung: models, migration, database, view, API, phan quyen, logic nghiep vu.
+Chua commit, chua push.
+
+1. DA GO BO (ban hieu ung dau tien)
+- Canvas va cac lop fixed phu toan man hinh: tuyet/hoa/la roi day, mat troi phat sang, gradient dam, huy hieu noi o goc.
+- Xoa file static/js/seasons.js, static/css/seasons.css.
+- static/css/style.css: bo khoi .season-mark va .login-effects-toggle.
+- static/js/main.js: bo logic mua / ngay le / nut hieu ung cu (giu dong ho, thoi tiet, menu di dong).
+- templates/accounts/login.html: bo nut hieu ung noi.
+
+2. FILE MOI
+- static/js/seasonal-core.js : danh sach su kien (EVENTS), am lich (thuat toan Ho Ngoc Duc, UTC+7), mua, countdown, chu de ngay le. Thuan tinh toan, chay duoc trong Node.
+- static/js/seasonal-art.js  : hoa tiet SVG net manh (banner, dau canh logo, icon nhan mua, mu Noel).
+- static/js/seasonal.js      : dung giao dien, lich xuat hien chuyen dong, 3 che do, bang xem truoc.
+- static/css/seasonal.css    : toan bo CSS cho phan tren.
+- docs/BAN_GIAO_HIEU_UNG_MUA.txt : file nay.
+
+3. FILE DA SUA
+- static/js/main.js, static/css/style.css (go phan cu, xem muc 1).
+- templates/base.html, public_header.html, home.html, news/base.html, accounts/login.html:
+  nap seasonal css/js, boc logo bang span[data-logo-deco], them nhan mua + countdown, nut "Hieu ung".
+- Dashboard: portals/student_portal, portals/lecturer_portal, sprint1..sprint6/dashboard, quantri/dashboard:
+  them thuoc tinh data-season-banner va <div class="season-art" data-season-art>.
+- docs/BAN_GIAO_FRONTEND_DUY.md: them muc mo ta.
+
+4. THIET KE HIEN TAI
+- Moi mua mot hoa tiet chu dao, nen to rat nhat, mau tram:
+  Xuan = nhanh dao (Tet = nhanh mai), He = la kep + hoa phuong, Thu = nhanh la vang, Dong/Giang sinh = tinh the tuyet.
+  Quoc khanh = co; Nha giao = hoa + canh.
+- Dau canh logo: nhanh mot net nho; Giang sinh = mu Noel dat tren mep vong ngoai logo (khong che chu). Logo goc khong sua.
+- Tren nen anh hero va nen do tham trang dang nhap: chi con net kem manh.
+- Vung cho phep: logo, banner (hero, trang dang nhap, khoi tieu de dashboard), nhan mua + countdown o header.
+  Khong co hieu ung tren bang, form, sidebar, modal, bieu do, noi dung nghiep vu. Khong dung canvas hay lop fixed.
+
+5. CHUYEN DONG
+- Chao mot lan moi phien (sessionStorage), sau do 60-180 giay moi co mot diem nhan, toi da 1 vat the.
+- Hoan khi dang nhap lieu, co modal, tab an. Vat the tu go khoi DOM sau 3-7 giay.
+- Diem nhan: dau logo dung dua, canh hoa/la roi cham, nhanh rung nhe, tinh the xoay nhe, co phap phoi, mu Noel dat xuong.
+
+6. CHE DO HIEU UNG (luu localStorage, khoa vinhuni_fx_mode)
+- Tu dong / Tinh / Tat. Nut "Hieu ung" o thanh tren trang cong khai va header trang nghiep vu.
+- prefers-reduced-motion va man hinh < 640px tu ve che do tinh. Che do Tat an hoa tiet va ten mua.
+
+7. MUA, NGAY LE, COUNTDOWN
+- Mua (quy uoc giao dien, khong phai thoi tiet): Xuan thang 2-4, He 5-7, Thu 8-10, Dong 11-1 (gio Asia/Ho_Chi_Minh).
+- 13 ngay: Tet Duong lich, Tet Nguyen dan (am lich), Quoc te Phu nu 8/3, Thanh lap Doan 26/3, Gio To Hung Vuong (am lich 10/3),
+  Giai phong 30/4, Quoc te Lao dong 1/5, Quoc te Thieu nhi 1/6, Quoc khanh 2/9, Phu nu Viet Nam 20/10,
+  Nha giao 20/11, Giang sinh 25/12, Dem giao thua 31/12. Co muc uu tien cao/thuong.
+- Chu de trang tri ngay le tu bat/tat theo cua so ngay: Giang sinh (14 ngay truoc, het ngay 25), Tet (14 ngay truoc, 3 ngay sau Tet),
+  Quoc khanh (5 ngay truoc), Nha giao (5 ngay truoc).
+- Countdown nho trong header: "Con N ngay den ...", "Ngay mai la ...", "Hom nay - ...". Hover hien ngay dien ra.
+  Tinh theo ngay lich Viet Nam, tu cap nhat khi sang ngay moi, khong goi request. Dung chung cau hinh voi trang tri.
+- Am lich da doi chieu: Tet 2025-2028 (29/1/25, 17/2/26, 6/2/27, 26/1/28), Gio To 2025-2027 (7/4/25, 26/4/26, 16/4/27).
+- Chua co: ngay thanh lap truong, khai giang, tot nghiep (chua co nguon chinh thuc xac minh).
+
+8. CHE DO XEM TRUOC (chi tren localhost / 127.0.0.1, khong anh huong nguoi dung khac)
+- ?preview=1                        mo bang dieu khien (ngay gia lap, su kien, lech ngay, mua, chu de, chay hieu ung, dat lai)
+- ?date=YYYY-MM-DD                  gia lap ngay
+- ?season=spring|summer|autumn|winter
+- ?theme=xmas|tet|national|teacher|none
+- ?preview=off                      xoa trang thai xem truoc
+- Khong doi gio may, khong doi du lieu nghiep vu.
+
+9. KIEM THU DA LAM
+- Quan sat tren localhost 1366x768 (trang chu, dang nhap, dashboard quan tri) cac mua xuan, he, dong + Giang sinh;
+  Tet, Quoc khanh quan sat truoc do; thu va Nha giao chi xem tren ban ve phong to.
+- Chay thu 8 chu de: khong loi JS, khong vat the sot lai, khong tran ngang, khong co phan tu fixed/canvas cua hieu ung.
+- 3 che do Tu dong/Tinh/Tat hoat dong. Dem nguoc dung (11 ngay den Giang sinh, 79 ngay den Quoc khanh, ngay mai la Quoc khanh...).
+- manage.py check sach; node --check cac file JS dat; git diff --check khong loi.
+
+10. CON TON TAI / CAN LUU Y
+- Chua xem banner cua dashboard sinh vien, giang vien va Sprint 1-6 (can co dot thuc tap de vao).
+- Chua chay bo test Django day du; chua kiem tra dien thoai/may tinh bang (chi lam desktop).
+- Header cong khai an duoi 900px nen nhan mua va countdown cung an o man hinh nho.
+- Tren anh hero sang (mua he) hoa tiet rat mo; nhan dien mua dua vao nhan mua va dau canh logo.
+- Che do xem truoc dung sessionStorage nen giu trang thai trong tab; dung ?preview=off de xoa.
+- Dang nhap thu bang tai khoan seed tren dev.sqlite3 (khong dung db.sqlite3).

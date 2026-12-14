@@ -1,0 +1,23 @@
+.public-footer { background: #34151f; color: #e4d3d6; border-top: 4px solid #b58d57; }
+.public-footer__main { display: grid; grid-template-columns: 1.45fr .8fr 1fr 1fr; gap: 42px; padding-top: 56px; padding-bottom: 49px; }
+.public-footer__brand { display: flex; align-items: center; gap: 14px; width: fit-content; }
+.public-footer__brand img { display: block; width: 60px; height: 60px; object-fit: contain; flex: none; }
+.public-footer__brand span { display: flex; flex-direction: column; gap: 4px; }
+.public-footer__brand strong { font: 700 16px/1.25 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -.02em; color: #fff; }
+.public-footer__brand small { font-size: 10px; font-weight: 700; letter-spacing: .13em; color: #d9b994; }
+.public-footer__system { margin: 22px 0 10px; font: 600 16px/1.55 'Plus Jakarta Sans', Inter, sans-serif; color: #fff; }
+.public-footer__system b { color: #e8c999; font-weight: 700; }
+.public-footer__system span { padding: 0 5px; }
+.public-footer__description { max-width: 320px; margin: 0; font-size: 12px; line-height: 1.75; color: #ccb8bd; }
+.public-footer__column { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.public-footer__column h2 { margin: 6px 0 11px; color: #fff; font: 700 13px/1.4 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: .01em; }
+.public-footer__column a, .public-footer__column address { font-size: 12px; line-height: 1.6; color: #d6c4c9; }
+.public-footer__column a:hover, .public-footer__column a:focus-visible, .public-footer__bottom a:hover { color: #f0cf99; text-decoration: underline; text-underline-offset: 4px; }
+.public-footer__contact address { font-style: normal; margin-bottom: 2px; }
+.public-footer__contact .public-footer__login { margin-top: 9px; display: inline-flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px solid #a47b6f; border-radius: 4px; color: #fff; font-weight: 700; }
+.public-footer__contact .public-footer__login:hover { background: #5d2635; text-decoration: none; }
+.public-footer__bottom { border-top: 1px solid rgba(255,255,255,.14); }
+.public-footer__bottom-inner { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 18px; padding-bottom: 19px; color: #bda9ae; font-size: 11px; line-height: 1.6; }
+.public-footer__bottom a { color: #ded0d0; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1050px) { .public-footer__main { grid-template-columns: 1.25fr 1fr 1fr; gap: 30px; } .public-footer__identity { grid-column: 1 / -1; } .public-footer__description { max-width: 520px; } .public-footer__bottom-inner { flex-direction: column; align-items: flex-start; gap: 5px; } }
+@media (max-width: 700px) { .public-footer__main { grid-template-columns: 1fr 1fr; gap: 32px 20px; padding-top: 38px; padding-bottom: 38px; } .public-footer__identity { grid-column: 1 / -1; } .public-footer__contact { grid-column: 1 / -1; } .public-footer__bottom-inner { flex-direction: column; align-items: flex-start; gap: 5px; } }

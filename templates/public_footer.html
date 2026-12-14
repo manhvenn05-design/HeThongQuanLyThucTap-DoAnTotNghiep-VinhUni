@@ -1,0 +1,39 @@
+{% load static %}
+<footer class="public-footer" aria-label="Thông tin và liên kết cuối trang">
+    <div class="container public-footer__main">
+        <div class="public-footer__identity">
+            <a class="public-footer__brand" href="{% url 'home' %}">
+                <img src="{% static 'images/logo_cet_vinhuni.png' %}" alt="" width="60" height="60" loading="lazy">
+                <span><strong>TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ</strong><small>TRƯỜNG ĐẠI HỌC VINH</small></span>
+            </a>
+            <p class="public-footer__system">Hệ thống quản lý thực tập<br><b>Chuyên ngành <span aria-hidden="true">·</span> Tốt nghiệp</b></p>
+            <p class="public-footer__description">Theo dõi đợt thực tập, phân công hướng dẫn, tiến độ và kết quả trên một cổng thông tin thống nhất.</p>
+        </div>
+        <nav class="public-footer__column" aria-label="Khám phá cổng thông tin">
+            <h2>Khám phá</h2>
+            <a href="{% url 'home' %}">Trang chủ</a>
+            <a href="{% url 'news_list' %}">Tin tức &amp; sự kiện</a>
+            <a href="{% url 'home' %}#linh-vuc">Lĩnh vực đào tạo</a>
+            <a href="{% url 'home' %}#quy-trinh">Quy trình thực tập</a>
+            <a href="{% url 'home' %}#ho-tro">Hướng dẫn &amp; hỗ trợ</a>
+        </nav>
+        <nav class="public-footer__column" aria-label="Kênh thông tin chính thức">
+            <h2>Kênh chính thức</h2>
+            <a href="https://vinhuni.edu.vn/trang-chu.html" target="_blank" rel="noopener noreferrer">Trường Đại học Vinh <span aria-hidden="true">↗</span></a>
+            <a href="https://vienktcn.vinhuni.edu.vn/" target="_blank" rel="noopener noreferrer">Trường Kỹ thuật và Công nghệ <span aria-hidden="true">↗</span></a>
+            <a href="https://fit.vinhuni.edu.vn/" target="_blank" rel="noopener noreferrer">Khoa Công nghệ thông tin <span aria-hidden="true">↗</span></a>
+            <a href="https://elearning.vinhuni.edu.vn/" target="_blank" rel="noopener noreferrer">VinhUni E-Learning <span aria-hidden="true">↗</span></a>
+        </nav>
+        <div class="public-footer__column public-footer__contact">
+            <h2>Liên hệ Trường Đại học Vinh</h2>
+            <address>182 Lê Duẩn, phường Trường Vinh,<br>tỉnh Nghệ An</address>
+            <a href="tel:+842383855452">(0238) 3855 452</a>
+            <a href="mailto:vinhuni@vinhuni.edu.vn">vinhuni@vinhuni.edu.vn</a>
+            <a class="public-footer__login" href="{% url 'login' %}">Truy cập hệ thống <span aria-hidden="true">↗</span></a>
+        </div>
+    </div>
+    <div class="public-footer__bottom"><div class="container public-footer__bottom-inner">
+        <span>Hệ thống quản lý thực tập chuyên ngành &amp; thực tập tốt nghiệp</span>
+        {% if current_page == 'home' %}<span>Ảnh bìa: <a href="https://elearning.vinhuni.edu.vn/" target="_blank" rel="noopener noreferrer">VinhUni E-Learning</a> và <a href="https://vienktcn.vinhuni.edu.vn/" target="_blank" rel="noopener noreferrer">Trường Kỹ thuật và Công nghệ</a></span>{% endif %}
+    </div></div>
+</footer>
