@@ -74,7 +74,7 @@ def login_view(request):
 def logout_view(request):
     """Đăng xuất khỏi hệ thống và xóa phiên làm việc."""
     logout(request)
-    return redirect('login')
+    return redirect('home')
 
 
 class _FormDoiMatKhau(PasswordChangeForm):

@@ -1,0 +1,199 @@
+/*
+ * Seasonal — trang trí theo mùa / ngày lễ. Quy tắc cứng:
+ *  - không có lớp fixed phủ viewport; mọi họa tiết nằm trong container riêng, overflow hidden, pointer-events none;
+ *  - màu mùa chỉ là màu phụ pastel (khoảng 8% diện tích nhìn thấy), không đổi màu thương hiệu/sidebar/bảng/nút;
+ *  - nhận diện mùa không phụ thuộc animation: họa tiết SVG tĩnh + tên mùa luôn hiện (trừ chế độ Tắt).
+ */
+
+/* ---------- Vùng A: trang trí logo (logo gốc không bị chỉnh sửa) ---------- */
+.logo-wrap { --logo: 56px; position: relative; display: inline-flex; flex: none; line-height: 0; }
+.site-header .logo-wrap { --logo: 82px; }
+.app-header .logo-wrap { --logo: 56px; }
+.sd-badge, .sd-logo-fx { position: absolute; pointer-events: none; }
+.sd-logo-fx { inset: 0; z-index: 3; }
+.sd-fx { position: absolute; display: block; line-height: 0; pointer-events: none; will-change: transform, opacity; }
+.sd-fx svg { display: block; }
+.sd-badge {
+  z-index: 2;
+  right: calc(var(--logo) * -0.2);
+  top: calc(var(--logo) * -0.14);
+  width: calc(var(--logo) * 0.42);
+  height: calc(var(--logo) * 0.42);
+}
+.sd-badge svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
+.logo-wrap:hover .sd-badge svg { transform: rotate(9deg); }
+.sd-flower, .sd-flake, .sd-leaf, .sd-star { transform-box: fill-box; transform-origin: center; }
+.sd-badge .sd-flower { transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
+.logo-wrap:hover .sd-badge .sd-flower { transform: rotate(14deg); }
+
+/* mũ Noel: lớp độc lập, đặt trên mép vòng ngoài logo (vùng không có chữ) */
+.sd-badge[data-theme="xmas"] {
+  width: calc(var(--logo) * 0.46);
+  height: calc(var(--logo) * 0.43);
+  right: auto;
+  left: calc(var(--logo) * .51);
+  top: calc(var(--logo) * -.14);
+  transform: rotate(20deg);
+  transform-origin: 18% 85%;
+}
+.sd-badge[data-theme="xmas"] svg { transition: none; }
+.logo-wrap:hover .sd-badge[data-theme="xmas"] svg { transform: none; }
+
+.app-header, .site-header .brand-row { position: relative; }
+
+/* ---------- Nhãn mùa + countdown ---------- */
+.deco-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 16px; white-space: nowrap; }
+.season-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: .01em; color: #6d6560; cursor: default; }
+.season-chip__icon { display: inline-flex; width: 16px; height: 16px; }
+.season-chip__icon svg { width: 100%; height: 100%; }
+.countdown-wrap { display: inline-flex; align-items: center; gap: 5px; color: #75696d; }
+.countdown-wrap svg { flex: none; color: #8d7b7e; }
+.countdown { font-size: 11px; font-weight: 500; color: #75696d; }
+.countdown strong { color: var(--wine, #7b1b2c); font-weight: 800; }
+.countdown[hidden], .countdown-wrap:has(.countdown[hidden]) { display: none; }
+.header-status .season-chip__name, .header-status .countdown { font-size: 11px; }
+.header-status .season-chip { color: #6d6560; }
+.header-status .countdown { color: #75696d; }
+.header-utilities .deco-row { justify-content: flex-end; }
+.header-utilities .season-chip { color: var(--muted, #6b7280); }
+.header-utilities .season-chip__icon { width: 14px; height: 14px; }
+[data-effects="off"] .season-chip { display: none; }
+.season-chip__name { font-weight: 600; }
+.countdown { letter-spacing: .005em; }
+.season-mobileline { display: none; }
+
+.utility-tools { display: inline-flex; align-items: center; gap: 18px; }
+.utility-fx {
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: transparent;
+  color: #f0dde0;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.utility-fx:hover { background: rgba(255, 255, 255, .1); }
+
+/* The utility bar alone stays pinned; the identity row and navigation scroll away. */
+.site-header { position: relative; top: auto; overflow: visible; }
+.utility-bar { position: sticky; top: 0; overflow: visible; }
+.app-header { overflow: visible; }
+html:has(.utility-bar) { scroll-padding-top: 54px; }
+body:has(.utility-bar) .section, body:has(.utility-bar) .hero { scroll-margin-top: 54px; }
+/* Header-edge artwork sits below navigation at first, then below the utility bar. */
+.sd-header-strip { position: absolute; left: 0; right: 0; bottom: -28px; height: 30px; z-index: 35; pointer-events: none; overflow: hidden; }
+.sd-header-strip:empty, [data-effects="off"] .sd-header-strip { display: none; }
+.site-header > .sd-header-strip { display: block; }
+.utility-bar > .sd-header-strip { display: none; }
+[data-header-condensed="true"] .site-header > .sd-header-strip { display: none; }
+[data-header-condensed="true"] .utility-bar > .sd-header-strip:not(:empty) { display: block; }
+[data-effects="off"] .sd-header-strip, .sd-header-strip:empty { display: none !important; }
+.sd-wire { position: absolute; inset: 0; width: 100%; height: 30px; fill: none; stroke: #40302c; stroke-opacity: 1; stroke-width: 1.35; }
+.sd-bulb { position: absolute; top: 4px; width: 8px; height: 11px; transform: translateX(-50%) rotate(var(--tilt)); transform-origin: 50% 0; }
+.sd-bulb::before { content: ""; position: absolute; top: 0; left: 1px; width: 6px; height: 3px; border-radius: 1px; background: #594d47; }
+.sd-bulb i { display: block; position: absolute; left: 1px; top: 3px; width: 7px; height: 9px; border: 1px solid rgba(37,31,27,.42); border-radius: 40% 40% 55% 55%; background: var(--bulb); box-shadow: 0 0 4px 1px var(--glow); }
+.sd-bulb--0 { --bulb: #bd243e; --glow: rgba(194,60,77,.52); }
+.sd-bulb--1 { --bulb: #237544; --glow: rgba(51,130,73,.48); }
+.sd-bulb--2 { --bulb: #245d9b; --glow: rgba(52,111,169,.5); }
+.sd-bulb--3 { --bulb: #b78418; --glow: rgba(197,150,39,.54); }
+[data-effects="auto"] .sd-bulb i { animation: sd-light-breathe 6.4s ease-in-out var(--phase) infinite alternate; }
+[data-motion="off"] .sd-bulb i { animation: none; }
+@keyframes sd-light-breathe { from { opacity: .94; } to { opacity: 1; } }
+.sd-edge { position: absolute; top: -2px; width: 22px; height: 22px; opacity: .75; }
+.sd-edge--left { left: 14px; transform: rotate(-22deg); }
+.sd-edge--right { right: 14px; transform: rotate(20deg); }
+.sd-edge svg { display: block; width: 100%; height: 100%; }
+
+/* One quiet settings control shared by public pages and dashboards. */
+.sd-settings { position: fixed; right: 16px; bottom: 16px; z-index: 90; font-family: Inter, "Segoe UI", sans-serif; }
+.sd-settings__button { display: grid; place-items: center; width: 35px; height: 35px; padding: 0; border: 1px solid #d5cbc6; border-radius: 8px; background: #faf8f6; color: #5b4b50; box-shadow: 0 2px 8px rgba(36,18,24,.12); cursor: pointer; }
+.sd-settings__button:hover, .sd-settings__button:focus-visible { background: #f0eae6; border-color: #ac9690; }
+.sd-settings__button:focus-visible, .sd-settings__panel button:focus-visible, .sd-settings__panel input:focus-visible { outline: 2px solid #7b1b2c; outline-offset: 2px; }
+.sd-settings__panel { position: absolute; right: 0; bottom: calc(100% + 9px); width: 184px; padding: 12px; border: 1px solid #d9cfca; border-radius: 9px; background: #fff; box-shadow: 0 9px 24px rgba(36,18,24,.15); color: #352b2e; }
+.sd-settings__panel[hidden] { display: none; }
+.sd-settings__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #ece5e0; }
+.sd-settings__head strong { font-size: 12px; font-weight: 700; }
+.sd-settings__head button { border: 0; background: transparent; color: #76696d; cursor: pointer; font: 20px/1 Inter, sans-serif; }
+.sd-settings__options { display: grid; gap: 8px; padding-top: 10px; }
+.sd-settings__options label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
+.sd-settings__options input { margin: 0; accent-color: #7b1b2c; }
+
+/* ---------- Vùng C/D/E: họa tiết banner (neo phải, nội dung bên trái luôn sạch) ---------- */
+[data-season-banner] { position: relative; isolation: isolate; }
+[data-season-banner] > .season-art + * { margin-top: 0 !important; }
+.season-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 74%);
+  mask-image: linear-gradient(90deg, transparent 38%, #000 74%);
+}
+.season-art svg { position: absolute; right: 0; top: 0; height: 100%; width: auto; max-width: 60%; display: block; overflow: visible; }
+.season-art:empty { display: none; }
+[data-season-banner]:not(.login-stage) > .season-art { display: none; }
+.sd-sway { transform-box: view-box; transform-origin: 360px 0; }
+.sd-lantern, .sd-cloth { transform-box: view-box; }
+.sd-cloth { transform-origin: 300px 12px; }
+.sd-lantern { transform-origin: 0 0; }
+[data-season-banner]:hover .sd-art-svg .sd-flower { transform: rotate(10deg); transition: transform .8s ease; }
+.sd-art-svg .sd-flower { transition: transform .8s ease; }
+[data-season-banner]:hover .sd-art-svg .sd-leaf { transform: rotate(14deg); transition: transform .8s ease; }
+[data-season-banner]:hover .sd-art-svg .sd-flake { transform: rotate(12deg); transition: transform 1s ease; }
+.sd-art-svg .sd-leaf, .sd-art-svg .sd-flake { transition: transform .9s ease; }
+
+/* trang chủ: hero có ảnh nền → họa tiết gọn ở góc phải trên, trên lớp phủ tối vừa phải */
+.hero > .season-art { z-index: 0; -webkit-mask-image: none; mask-image: none; }
+.hero > .season-art svg { height: auto; width: min(19%, 260px); top: 22px; right: 32px; }
+/* trang đăng nhập: góc phải trên, tránh khung form ở giữa */
+.season-art--login { z-index: 1; border-radius: 0; -webkit-mask-image: none; mask-image: none; }
+.season-art--login svg { height: auto; width: min(24vw, 340px); top: 18px; right: 22px; }
+.season-art--login .sd-login-accent-svg { width: min(17vw, 230px); top: 42px; right: 40px; opacity: .7; filter: none; }
+/* trên nền ảnh/đỏ thẫm: chỉ còn nét mảnh màu kem, không tô màu */
+.hero > .season-art svg *, .season-art--login svg * { fill: none !important; stroke: #F1E6D8 !important; }
+.season-art--login .sd-login-accent-svg * { stroke: #c7a879 !important; }
+.hero > .season-art svg, .season-art--login svg { opacity: .6; filter: drop-shadow(0 0 1px rgba(40, 12, 20, .45)); }
+.login-stage[data-season-banner] { isolation: auto; }
+
+/* ---------- Chế độ & đáp ứng ---------- */
+[data-effects="off"] .sd-badge, [data-effects="off"] .season-art, [data-effects="off"] .sd-fx { display: none; }
+[data-effects="static"] .sd-fx { display: none; }
+[data-effects="static"] .drum-spin { animation: none !important; }
+@media (max-width: 1023px) {
+  .season-art svg { max-width: 46%; opacity: .8; }
+  .hero > .season-art svg { width: min(24%, 220px); }
+}
+@media (max-width: 639px) {
+  .season-art, .sd-fx { display: none; }
+  .sd-badge { --logo: 48px; }
+  .sd-bulb i { animation: none !important; }
+}
+@media (max-width: 900px) {
+  .season-mobileline { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 24px; padding: 3px 12px; border-top: 1px solid #ece6e2; background: #fff; color: #5c5153; }
+  .season-mobileline .season-chip, .season-mobileline .countdown { font-size: 10px; }
+  .season-mobileline .season-chip__icon { width: 13px; height: 13px; }
+  .season-mobileline .countdown-wrap { color: #6b454c; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-fx { display: none; }
+  .sd-badge svg, .sd-badge .sd-flower, .sd-art-svg * { transition: none !important; }
+  .sd-bulb i { animation: none !important; }
+}
+
+/* ---------- Bảng xem trước (chỉ dựng khi ?preview trên localhost) ---------- */
+.sd-dev {
+  position: fixed; left: 12px; bottom: 12px; z-index: 90; width: 250px;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 12px; background: #fff; border: 1px solid #cfc7c2; border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .15); font: 12px/1.3 system-ui, "Segoe UI", sans-serif; color: #333;
+}
+.sd-dev strong { font-size: 12px; color: #7b1b2c; }
+.sd-dev label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sd-dev input, .sd-dev select { width: 140px; font-size: 12px; padding: 2px 4px; border: 1px solid #cfc7c2; border-radius: 4px; background: #fff; }
+.sd-dev__row { display: flex; gap: 6px; }
+.sd-dev button { flex: 1; padding: 4px 6px; font-size: 12px; border: 1px solid #cfc7c2; border-radius: 6px; background: #faf7f5; }
+.sd-dev button:hover { border-color: #7b1b2c; color: #7b1b2c; }
+.sd-dev small { color: #666; }

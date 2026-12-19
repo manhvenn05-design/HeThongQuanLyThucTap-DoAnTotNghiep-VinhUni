@@ -21,10 +21,21 @@ Hệ thống được xây dựng nhằm số hóa toàn diện quy trình tổ 
 
 Dành cho các thành viên trong nhóm khi vừa tải (clone) mã nguồn về máy:
 
+### Xem bản giao diện của Duy
+
+Bản giao diện công khai và các hiệu ứng đang ở nhánh `duy` trong [fork của Duy](https://github.com/ToiLaNguyenDuyz/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni/tree/duy), chưa gộp vào `main` của repo nhóm. Nhóm trưởng có thể xem [pull request nháp #1](https://github.com/manhvenn05-design/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni/pull/1) hoặc lấy bản này bằng:
+
+```powershell
+git clone --branch duy https://github.com/ToiLaNguyenDuyz/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni.git
+cd HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni
+```
+
+Sau khi thực hiện các bước cài đặt bên dưới, mở `http://127.0.0.1:8000/` để xem trang chủ công khai, hoặc `/login/` để vào hệ thống. Pull request chỉ để xem và thảo luận; nhóm trưởng quyết định khi nào gộp vào `main`.
+
 ### Bước 1: Tải mã nguồn về máy
 ```bash
-git clone https://github.com/<tai-khoan>/<ten-repo>.git
-cd <ten-repo>
+git clone https://github.com/manhvenn05-design/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni.git
+cd HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni
 ```
 
 ### Bước 2: Khởi tạo & Kích hoạt Môi trường ảo (Python Virtual Environment)
@@ -70,7 +81,7 @@ Tài khoản sau khi chạy (mật khẩu chung `Demo@2026`): `CB_TK01` (Trưở
 ```bash
 python manage.py runserver
 ```
-👉 Mở trình duyệt truy cập: **`http://127.0.0.1:8000/`** (Hệ thống sẽ hiển thị ngay màn hình Đăng nhập học thuật).
+👉 Mở trình duyệt truy cập: **`http://127.0.0.1:8000/`** (trang chủ công khai); biểu mẫu đăng nhập ở **`/login/`**.
 
 ---
 

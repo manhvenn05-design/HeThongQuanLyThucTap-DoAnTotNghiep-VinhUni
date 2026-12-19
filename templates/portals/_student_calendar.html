@@ -1,0 +1,45 @@
+<section class="student-calendar" aria-labelledby="studentCalendarHeading">
+    <div class="student-calendar__header">
+        <div>
+            <span class="student-calendar__eyebrow">LỊCH CÁ NHÂN</span>
+            <h2 id="studentCalendarHeading">Mốc thực tập của tôi</h2>
+        </div>
+        {% if ho_so %}<span class="student-calendar__batch">{{ ho_so.dot.ma_dot }}</span>{% endif %}
+    </div>
+    <div class="student-calendar__layout">
+        <div class="student-calendar__month">
+            <div class="student-calendar__toolbar">
+                <button id="studentCalendarPrev" type="button" aria-label="Tháng trước">‹</button>
+                <strong id="studentCalendarTitle" aria-live="polite"></strong>
+                <button id="studentCalendarNext" type="button" aria-label="Tháng sau">›</button>
+            </div>
+            <div id="studentCalendarGrid" class="student-calendar__grid" role="grid" aria-label="Lịch mốc thực tập"></div>
+            <div class="student-calendar__legend"><i aria-hidden="true"></i> Ngày có mốc hoặc hạn nộp</div>
+        </div>
+        <div class="student-calendar__details">
+            <div class="student-calendar__details-head">
+                <h3 id="studentCalendarSelectedTitle">Lịch của bạn</h3>
+                <button id="studentCalendarToday" type="button">Hôm nay</button>
+            </div>
+            <div id="studentCalendarSelected" class="student-calendar__selected" aria-live="polite"></div>
+            <div class="student-calendar__upcoming">
+                <h4>Hạn sắp tới</h4>
+                <div id="studentCalendarUpcoming"></div>
+            </div>
+        </div>
+    </div>
+    <div id="studentCalendarData" hidden>
+        {% if ho_so %}
+            {% for moc in ho_so.dot.cac_moc_thoi_gian.all %}
+                {% if moc.loai_moc == 'CHOT_DE_TAI' or moc.loai_moc == 'NOP_TIEN_DO' or moc.loai_moc == 'NOP_BAO_CAO' %}
+                <span data-date="{{ moc.han_cuoi|date:'Y-m-d' }}"
+                      data-time="{{ moc.han_cuoi|date:'H:i' }}"
+                      data-title="{{ moc.ten_moc }}"
+                      data-type="{{ moc.loai_moc }}"
+                      data-opens="{{ moc.ngay_mo|date:'d/m/Y H:i' }}"
+                      data-href="{% if moc.loai_moc == 'CHOT_DE_TAI' %}?step=2&amp;sub=my-topic{% elif moc.loai_moc == 'NOP_TIEN_DO' %}?step=3&amp;sub=logs{% else %}?step=4&amp;sub=report{% endif %}&amp;dot_id={{ ho_so.dot_id }}"></span>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    </div>
+</section>
