@@ -21,6 +21,7 @@ from hethong.admin_views import (
 )
 from organization.views import giangvien_portal_view, sinhvien_portal_view
 from accounts.views import login_view, logout_view, doi_mat_khau_view
+from core.views import home_view, news_list_view, news_detail_view
 from dots.views import (
     cap_nhat_lich_moc_view, switch_dot_view, tao_dot_view, update_batch_preset_view, update_dot_weights_view,
     file_mau_dang_ky_view, tao_dot_tu_file_huy_view, tao_dot_tu_file_view, tao_dot_tu_file_xac_nhan_view,
@@ -38,8 +39,10 @@ from hoso.views import (
 urlpatterns = [
     path('admin/', admin.site.urls),
     
-    # MẶC ĐỊNH KHI VỪA CHẠY HỆ THỐNG: LUÔN LUÔN VÀO TRANG ĐĂNG NHẬP ĐẦU TIÊN
-    path('', login_view, name='root_login'),
+    # Trang giới thiệu công khai; biểu mẫu đăng nhập ở /login/.
+    path('', home_view, name='home'),
+    path('tin-tuc/', news_list_view, name='news_list'),
+    path('tin-tuc/<slug:slug>/', news_detail_view, name='news_detail'),
     path('login/', login_view, name='login'),
     path('logout/', logout_view, name='logout'),
     path('doi-mat-khau/', doi_mat_khau_view, name='doi_mat_khau'),

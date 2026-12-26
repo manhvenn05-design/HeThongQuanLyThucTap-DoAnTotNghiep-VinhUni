@@ -2,9 +2,11 @@
 <!DOCTYPE html>
 <html lang="vi" class="h-full bg-slate-100">
 <head>
+    <script src="{% static 'js/appearance.js' %}?v=1"></script>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>{% block title %}Hệ thống Quản lý Thực tập{% endblock %} - ĐH Vinh</title>
+    <title>{% block title %}Quản lý thực tập chuyên ngành và tốt nghiệp{% endblock %} - ĐH Vinh</title>
+    <link rel="icon" type="image/png" href="{% static 'images/logo_cet_vinhuni.png' %}?v=20261215">
     <!-- Google Fonts: Plus Jakarta Sans (Modern Antigravity Headings), Inter (Clean UI Sans), JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -18,6 +20,7 @@
             theme: {
                 extend: {
                     colors: {
+                        blue: {50:'#fbf3f4',100:'#f5e5e7',200:'#e9c9ce',300:'#d9a2aa',400:'#bf737e',500:'#a34451',600:'#8e2435',700:'#781a2b',800:'#641724',900:'#4d1420',950:'#350d16'},
                         vinhuni: {
                             50: '#f0f7ff',
                             100: '#e0effe',
@@ -104,8 +107,7 @@
         .sidebar-collapsed .nav-text,
         .sidebar-collapsed .nav-header-text,
         .sidebar-collapsed .user-info-text,
-        .sidebar-collapsed .submenu-container,
-        .sidebar-collapsed .drum-watermark {
+        .sidebar-collapsed .submenu-container {
             display: none !important;
         }
         .sidebar-collapsed .nav-item {
@@ -119,13 +121,19 @@
             padding-right: 0 !important;
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=seasons3">
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/seasonal.css' %}?v=seasons6">
     {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/appearance.css' %}?v=seasons3">
 </head>
 <body class="h-screen w-screen overflow-hidden flex bg-slate-100 font-sans antialiased text-slate-800">
+    <a class="skip-link" href="#mainContent">Bỏ qua điều hướng</a>
+    <button type="button" id="sidebarBackdrop" class="sidebar-backdrop" aria-label="Đóng điều hướng"></button>
 
     <!-- ================= 1. MENU DỌC (VERTICAL SIDEBAR - NỀN XANH ĐH VINH & NỬA TRỐNG ĐỒNG) ================= -->
     <aside id="mainSidebar" 
-           class="sidebar-expanded h-screen flex flex-col bg-gradient-to-b from-[#05152a] via-[#092243] to-[#041021] text-white border-r border-[#153a66] shrink-0 transition-all duration-300 ease-in-out relative z-30 select-none overflow-hidden">
+           class="sidebar-expanded h-screen flex flex-col bg-gradient-to-b from-[#05152a] via-[#092243] to-[#041021] text-white border-r border-[#153a66] shrink-0 relative z-30 select-none overflow-hidden">
         
         <!-- HỌA TIẾT TRỐNG ĐỒNG NẰM CHÌM SÁT MÉP PHẢI DẠNG WATERMARK TINH TẾ (ẨN TÂM, KHÔNG ĐÈ LÊN VÙNG ĐỌC CHỮ) -->
         <div class="drum-watermark pointer-events-none absolute -right-[380px] top-1/2 -translate-y-1/2 w-[560px] h-[560px] opacity-20 select-none overflow-hidden z-0">
@@ -134,16 +142,16 @@
 
         <!-- Header Sidebar: Logo ĐH Vinh & Nút Thu phóng -->
         <div class="sidebar-header h-20 border-b border-white/10 flex items-center justify-between px-4 shrink-0 relative z-10 bg-white/5 backdrop-blur-xs">
-            <div class="flex items-center gap-3 overflow-hidden">
+            <div class="sidebar-brand flex items-center gap-3 min-w-0">
                 <!-- Logo chuẩn Trường Đại học Vinh -->
-                <img src="{% static 'images/logo_vinhuni.png' %}?v=2026" 
-                     alt="Logo Trường Kỹ thuật và Công nghệ - ĐH Vinh" 
+                <img src="{% static 'images/logo_cet_vinhuni.png' %}"
+                     alt="Logo Trường Kỹ thuật và Công nghệ – Trường Đại học Vinh"
                      class="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0 drop-shadow-md">
-                <div class="nav-header-text truncate">
-                    <span class="font-academic font-bold text-white tracking-wider text-xs sm:text-sm leading-tight uppercase block">
-                        TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ
+                <div class="nav-header-text">
+                    <span class="sidebar-brand-title">
+                        TRƯỜNG KỸ THUẬT<br>VÀ CÔNG NGHỆ
                     </span>
-                    <span class="text-[10px] text-slate-300 font-sans tracking-wider block uppercase">
+                    <span class="sidebar-brand-subtitle">
                         ĐẠI HỌC VINH
                     </span>
                 </div>
@@ -157,7 +165,7 @@
         </div>
 
         <!-- Thân Sidebar: Danh sách Chức năng Nghiệp vụ chuẩn mực -->
-        <div class="flex-1 overflow-y-auto px-3 py-4 custom-scrollbar space-y-4 relative z-10">
+        <div class="sidebar-nav flex-1 overflow-y-auto px-3 py-4 custom-scrollbar space-y-4 relative z-10">
 
             {% if 'dean' in current_roles %}
             <!-- ================= CÁC MODULE NGHIỆP VỤ CỦA TRƯỞNG KHOA ================= -->
@@ -551,8 +559,12 @@
 
         </div>
 
+        <div class="mobile-utilities" aria-label="Thông tin tại Vinh">
+            <time id="vnClockMobile" aria-live="off"></time>
+            <span id="vinhWeatherMobile">Thời tiết Vinh: đang tải</span>
+        </div>
         <!-- Chân Sidebar: Thông tin người dùng đang làm việc & Nút Đăng xuất -->
-        <div class="border-t border-white/10 p-3 bg-black/30 backdrop-blur-xs shrink-0 relative z-10">
+        <div class="sidebar-user border-t border-white/10 p-3 bg-black/30 backdrop-blur-xs shrink-0 relative z-10">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 truncate">
                     <div class="w-10 h-10 rounded-xl {% if current_role == 'dean' %}bg-amber-400 text-slate-900{% elif current_role == 'lecturer' %}bg-sky-400 text-slate-900{% else %}bg-emerald-400 text-slate-900{% endif %} flex items-center justify-center font-black text-sm font-heading shrink-0 shadow-xs">
@@ -585,13 +597,16 @@
     <div class="flex-1 h-screen flex flex-col overflow-hidden bg-slate-100">
 
         <!-- Top Header Bar mỏng, tối giản, thanh lịch với Logo to rõ ràng -->
-        <header class="h-20 bg-white border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 shadow-xs">
+        <header class="app-header h-20 bg-white border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 shadow-xs">
+            <button type="button" id="mobileMenuButton" class="mobile-menu-button" aria-label="Mở điều hướng" aria-controls="mainSidebar" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
             <!-- Bên trái: Logo Trường & Tiêu đề cổng (Không bao giờ gãy dòng, luôn 1 hàng) -->
             <div class="flex items-center gap-3.5 min-w-0 pr-4">
                 <!-- Logo chuẩn Trường Đại học Vinh -->
-                <img src="{% static 'images/logo_vinhuni.png' %}?v=2026" 
-                     alt="Logo Trường Kỹ thuật và Công nghệ - ĐH Vinh" 
+                <span class="logo-wrap shrink-0" data-logo-deco>
+                <img src="{% static 'images/logo_cet_vinhuni.png' %}"
+                     alt="Logo Trường Kỹ thuật và Công nghệ – Trường Đại học Vinh"
                      class="w-13 h-13 sm:w-14 sm:h-14 object-contain shrink-0 drop-shadow-sm">
+                </span>
                 <div class="flex flex-col min-w-0">
                     <span class="font-academic font-bold text-slate-900 text-sm sm:text-base md:text-lg leading-tight tracking-tight uppercase truncate">
                         TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ
@@ -609,11 +624,16 @@
             </div>
 
             <!-- Bên phải: Bộ chọn đợt học thuật (Batch Switcher Dropdown) & Vai trò người dùng (Luôn 1 hàng, shrink-0) -->
-            <div class="flex items-center gap-2.5 sm:gap-4 text-xs font-sans shrink-0 whitespace-nowrap">
+            <div class="header-actions flex items-center gap-2.5 sm:gap-4 text-xs font-sans shrink-0 whitespace-nowrap">
+                <div class="header-utilities" aria-label="Thời gian và thời tiết tại Vinh">
+                    <time id="vnClock" aria-live="off" title="Giờ Việt Nam"></time>
+                    <span id="vinhWeather" class="weather-status" title="Thời tiết tại Vinh">Thời tiết Vinh: đang tải</span>
+                    <span class="deco-row"><span class="season-chip" data-season-chip></span></span>
+                </div>
                 {% if current_dot %}
                 <!-- ACADEMIC BATCH SELECTOR DROPDOWN -->
                 <div class="relative" id="batchDropdownContainer">
-                    <button type="button" onclick="toggleBatchDropdown(event)" 
+                    <button type="button" onclick="toggleBatchDropdown(event)" aria-controls="batchDropdownMenu" aria-expanded="false" aria-label="Chuyển đợt thực tập, hiện tại là {{ current_dot.ten_dot }}"
                             class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 transition text-slate-800 cursor-pointer shadow-2xs"
                             title="Nhấn để chuyển đổi đợt học thuật">
                         <span class="material-symbols-outlined text-base text-blue-700">calendar_month</span>
@@ -685,7 +705,7 @@
                 {% if is_authenticated_user %}
                 <!-- CHUÔNG THÔNG BÁO -->
                 <div class="relative" id="notifContainer">
-                    <button type="button" onclick="toggleNotifDropdown(event)" class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition text-slate-700" title="Thông báo">
+                    <button type="button" onclick="toggleNotifDropdown(event)" aria-controls="notifDropdown" aria-expanded="false" class="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition text-slate-700" title="Thông báo">
                         <span class="material-symbols-outlined text-lg">notifications</span>
                         {% if so_thong_bao_chua_doc %}
                         <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center" id="notifBadge">{{ so_thong_bao_chua_doc }}</span>
@@ -733,7 +753,7 @@
         </header>
 
         <!-- Thân trang nội dung có thanh cuộn riêng biệt (Auto Overflow-Y) -->
-        <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 main-scrollbar">
+        <main id="mainContent" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 main-scrollbar" tabindex="-1">
             <!-- Thông báo từ hệ thống (Messages) -->
             {% if messages %}
             <div class="mb-6 space-y-2">
@@ -775,6 +795,40 @@
 
     <!-- Script điều khiển thu phóng Sidebar & Ghi nhớ trạng thái -->
     <script>
+        const prefersLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const panelAnimations = new WeakMap();
+        function setPanelOpen(panel, open, accordion = false) {
+            if (!panel) return;
+            const previous = panelAnimations.get(panel);
+            const wasHidden = panel.classList.contains('hidden');
+            const startHeight = wasHidden ? 0 : panel.getBoundingClientRect().height;
+            const startOpacity = wasHidden ? 0 : Number(getComputedStyle(panel).opacity) || 1;
+            previous?.cancel();
+            if (open) panel.classList.remove('hidden');
+            if (prefersLessMotion.matches || !panel.animate) {
+                panel.classList.toggle('hidden', !open);
+                panel.style.pointerEvents = '';
+                return;
+            }
+            panel.style.pointerEvents = open ? '' : 'none';
+            const keyframes = accordion
+                ? [{height: `${startHeight}px`, opacity: startOpacity}, {height: `${open ? panel.scrollHeight : 0}px`, opacity: open ? 1 : 0}]
+                : [{opacity: startOpacity, transform: 'translateY(-6px)'}, {opacity: open ? 1 : 0, transform: open ? 'translateY(0)' : 'translateY(-6px)'}];
+            const animation = panel.animate(keyframes, {duration: accordion ? 190 : 150, easing: 'cubic-bezier(.2,.7,.2,1)'});
+            panelAnimations.set(panel, animation);
+            animation.onfinish = () => {
+                if (panelAnimations.get(panel) !== animation) return;
+                if (!open) panel.classList.add('hidden');
+                panel.style.pointerEvents = '';
+                panelAnimations.delete(panel);
+            };
+        }
+        function panelIsOpen(panel) { return panel?.dataset.open === 'true' || (panel?.dataset.open === undefined && !panel?.classList.contains('hidden')); }
+        function updatePanel(panel, open, accordion = false) {
+            if (!panel || panelIsOpen(panel) === open) return;
+            panel.dataset.open = String(open);
+            setPanelOpen(panel, open, accordion);
+        }
         // Bật/tắt menu Dropdown chuyển đổi đợt học thuật
         function toggleNotifDropdown(event) {
             if (event) {
@@ -782,14 +836,18 @@
                 event.stopPropagation();
             }
             const menu = document.getElementById('notifDropdown');
-            if (menu) menu.classList.toggle('hidden');
+            const open = !panelIsOpen(menu);
+            updatePanel(document.getElementById('batchDropdownMenu'), false);
+            updatePanel(menu, open);
+            event?.currentTarget?.setAttribute('aria-expanded', String(open));
         }
 
         document.addEventListener('click', function(e) {
             const container = document.getElementById('notifContainer');
             const menu = document.getElementById('notifDropdown');
             if (container && menu && !container.contains(e.target)) {
-                menu.classList.add('hidden');
+                updatePanel(menu, false);
+                container.querySelector('button')?.setAttribute('aria-expanded', 'false');
             }
         });
 
@@ -801,14 +859,11 @@
             const menu = document.getElementById('batchDropdownMenu');
             const arrow = document.getElementById('batchArrowIcon');
             if (menu) {
-                const isHidden = menu.classList.contains('hidden');
-                if (isHidden) {
-                    menu.classList.remove('hidden');
-                    if (arrow) arrow.classList.add('rotate-180');
-                } else {
-                    menu.classList.add('hidden');
-                    if (arrow) arrow.classList.remove('rotate-180');
-                }
+                const open = !panelIsOpen(menu);
+                updatePanel(document.getElementById('notifDropdown'), false);
+                updatePanel(menu, open);
+                arrow?.classList.toggle('rotate-180', open);
+                event?.currentTarget?.setAttribute('aria-expanded', String(open));
             }
         }
 
@@ -818,8 +873,9 @@
             const menu = document.getElementById('batchDropdownMenu');
             const arrow = document.getElementById('batchArrowIcon');
             if (container && menu && !container.contains(e.target)) {
-                menu.classList.add('hidden');
+                updatePanel(menu, false);
                 if (arrow) arrow.classList.remove('rotate-180');
+                container.querySelector('button')?.setAttribute('aria-expanded', 'false');
             }
         });
 
@@ -832,18 +888,38 @@
             const sub = document.getElementById(submenuId);
             const arrow = document.getElementById(submenuId + '-arrow');
             if (sub) {
-                const isHidden = sub.classList.contains('hidden');
-                if (isHidden) {
-                    sub.classList.remove('hidden');
-                    if (arrow) arrow.classList.add('rotate-180');
-                } else {
-                    sub.classList.add('hidden');
-                    if (arrow) arrow.classList.remove('rotate-180');
-                }
+                const open = !panelIsOpen(sub);
+                updatePanel(sub, open, true);
+                arrow?.classList.toggle('rotate-180', open);
+                event?.currentTarget?.setAttribute('aria-expanded', String(open));
             }
         }
+        document.querySelectorAll('.submenu-container').forEach(sub => {
+            const button = document.querySelector(`button[onclick*="'${sub.id}'"]`);
+            if (button) { button.setAttribute('aria-controls', sub.id); button.setAttribute('aria-expanded', String(!sub.classList.contains('hidden'))); }
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            for (const id of ['batchDropdownMenu', 'notifDropdown']) updatePanel(document.getElementById(id), false);
+            document.getElementById('batchArrowIcon')?.classList.remove('rotate-180');
+            document.querySelector('#batchDropdownContainer > button')?.setAttribute('aria-expanded', 'false');
+            document.querySelector('#notifContainer > button')?.setAttribute('aria-expanded', 'false');
+        });
 
         // Script điều khiển thu phóng Sidebar & Ghi nhớ trạng thái
+        function syncSidebarLabels(sidebar) {
+            const collapsed = sidebar.classList.contains('sidebar-collapsed');
+            const toggle = sidebar.querySelector('.sidebar-header button');
+            if (toggle) {
+                const label = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
+                toggle.title = label;
+                toggle.setAttribute('aria-label', label);
+            }
+            sidebar.querySelectorAll('.sidebar-nav .nav-item').forEach(link => {
+                const label = link.querySelector('.nav-text')?.textContent.trim();
+                if (label) { link.title = label; link.setAttribute('aria-label', label); }
+            });
+        }
         function toggleSidebar() {
             const sidebar = document.getElementById('mainSidebar');
             const icon = document.getElementById('toggleIcon');
@@ -860,6 +936,7 @@
                 icon.innerText = 'menu_open';
                 localStorage.setItem('vinhuni_sidebar', 'expanded');
             }
+            syncSidebarLabels(sidebar);
         }
 
         // Khôi phục trạng thái thu phóng khi tải trang
@@ -874,6 +951,8 @@
                     if (icon) icon.innerText = 'menu';
                 }
             }
+            const sidebar = document.getElementById('mainSidebar');
+            if (sidebar) syncSidebarLabels(sidebar);
         })();
 
         // Hệ thống thông báo Toast học thuật trang trọng (Thay thế hoàn toàn alert thô)
@@ -919,5 +998,9 @@
     <div id="toastContainer" class="fixed bottom-5 right-5 z-[99999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     {% block extra_js %}{% endblock %}
+    <script src="{% static 'js/main.js' %}" defer></script>
+    <script src="{% static 'js/seasonal-core.js' %}?v=20261215_calendar1" defer></script>
+    <script src="{% static 'js/seasonal-art.js' %}?v=seasons6" defer></script>
+    <script src="{% static 'js/seasonal.js' %}?v=seasons6" defer></script>
 </body>
 </html>

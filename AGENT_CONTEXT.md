@@ -123,6 +123,15 @@ Còn tồn: UC02 chưa có giao diện thông báo; mock USMART ghi `nguon=USMAR
 
 Trước phát hành cần rà giao diện Sprint 4–6 và quản trị trên trình duyệt bằng dữ liệu cô lập; không dùng SQLite nghiệp vụ làm dữ liệu kiểm thử.
 
+## Bàn giao giao diện nhánh `duy` (15/12/2026)
+
+- Trang `/` là cổng thông tin công khai; `/login/` giữ biểu mẫu đăng nhập; đăng xuất trở về trang chủ. Tin tức ở `/tin-tuc/` có danh sách, trang chi tiết và phân trang.
+- Giao diện dùng logo CET do người dùng cung cấp, ảnh thật từ nguồn trường/khoa, hiệu ứng bốn mùa và ngày lễ; lịch và countdown dùng chung `static/js/seasonal-core.js`. Nền vùng làm việc có họa tiết SVG rất nhẹ tại `static/images/workspace-pattern.svg`.
+- Menu con, thông báo và bộ chọn đợt có chuyển động đóng mở ngắn; thanh bên giữ họa tiết trống đồng khi thu gọn. Tùy chọn tắt hiệu ứng trang trí không tắt lịch/countdown.
+- Đã kiểm tra `manage.py check` và cú pháp JavaScript, cùng các thao tác chính trên localhost. Chưa chạy toàn bộ bộ test Django hoặc đo FPS trên máy khác. Không thay đổi model, migration hoặc dữ liệu SQLite.
+- 2026-12-26: đã gộp nhánh `duy` (fork, `f3543f7`) cùng nhánh `manh` (tạo đợt từ file) trên `tich-hop/manh-duy`; mục README “Xem bản giao diện của Duy” được bỏ vì không còn đúng sau khi gộp.
+- Repo nhóm từ chối quyền push của tài khoản `ToiLaNguyenDuyz` (HTTP 403). Đã push nhánh `duy` lên fork `ToiLaNguyenDuyz/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni` và mở pull request nháp #1 về `manhvenn05-design:main`; chưa merge.
+
 ## Quy trình bàn giao giữa hai AI
 
 1. Đầu phiên: `git status`, pull nhánh dùng chung, đọc file này và roadmap/checklist hiện hành.

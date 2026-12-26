@@ -23,8 +23,8 @@ Dành cho các thành viên trong nhóm khi vừa tải (clone) mã nguồn về
 
 ### Bước 1: Tải mã nguồn về máy
 ```bash
-git clone https://github.com/<tai-khoan>/<ten-repo>.git
-cd <ten-repo>
+git clone https://github.com/manhvenn05-design/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni.git
+cd HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni
 ```
 
 ### Bước 2: Khởi tạo & Kích hoạt Môi trường ảo (Python Virtual Environment)
@@ -56,7 +56,7 @@ Lần chạy đầu tiên trên máy mới, hệ thống tự làm 3 việc (kh�
 Những lần chạy sau, nếu code mới có migration, `runserver` tự cập nhật bảng. Dòng đầu tiên khi chạy luôn in database đang dùng, ví dụ `Database: ...\dev.sqlite3 (phát triển)`.
 
 ### Bước 5: Đăng nhập
-Mở **`http://127.0.0.1:8000/`**. Tài khoản demo (mật khẩu chung `Demo@2026`): `CB_TK01` (Trưởng khoa), `CB_GV01`–`CB_GV05` (giảng viên), `QT01` (quản trị). Sinh viên được đưa vào bằng bước nhập Excel trên giao diện Trưởng khoa (file mẫu ở `demo_data/`), xem [`docs/HUONG_DAN_DEMO.md`](docs/HUONG_DAN_DEMO.md).
+Mở **`http://127.0.0.1:8000/`** (trang chủ công khai), bấm Đăng nhập hoặc vào thẳng **`http://127.0.0.1:8000/login/`**. Tài khoản demo (mật khẩu chung `Demo@2026`): `CB_TK01` (Trưởng khoa), `CB_GV01`–`CB_GV05` (giảng viên), `QT01` (quản trị). Sinh viên được đưa vào bằng bước nhập Excel trên giao diện Trưởng khoa (file mẫu ở `demo_data/`), xem [`docs/HUONG_DAN_DEMO.md`](docs/HUONG_DAN_DEMO.md).
 
 Muốn làm lại database từ đầu: tắt server, xóa `dev.sqlite3`, chạy lại `python manage.py runserver`.
 

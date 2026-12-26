@@ -2,9 +2,11 @@
 <!DOCTYPE html>
 <html lang="vi" class="h-full">
 <head>
+    <script src="{% static 'js/appearance.js' %}?v=1"></script>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Đăng nhập - Cổng Quản lý Thực tập | ĐH Vinh</title>
+    <title>Đăng nhập | Quản lý thực tập chuyên ngành &amp; tốt nghiệp | ĐH Vinh</title>
+    <link rel="icon" type="image/png" href="{% static 'images/logo_cet_vinhuni.png' %}?v=20261215">
     <!-- Google Fonts: Plus Jakarta Sans (Modern Headings & Antigravity Style), Inter (Clean UI Sans), JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -18,6 +20,7 @@
             theme: {
                 extend: {
                     colors: {
+                        blue: {50:'#fbf3f4',100:'#f5e5e7',200:'#e9c9ce',300:'#d9a2aa',400:'#bf737e',500:'#a34451',600:'#8e2435',700:'#781a2b',800:'#641724',900:'#4d1420',950:'#350d16'},
                         vinhuni: {
                             50: '#f0f7ff',
                             100: '#e0effe',
@@ -62,29 +65,37 @@
             animation: slowRotate 240s linear infinite;
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=seasons3">
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+    <link rel="stylesheet" href="{% static 'css/public-enhancements.css' %}?v=seasons3">
+    <link rel="stylesheet" href="{% static 'css/seasonal.css' %}?v=seasons6">
+    <link rel="stylesheet" href="{% static 'css/appearance.css' %}?v=seasons3">
 </head>
-<body class="h-full flex items-center justify-center p-4 bg-gradient-to-br from-[#020b17] via-[#051833] to-[#0a2b56] font-sans antialiased text-slate-800 relative overflow-hidden">
+<body class="login-page h-full font-sans antialiased text-slate-800 relative">
+    {% include 'public_header.html' with login_page=True %}
+    <main id="main" class="login-stage" data-season-banner>
+    <div class="season-art season-art--login" data-season-art aria-hidden="true"></div>
 
     <!-- ================= HÌNH ẢNH TRỐNG ĐỒNG ĐÔNG SƠN MÀU VÀNG CHAMPAGNE HOÀNG KIM (SIÊU NÉT 2400px, VÀNG KIM SÁNG RẠNG RỠ) ================= -->
-    <div class="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-0">
+    <div class="login-drum pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden z-0" aria-hidden="true">
         <div class="w-[880px] h-[880px] sm:w-[980px] sm:h-[980px] md:w-[1060px] md:h-[1060px] max-w-[96vw] max-h-[96vh] opacity-90 sm:opacity-95 drum-spin select-none transition-all">
-            <img src="{% static 'images/trong_dong_gold_champagne.png' %}?v=2026_imperial_gold_v3" 
-                 alt="Trống đồng Đông Sơn ĐH Vinh" 
-                 class="w-full h-full object-contain filter drop-shadow-[0_0_35px_rgba(232,202,138,0.5)]">
+            <img src="{% static 'images/trong_dong_gold_champagne.png' %}?v=2026_imperial_gold_v3"
+                 alt=""
+                 class="w-full h-full object-contain">
         </div>
     </div>
 
     <!-- ================= KHỐI ĐĂNG NHẬP CHÍNH (PHONG CÁCH HỌC THUẬT QUỐC TẾ - THUẦN TÚY, KHÔNG LÒE LOẸT) ================= -->
     <div class="w-full max-w-[490px] relative z-10 my-auto">
-        <div class="bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] border border-slate-200/80 p-7 sm:p-9 transition-all">
+        <div class="login-card">
             
             <!-- Logo ĐH Vinh: Cắt tròn chuẩn xác 120px, 100% không viền trắng thừa -->
             <div class="text-center mb-6">
-                <img src="{% static 'images/logo_vinhuni.png' %}?v=2026" 
-                     alt="Logo Trường Đại học Vinh" 
+                <img src="{% static 'images/logo_cet_vinhuni.png' %}"
+                     alt="Logo Trường Kỹ thuật và Công nghệ – Trường Đại học Vinh"
                      class="w-24 h-24 mx-auto mb-3 object-contain drop-shadow-md">
                 
-                <h1 class="text-base sm:text-lg md:text-xl font-extrabold text-slate-900 font-academic tracking-tight uppercase whitespace-nowrap">
+                <h1 class="text-base sm:text-lg md:text-xl font-extrabold text-slate-900 font-academic tracking-tight uppercase">
                     TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ
                 </h1>
                 <!-- Tiêu đề học thuật trang trọng (Chia 2 dòng chuẩn, không nhảy chữ mồ côi) -->
@@ -93,7 +104,7 @@
                         TRƯỜNG ĐẠI HỌC VINH
                     </p>
                     <p class="text-[11px] font-medium uppercase tracking-wide text-slate-500 font-sans">
-                        Hệ thống Quản lý Thực tập
+                        Hệ thống quản lý thực tập<br>Chuyên ngành · Tốt nghiệp
                     </p>
                 </div>
                 <div class="w-12 h-0.5 bg-blue-800 mx-auto mt-2.5 rounded-full"></div>
@@ -115,7 +126,7 @@
 
             <!-- Thông báo lỗi (nếu có) -->
             {% if error_message %}
-            <div class="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2.5">
+            <div role="alert" class="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2.5">
                 <span class="material-symbols-outlined text-rose-600 text-lg shrink-0">error</span>
                 <span class="font-medium leading-relaxed">{{ error_message }}</span>
             </div>
@@ -133,7 +144,7 @@
                         <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl">person</span>
                         <input type="text" id="username" name="username" required autocomplete="username"
                                placeholder="Mã cán bộ / MSSV / Tên đăng nhập"
-                               class="w-full pl-11 pr-4 py-2.5 sm:py-3 text-sm font-medium bg-slate-50/80 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-800 focus:border-blue-800 transition placeholder:text-slate-400 font-sans">
+                               class="w-full pl-11 pr-4 py-2.5 sm:py-3 text-sm font-medium login-field border rounded-xl font-sans">
                     </div>
                 </div>
 
@@ -145,7 +156,7 @@
                         <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl">lock</span>
                         <input type="password" id="password" name="password" required autocomplete="current-password"
                                placeholder="Nhập mật khẩu truy cập"
-                               class="w-full pl-11 pr-4 py-2.5 sm:py-3 text-sm font-medium bg-slate-50/80 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-800 focus:border-blue-800 transition placeholder:text-slate-400 font-sans">
+                               class="w-full pl-11 pr-4 py-2.5 sm:py-3 text-sm font-medium login-field border rounded-xl font-sans">
                     </div>
                 </div>
 
@@ -161,11 +172,17 @@
         </div>
 
         <!-- Footer -->
-        <div class="mt-5 text-center text-xs text-sky-200/70 font-sans">
-            <p>© 2026 Trường Kỹ thuật và Công nghệ – Đại học Vinh (Vinh University 1959)</p>
-            <p class="mt-0.5 text-sky-200/50">Phát triển theo chuẩn quy chế đào tạo tín chỉ ĐH Vinh</p>
+        <div class="login-footer mt-5 text-center text-xs font-sans">
+            <p>Trường Kỹ thuật và Công nghệ – Trường Đại học Vinh</p>
+            <p class="mt-0.5">Phát triển theo chuẩn quy chế đào tạo tín chỉ ĐH Vinh</p>
         </div>
     </div>
 
+    </main>
+    <script src="{% static 'js/main.js' %}" defer></script>
+    <script src="{% static 'js/seasonal-core.js' %}?v=20261215_calendar1" defer></script>
+    <script src="{% static 'js/seasonal-art.js' %}?v=seasons6" defer></script>
+    <script src="{% static 'js/seasonal.js' %}?v=seasons6" defer></script>
+    <script src="{% static 'js/home.js' %}?v=20261214_portal2" defer></script>
 </body>
 </html>

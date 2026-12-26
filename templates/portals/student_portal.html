@@ -2,12 +2,14 @@
 {% load static %}
 
 {% block title %}Cổng Sinh Viên Tốt Nghiệp - {{ persona_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/student-calendar.css' %}?v=20261215c">{% endblock %}
 
 {% block content %}
 <div class="space-y-6 max-w-6xl mx-auto">
 
     <!-- BANNER DANH TÍNH SINH VIÊN -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4" data-season-banner>
+        <div class="season-art" data-season-art aria-hidden="true"></div>
         <div class="flex items-center gap-4">
             <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-bold text-xl font-heading shrink-0">
                 {{ persona_avatar }}
@@ -59,6 +61,8 @@
             </a>
         </div>
     </section>
+
+    {% include 'portals/_student_calendar.html' %}
 
     <!-- ================= BƯỚC 1: GVHD PHỤ TRÁCH ================= -->
     {% if active_step == '1' %}
@@ -823,3 +827,4 @@
 </div>
 {% endif %}
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/student-calendar.js' %}?v=20261215b" defer></script>{% endblock %}

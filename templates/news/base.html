@@ -1,0 +1,27 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+    <script src="{% static 'js/appearance.js' %}?v=1"></script>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Bản tin học thuật về đào tạo, nghiên cứu, hướng nghiệp và hoạt động của Trường Kỹ thuật và Công nghệ – Đại học Vinh.">
+    <title>{% block title %}Tin tức{% endblock %} | Trường Kỹ thuật và Công nghệ</title>
+    <link rel="icon" type="image/png" href="{% static 'images/logo_cet_vinhuni.png' %}?v=20261215">
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/news.css' %}"><link rel="stylesheet" href="{% static 'css/public-enhancements.css' %}?v=seasons3"><link rel="stylesheet" href="{% static 'css/public-footer.css' %}?v=20261215_footer1">
+    <link rel="stylesheet" href="{% static 'css/seasonal.css' %}?v=seasons6">
+    <script src="{% static 'js/seasonal-core.js' %}?v=20261215_calendar1" defer></script>
+    <script src="{% static 'js/seasonal-art.js' %}?v=seasons6" defer></script>
+    <script src="{% static 'js/seasonal.js' %}?v=seasons6" defer></script>
+    <script src="{% static 'js/home.js' %}?v=20261215_calendar1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/academic-portal.css' %}?v=seasons3">
+    <script src="{% static 'js/academic-portal.js' %}?v=1" defer></script>
+    <link rel="stylesheet" href="{% static 'css/appearance.css' %}?v=seasons3">
+</head>
+<body>
+    {% include 'public_header.html' with current_page='news' %}
+    <main id="main">{% block content %}{% endblock %}</main>
+    {% include 'public_footer.html' with current_page='news' %}
+</body>
+</html>

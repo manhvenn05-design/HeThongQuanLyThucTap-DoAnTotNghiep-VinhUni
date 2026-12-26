@@ -7,7 +7,8 @@
 <div class="space-y-6">
 
     <!-- THANH ĐIỀU HÀNH CHÍNH TỐI GIẢN & TINH TẾ -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4" data-season-banner>
+        <div class="season-art" data-season-art aria-hidden="true"></div>
         <div>
             <div class="flex items-center gap-2.5">
                 <h1 class="text-xl sm:text-2xl font-bold font-heading text-slate-900 tracking-tight">
@@ -29,12 +30,14 @@
                 <span class="material-symbols-outlined text-base text-emerald-600">add_circle</span>
                 <span>Mở đợt mới</span>
             </a>
+            {% if current_dot.trang_thai == 'CHUAN_BI' %}
             <!-- Nút Cấu hình Thời lượng & Mốc thời gian (UC03) -->
             <button type="button" onclick="openBatchConfigModal()" 
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs cursor-pointer whitespace-nowrap">
                 <span class="material-symbols-outlined text-base text-amber-600">tune</span>
                 <span>Cấu hình đợt</span>
             </button>
+            {% endif %}
 
             <button type="button" onclick="document.getElementById('uploadModal').classList.remove('hidden')" 
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs cursor-pointer whitespace-nowrap">
@@ -78,7 +81,7 @@
             <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
 
             <!-- 2. Phân công -->
-            <div class="flex items-center gap-3 shrink-0 opacity-60">
+            <div class="flex items-center gap-3 shrink-0">
                 <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
                     2
                 </div>
@@ -92,7 +95,7 @@
             <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
 
             <!-- 3. Chốt đề tài -->
-            <div class="flex items-center gap-3 shrink-0 opacity-60">
+            <div class="flex items-center gap-3 shrink-0">
                 <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
                     3
                 </div>
@@ -106,7 +109,7 @@
             <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
 
             <!-- 4. Thực hiện -->
-            <div class="flex items-center gap-3 shrink-0 opacity-60">
+            <div class="flex items-center gap-3 shrink-0">
                 <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
                     4
                 </div>
@@ -120,7 +123,7 @@
             <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
 
             <!-- 5. Chấm điểm -->
-            <div class="flex items-center gap-3 shrink-0 opacity-60">
+            <div class="flex items-center gap-3 shrink-0">
                 <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
                     5
                 </div>
@@ -134,7 +137,7 @@
             <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
 
             <!-- 6. Hoàn tất -->
-            <div class="flex items-center gap-3 shrink-0 opacity-60">
+            <div class="flex items-center gap-3 shrink-0">
                 <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
                     6
                 </div>
