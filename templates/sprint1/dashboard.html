@@ -63,90 +63,34 @@
         </div>
     </div>
 
-    <!-- ================= THANH TIẾN TRÌNH VÒNG ĐỜI 6 GIAI ĐOẠN (LIFECYCLE STEPPER - CHUYÊN GIA TRỰC QUAN HÓA) ================= -->
+    <!-- ================= THANH TIẾN TRÌNH VÒNG ĐỜI 6 GIAI ĐOẠN: tô theo trạng thái thật của đợt ================= -->
     <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs">
-        <div class="flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar pb-1">
-            <!-- 1. Chuẩn bị (Active) -->
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center font-heading shadow-xs">
-                    1
+        <ol class="flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar pb-1" aria-label="Tiến trình đợt">
+            {% for buoc in cac_buoc %}
+            {% if not forloop.first %}<li class="h-0.5 w-6 sm:w-10 shrink-0 {% if buoc.trang_thai == 'xong' or buoc.trang_thai == 'hien_tai' %}bg-emerald-400{% else %}bg-slate-200{% endif %}" aria-hidden="true"></li>{% endif %}
+            <li class="flex items-center gap-3 shrink-0" {% if buoc.trang_thai == 'hien_tai' %}aria-current="step"{% endif %}>
+                {% if buoc.trang_thai == 'xong' %}
+                <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">check</span>
                 </div>
+                {% elif buoc.trang_thai == 'hien_tai' %}
+                <div class="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center font-heading shadow-xs">{{ forloop.counter }}</div>
+                {% else %}
+                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">{{ forloop.counter }}</div>
+                {% endif %}
                 <div class="whitespace-nowrap">
-                    <div class="text-xs font-bold text-slate-900 font-heading">Chuẩn bị đợt</div>
+                    <div class="text-xs font-bold font-heading {% if buoc.trang_thai == 'sap_toi' %}text-slate-700{% else %}text-slate-900{% endif %}">{{ buoc.ten }}</div>
+                    {% if buoc.trang_thai == 'hien_tai' %}
                     <div class="text-[10px] text-blue-700 font-semibold font-sans">Đang tiến hành</div>
+                    {% elif buoc.trang_thai == 'xong' %}
+                    <div class="text-[10px] text-emerald-700 font-semibold font-sans">Đã xong</div>
+                    {% else %}
+                    <div class="text-[10px] text-slate-400 font-sans">{{ buoc.mo_ta }}</div>
+                    {% endif %}
                 </div>
-            </div>
-
-            <!-- Đường nối 1-2 -->
-            <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
-
-            <!-- 2. Phân công -->
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
-                    2
-                </div>
-                <div class="whitespace-nowrap">
-                    <div class="text-xs font-bold text-slate-700 font-heading">Phân công GV</div>
-                    <div class="text-[10px] text-slate-400 font-sans">Giai đoạn kế tiếp</div>
-                </div>
-            </div>
-
-            <!-- Đường nối 2-3 -->
-            <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
-
-            <!-- 3. Chốt đề tài -->
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
-                    3
-                </div>
-                <div class="whitespace-nowrap">
-                    <div class="text-xs font-bold text-slate-700 font-heading">Chốt đề tài</div>
-                    <div class="text-[10px] text-slate-400 font-sans">Duyệt đề xuất</div>
-                </div>
-            </div>
-
-            <!-- Đường nối 3-4 -->
-            <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
-
-            <!-- 4. Thực hiện -->
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
-                    4
-                </div>
-                <div class="whitespace-nowrap">
-                    <div class="text-xs font-bold text-slate-700 font-heading">Thực hiện</div>
-                    <div class="text-[10px] text-slate-400 font-sans">Minh chứng định kỳ</div>
-                </div>
-            </div>
-
-            <!-- Đường nối 4-5 -->
-            <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
-
-            <!-- 5. Chấm điểm -->
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
-                    5
-                </div>
-                <div class="whitespace-nowrap">
-                    <div class="text-xs font-bold text-slate-700 font-heading">Chấm điểm</div>
-                    <div class="text-[10px] text-slate-400 font-sans">HD, PB, Hội đồng</div>
-                </div>
-            </div>
-
-            <!-- Đường nối 5-6 -->
-            <div class="h-0.5 w-6 sm:w-10 bg-slate-200 shrink-0"></div>
-
-            <!-- 6. Hoàn tất -->
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center font-heading">
-                    6
-                </div>
-                <div class="whitespace-nowrap">
-                    <div class="text-xs font-bold text-slate-700 font-heading">Khóa sổ</div>
-                    <div class="text-[10px] text-slate-400 font-sans">Lưu trữ CSDL</div>
-                </div>
-            </div>
-        </div>
+            </li>
+            {% endfor %}
+        </ol>
     </div>
 
     <!-- THANH ĐIỀU HƯỚNG SUBMENU CHUYÊN TRÁCH THEO LUỒNG (SUBMENU TABS) -->

@@ -155,6 +155,25 @@ class TaoDotTuFileTestCase(TestCase):
         hp = doc_file_dang_ky(BytesIO(r.content)).hoc_phan
         self.assertEqual((hp.loai, hp.ngay_bat_dau), (DotLoai.THUC_TAP, ngay_bat_dau_demo(timezone.localdate())))
 
+    def test_thanh_tien_trinh_theo_trang_thai_that(self):
+        import re
+        self._tai_len()
+        self.client.post(reverse("tao_dot_tu_file_xac_nhan"))
+        d = dot.objects.get(ma_dot="TTTN-2026-2027-HK2")
+        html = self.client.get(reverse("sprint1_dashboard_dot", args=[d.id])).content.decode()
+        buoc_hien_tai = re.search(r'aria-current="step">(.*?)</li>', html, re.S).group(1)
+        self.assertIn("Phân công GV", buoc_hien_tai)
+        self.assertIn("Đang tiến hành", buoc_hien_tai)
+        self.assertEqual(html.count('aria-current="step"'), 1)
+        self.assertEqual(html.count("Đã xong"), 1)  # chỉ bước Chuẩn bị đã xong
+
+    def test_cac_buoc_vong_doi(self):
+        from hoso.views import _cac_buoc_vong_doi
+        tt = lambda trang_thai: [b["trang_thai"] for b in _cac_buoc_vong_doi(trang_thai)]
+        self.assertEqual(tt(DotTrangThai.CHUAN_BI), ["hien_tai"] + ["sap_toi"] * 5)
+        self.assertEqual(tt(DotTrangThai.THUC_HIEN), ["xong"] * 3 + ["hien_tai", "sap_toi", "sap_toi"])
+        self.assertEqual(tt(DotTrangThai.HOAN_TAT), ["xong"] * 6)
+
     def test_tao_dot_hoan_chinh_va_sang_phan_cong(self):
         r = self._tai_len()
         self.assertRedirects(r, reverse("tao_dot_tu_file_xem_truoc"))

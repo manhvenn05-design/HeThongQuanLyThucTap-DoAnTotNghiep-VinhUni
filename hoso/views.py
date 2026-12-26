@@ -73,8 +73,39 @@ def sprint1_dashboard(request, dot_id=None):
             {"ten": ten, "tuan": tuan} for _ma, ten, _loai, tuan in tinh_moc_theo_so_tuan(SO_TUAN_MAU_CHUAN)
         ],
         "co_the_sua_moc": current_dot.trang_thai != DotTrangThai.HOAN_TAT,
+        "cac_buoc": _cac_buoc_vong_doi(current_dot.trang_thai),
     }
     return render(request, "sprint1/dashboard.html", context)
+
+
+_BUOC_VONG_DOI = [
+    (DotTrangThai.CHUAN_BI, "Chuẩn bị đợt", "Nhập danh sách, mốc"),
+    (DotTrangThai.PHAN_CONG, "Phân công GV", "Giai đoạn kế tiếp"),
+    (DotTrangThai.CHOT_DE_TAI, "Chốt đề tài", "Duyệt đề xuất"),
+    (DotTrangThai.THUC_HIEN, "Thực hiện", "Minh chứng định kỳ"),
+    (DotTrangThai.CHAM_DIEM, "Chấm điểm", "HD, PB, Hội đồng"),
+    (DotTrangThai.HOAN_TAT, "Khóa sổ", "Lưu trữ CSDL"),
+]
+
+
+def _cac_buoc_vong_doi(trang_thai):
+    """Sáu bước của thanh tiến trình, đánh dấu xong / hiện tại / sắp tới theo trạng thái thật của đợt.
+
+    Đợt đã HOAN_TAT thì cả sáu bước đều xong.
+    """
+    thu_tu = [ma for ma, _ten, _mo_ta in _BUOC_VONG_DOI]
+    vi_tri = thu_tu.index(trang_thai) if trang_thai in thu_tu else 0
+    hoan_tat = trang_thai == DotTrangThai.HOAN_TAT
+    ket_qua = []
+    for i, (_ma, ten, mo_ta) in enumerate(_BUOC_VONG_DOI):
+        if i < vi_tri or hoan_tat:
+            tt = "xong"
+        elif i == vi_tri:
+            tt = "hien_tai"
+        else:
+            tt = "sap_toi"
+        ket_qua.append({"ten": ten, "mo_ta": mo_ta, "trang_thai": tt})
+    return ket_qua
 
 
 @role_required("dean")
