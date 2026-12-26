@@ -75,23 +75,22 @@ Mẫu 13 tuần có 6 mốc, ghi theo tuần hạn chót:
 
 Mỗi mốc mở từ hạn chót của mốc trước.
 
-### 2.1. Sprint 1 – Mở đợt và tiếp nhận sinh viên (Trưởng khoa `CB_TK01`)
+### 2.1. Sprint 1 – Mở đợt từ file đăng ký học phần (Trưởng khoa `CB_TK01`)
+
+Mỗi đợt là một học phần 13 tuần (Thực tập tốt nghiệp hoặc Thực tập chuyên ngành). Phòng Đào tạo gửi file đăng ký học phần có đủ tên học phần, năm học, học kỳ, tuần học, ngày bắt đầu/kết thúc và danh sách sinh viên; một file là một học phần.
 
 1. Đăng nhập `CB_TK01`. Khi khoa chưa có đợt, hệ thống tự mở trang **Mở đợt mới**.
-2. Điền:
-   - Mã đợt: `TTTN-HK1-2627`
-   - Tên: `Thực tập tốt nghiệp HK1 2026-2027`
-   - Loại: **Thực tập tốt nghiệp**
-   - Mẫu: **13 tuần**
-   - Hạn mức: `5`
-   - **Ngày bắt đầu: `03/10/2026`**, tức sớm hơn hôm nay 10 tuần (lý do ở mục 3).
-3. Bấm **Mở đợt**. Vào mục **Lịch trình & Trọng số điểm** để giới thiệu:
-   - 6 mốc thời gian.
-   - Nút **Điều chỉnh mốc**: sửa tên, ngày mở, hạn chót của từng mốc. Hệ thống kiểm tra ngày mở phải trước hạn chót, và hạn chót không được sớm hơn mốc đứng trước.
-   - **Tùy chỉnh phân bổ điểm**: tổng phải bằng 100.
-4. Bấm **Nhập Excel** và chọn file mẫu. Màn hình xem trước báo 12 dòng hợp lệ và 2 dòng lỗi. Bấm **xác nhận** để tạo 12 hồ sơ.
-5. Bấm **Đồng bộ USMART** để lấy điểm GPA đầu vào. Lưu ý khi trình bày: chỉ Trưởng khoa xem được GPA. Đây là dịch vụ USMART giả lập.
-6. Bấm **chuyển giai đoạn**. Đợt chuyển sang *Phân công hướng dẫn*.
+2. Ở khung **Tạo đợt từ file đăng ký học phần**, chọn file demo `demo_data/demo_dang_ky_thuc_tap_tot_nghiep.xlsx` (hoặc bấm link **File demo** ngay trên trang để tải bản tính theo ngày hôm nay), bấm **Đọc file và xem trước**.
+3. Trang xem trước cho thấy, chưa lưu gì vào database:
+   - Thông tin học phần đọc từ file và đợt sẽ tạo: mã `TTTN-2026-2027-HK2`, loại, hình thức đánh giá, trọng số mặc định.
+   - 6 mốc tự sinh theo ngày bắt đầu học phần.
+   - 12 sinh viên hợp lệ, 2 dòng lỗi (trùng mã, sai mã) sẽ bị bỏ qua.
+4. Hạn mức sinh viên mỗi GVHD được tính tự động: số sinh viên hợp lệ ÷ số giảng viên của khoa, làm tròn lên (12 ÷ 6 = 2). Bấm **Tạo đợt & chuyển sang Phân công**. Hệ thống tạo đợt, mốc, trọng số, 12 hồ sơ và chuyển thẳng sang *Phân công hướng dẫn*.
+5. Trang Phân công nhắc *"12/12 sinh viên chưa có điểm đầu vào"* (file đăng ký không có điểm TB). Bấm **Đồng bộ USMART** ngay tại đó để lấy GPA (dịch vụ giả lập). Chỉ Trưởng khoa xem được GPA.
+6. Nếu giảng viên từ chối một sinh viên, Trưởng khoa phân công lại bình thường (nút gợi ý phân bổ hoặc gán tay). Vì hạn mức chia sát, sinh viên bị từ chối được giao cho giảng viên đang ít sinh viên nhất dù vượt hạn mức; hệ thống ghi nhật ký phần vượt.
+7. Mốc thời gian và trọng số vẫn chỉnh được ở trang **Chuẩn bị đợt** (Điều chỉnh mốc, Tùy chỉnh phân bổ điểm).
+
+Có hai loại file: **file demo** (`demo_data/demo_dang_ky_thuc_tap_*.xlsx`, hoặc link *File demo* trên trang) đặt lịch học sao cho hôm demo rơi vào tuần 11, đúng lúc mốc *Nộp báo cáo cuối* đang mở, nên demo được trọn Sprint 4–5. Năm học, học kỳ, tuần học và ngày trong file tự khớp nhau. Bản trong `demo_data` sinh ngày 26/12/2026 (học từ 12/10/2026 đến 10/01/2027, tuần 6–18, HK1 2026-2027). Nếu demo vào ngày khác, tải lại bằng link trên trang. **File mẫu** (`demo_data/mau_dang_ky_thuc_tap_*.xlsx`) có ngày học cố định trong tương lai (25/01–25/04/2027), dùng để minh họa định dạng. Mỗi file có thêm sheet **Hướng dẫn** mô tả định dạng (bộ đọc chỉ đọc sheet đầu tiên), có thể gửi kèm cho thầy hoặc Phòng Đào tạo. Hệ thống không cho tạo trùng đợt của cùng học phần, năm học, học kỳ.
 
 ### 2.2. Kích hoạt tài khoản sinh viên (Quản trị `QT01`)
 

@@ -153,6 +153,8 @@ def sync_usmart_view(request, dot_id):
             )
         except Exception as e:
             messages.error(request, f"Lỗi đồng bộ USMART: {str(e)}")
+        if request.POST.get("tro_ve") == "phancong":
+            return redirect("phancong:dashboard_dot", dot_id=dot_id)
 
     return redirect("sprint1_dashboard_dot", dot_id=dot_id)
 

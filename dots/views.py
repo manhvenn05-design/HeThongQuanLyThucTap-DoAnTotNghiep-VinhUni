@@ -95,6 +95,7 @@ def tao_dot_view(request):
         "active_sprint": 1, "form": form, "cac_khoa": cac_khoa, "presets": danh_sach_mau_dot(),
         "loai_choices": [(DotLoai.DO_AN, DotLoai.DO_AN.label), (DotLoai.THUC_TAP, DotLoai.THUC_TAP.label)],
         "hoc_ky_choices": [("1", "Học kỳ 1"), ("2", "Học kỳ 2"), ("3", "Học kỳ hè")],
+        "file_cho": _file_cho_trong_phien(request), "mo_thu_cong": request.method == "POST",
     })
 
 
@@ -267,3 +268,160 @@ def cap_nhat_lich_moc_view(request, dot_id):
         else:
             messages.info(request, "Không có mốc nào thay đổi.")
     return redirect(f"/dot/{dot_obj.id}/?section=milestones")
+
+
+# ==============================================================================
+# TẠO ĐỢT TỪ FILE ĐĂNG KÝ HỌC PHẦN (UC03 + UC04 + UC05)
+# ==============================================================================
+_KHOA_PHIEN_TAO_TU_FILE = "tao_dot_tu_file"
+_FILE_DANG_KY_TOI_DA = 5 * 1024 * 1024
+
+
+def _thu_muc_file_dang_ky():
+    from pathlib import Path
+    from django.conf import settings
+    return Path(settings.PRIVATE_MEDIA_ROOT) / "excel_imports"
+
+
+def _file_cho_trong_phien(request):
+    """File đang chờ xác nhận của phiên này; chỉ chấp nhận đường dẫn nằm trong thư mục riêng."""
+    from pathlib import Path
+    du_lieu = request.session.get(_KHOA_PHIEN_TAO_TU_FILE)
+    if not du_lieu:
+        return None
+    duong_dan = Path(du_lieu.get("duong_dan", "")).resolve()
+    if not duong_dan.is_relative_to(_thu_muc_file_dang_ky().resolve()) or not duong_dan.is_file():
+        request.session.pop(_KHOA_PHIEN_TAO_TU_FILE, None)
+        return None
+    return {**du_lieu, "duong_dan": duong_dan}
+
+
+def _xoa_file_cho(request):
+    du_lieu = _file_cho_trong_phien(request)
+    if du_lieu:
+        du_lieu["duong_dan"].unlink(missing_ok=True)
+    request.session.pop(_KHOA_PHIEN_TAO_TU_FILE, None)
+
+
+@role_required("dean")
+def tao_dot_tu_file_view(request):
+    """Bước 1: nhận file đăng ký học phần, lưu vào vùng riêng tư rồi chuyển sang trang xem trước."""
+    import uuid
+    from django.utils.text import get_valid_filename
+
+    if request.method != "POST":
+        return redirect("tao_dot")
+    cac_khoa = list(_khoa_truong_khoa_phu_trach(request.user))
+    khoa_obj = next((k for k in cac_khoa if str(k.id) == request.POST.get("khoa_id", "")), None)
+    if khoa_obj is None and len(cac_khoa) == 1:
+        khoa_obj = cac_khoa[0]
+    tep = request.FILES.get("file_dang_ky")
+    if not khoa_obj:
+        messages.error(request, "Bạn chỉ được tạo đợt cho khoa mình đang phụ trách.")
+        return redirect("tao_dot")
+    if not tep:
+        messages.error(request, "Vui lòng chọn file Excel đăng ký học phần.")
+        return redirect("tao_dot")
+    if not tep.name.lower().endswith(".xlsx"):
+        messages.error(request, "Chỉ nhận file Excel .xlsx.")
+        return redirect("tao_dot")
+    if tep.size > _FILE_DANG_KY_TOI_DA:
+        messages.error(request, "File quá lớn (tối đa 5 MB).")
+        return redirect("tao_dot")
+
+    _xoa_file_cho(request)
+    thu_muc = _thu_muc_file_dang_ky()
+    thu_muc.mkdir(parents=True, exist_ok=True)
+    duong_dan = thu_muc / f"{timezone.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}_{get_valid_filename(tep.name)}"
+    with open(duong_dan, "wb") as f:
+        for khoi in tep.chunks():
+            f.write(khoi)
+    request.session[_KHOA_PHIEN_TAO_TU_FILE] = {
+        "duong_dan": str(duong_dan), "ten_tep": tep.name, "khoa_id": khoa_obj.id,
+    }
+    return redirect("tao_dot_tu_file_xem_truoc")
+
+
+@role_required("dean")
+def tao_dot_tu_file_xem_truoc_view(request):
+    """Bước 2: xem trước cấu hình đợt và danh sách sinh viên đọc được; chưa ghi database."""
+    from hoso.services.dang_ky_hoc_phan_service import (
+        doc_file_dang_ky, lich_moc_du_kien, tinh_han_muc_huong_dan, trong_so_du_kien,
+    )
+
+    du_lieu = _file_cho_trong_phien(request)
+    if not du_lieu:
+        messages.info(request, "Chưa có file nào đang chờ. Hãy tải file đăng ký học phần lên.")
+        return redirect("tao_dot")
+    kq = doc_file_dang_ky(du_lieu["duong_dan"])
+    hp = kq.hoc_phan
+    khoa_obj = next((k for k in _khoa_truong_khoa_phu_trach(request.user) if k.id == du_lieu["khoa_id"]), None)
+    return render(request, "sprint1/tao_dot_tu_file.html", {
+        "active_sprint": 1, "kq": kq, "hp": hp, "ten_tep": du_lieu["ten_tep"], "khoa_obj": khoa_obj,
+        "lich_moc": lich_moc_du_kien(hp) if kq.tao_duoc else [],
+        "trong_so": trong_so_du_kien(hp.loai) if hp.loai else [],
+        "dong_loi": [d for d in kq.dong if not d.hop_le],
+        "han_muc": tinh_han_muc_huong_dan(kq.so_hop_le, khoa_obj) if kq.tao_duoc else None,
+    })
+
+
+@role_required("dean")
+def tao_dot_tu_file_xac_nhan_view(request):
+    """Bước 3: tạo đợt hoàn chỉnh và chuyển sang Phân công."""
+    from accounts.selectors import get_nguoi_dung_for_user
+    from hoso.services.dang_ky_hoc_phan_service import DangKyHocPhanError, tao_dot_tu_file_dang_ky
+
+    if request.method != "POST":
+        return redirect("tao_dot_tu_file_xem_truoc")
+    du_lieu = _file_cho_trong_phien(request)
+    if not du_lieu:
+        messages.error(request, "File đã hết hạn hoặc đã được dùng. Hãy tải lại file.")
+        return redirect("tao_dot")
+    identity = get_nguoi_dung_for_user(request.user)
+    khoa_obj = next((k for k in _khoa_truong_khoa_phu_trach(request.user) if k.id == du_lieu["khoa_id"]), None)
+    try:
+        if not identity or not khoa_obj:
+            raise DotConfigurationError("Bạn chỉ được tạo đợt cho khoa mình đang phụ trách.")
+        dot_obj, so_ho_so = tao_dot_tu_file_dang_ky(
+            duong_dan=du_lieu["duong_dan"], ten_tep=du_lieu["ten_tep"], khoa_obj=khoa_obj,
+            nguoi_tao=identity, ip_address=request.META.get("REMOTE_ADDR"),
+        )
+    except (DangKyHocPhanError, DotConfigurationError) as exc:
+        messages.error(request, str(exc))
+        return redirect("tao_dot_tu_file_xem_truoc")
+    request.session.pop(_KHOA_PHIEN_TAO_TU_FILE, None)
+    request.session["active_dot_id"] = dot_obj.id
+    messages.success(
+        request,
+        f"Đã tạo đợt {dot_obj.ten_dot} ({dot_obj.ma_dot}) với {so_ho_so} sinh viên và chuyển sang giai đoạn "
+        "Phân công hướng dẫn. Điểm đầu vào lấy bằng nút Đồng bộ USMART ở trang Chuẩn bị đợt khi cần.",
+    )
+    return redirect("phancong:dashboard_dot", dot_id=dot_obj.id)
+
+
+@role_required("dean")
+def tao_dot_tu_file_huy_view(request):
+    if request.method == "POST":
+        _xoa_file_cho(request)
+        messages.info(request, "Đã hủy file đang chờ.")
+    return redirect("tao_dot")
+
+
+@role_required("dean")
+def file_mau_dang_ky_view(request):
+    """Tải file Excel mẫu theo bố cục của Phòng Đào tạo."""
+    from django.http import HttpResponse
+    from hoso.services.dang_ky_hoc_phan_service import ngay_bat_dau_demo, tao_file_mau
+
+    loai = DotLoai.THUC_TAP if request.GET.get("loai") == "chuyen-nganh" else DotLoai.DO_AN
+    demo = request.GET.get("demo") == "1"
+    # demo=1: lịch học tính theo hôm nay (đang ở tuần 11, mốc Nộp báo cáo cuối đang mở) để demo trọn luồng.
+    ngay_bd = ngay_bat_dau_demo(timezone.localdate()) if demo else None
+    ten = ("demo" if demo else "mau") + "_dang_ky_thuc_tap_" + (
+        "chuyen_nganh" if loai == DotLoai.THUC_TAP else "tot_nghiep") + ".xlsx"
+    resp = HttpResponse(
+        tao_file_mau(loai, ngay_bat_dau=ngay_bd),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    resp["Content-Disposition"] = f'attachment; filename="{ten}"'
+    return resp

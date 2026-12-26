@@ -7,7 +7,7 @@
     <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sprint 1 · Chuẩn bị đợt</p>
         <h1 class="mt-1 text-xl sm:text-2xl font-bold font-heading text-slate-900 tracking-tight">Mở đợt thực tập mới</h1>
-        <p class="mt-1 text-sm text-slate-500">Đợt mới bắt đầu ở giai đoạn <strong>Chuẩn bị</strong>. Hệ thống tự sinh mốc thời gian và trọng số điểm theo mẫu đã chọn; Trưởng khoa vẫn chỉnh lại được trước khi chuyển giai đoạn.</p>
+        <p class="mt-1 text-sm text-slate-500">Tải file đăng ký học phần do Phòng Đào tạo gửi: hệ thống tự đọc loại học phần, năm học, học kỳ, tuần học, danh sách sinh viên, sinh mốc thời gian và trọng số, rồi chuyển thẳng sang <strong>Phân công</strong>.</p>
     </div>
 
     {% if not cac_khoa %}
@@ -15,7 +15,61 @@
         Tài khoản này chưa được gán vai trò Trưởng khoa còn hiệu lực cho khoa nào đang hoạt động, nên chưa thể mở đợt.
     </div>
     {% else %}
-    <form method="post" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-6">
+    {% if file_cho %}
+    <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 flex flex-wrap items-center justify-between gap-3">
+        <span>File <strong>{{ file_cho.ten_tep }}</strong> đang chờ xác nhận.</span>
+        <a href="{% url 'tao_dot_tu_file_xem_truoc' %}" class="px-3 py-1.5 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800">Mở trang xem trước</a>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'tao_dot_tu_file' %}" enctype="multipart/form-data"
+          class="bg-white rounded-2xl p-5 sm:p-6 border-2 border-blue-200 shadow-xs space-y-4">
+        {% csrf_token %}
+        <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-3xl text-blue-700">upload_file</span>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Tạo đợt từ file đăng ký học phần</h2>
+                <p class="text-sm text-slate-500">Một file là một học phần (Thực tập tốt nghiệp hoặc Thực tập chuyên ngành). File cần có: tên học phần, năm học, học kỳ, từ tuần – đến tuần, ngày bắt đầu – ngày kết thúc, và bảng sinh viên có cột <em>Mã sinh viên</em>, <em>Họ tên</em> (hoặc <em>Họ đệm</em> + <em>Tên</em>), <em>Lớp</em>.</p>
+            </div>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2">
+            {% if cac_khoa|length > 1 %}
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">Khoa</span>
+                <select name="khoa_id" class="mt-1 w-full rounded-xl border-slate-300 focus:border-blue-600 focus:ring-blue-600">
+                    {% for k in cac_khoa %}<option value="{{ k.id }}">{{ k.ten_khoa }}</option>{% endfor %}
+                </select>
+            </label>
+            {% else %}
+            <input type="hidden" name="khoa_id" value="{{ cac_khoa.0.id }}">
+            {% endif %}
+            <label class="block text-sm">
+                <span class="font-semibold text-slate-700">File Excel (.xlsx, tối đa 5 MB)</span>
+                <input type="file" name="file_dang_ky" accept=".xlsx" required
+                       class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700 hover:file:bg-blue-100">
+            </label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <p class="text-xs text-slate-500">File mẫu:
+                <a href="{% url 'file_mau_dang_ky' %}" class="font-semibold text-blue-700 hover:underline">Thực tập tốt nghiệp</a> ·
+                <a href="{% url 'file_mau_dang_ky' %}?loai=chuyen-nganh" class="font-semibold text-blue-700 hover:underline">Thực tập chuyên ngành</a>
+                <br>File demo (lịch học tính theo hôm nay, đang ở tuần 11):
+                <a href="{% url 'file_mau_dang_ky' %}?demo=1" class="font-semibold text-blue-700 hover:underline">Thực tập tốt nghiệp</a> ·
+                <a href="{% url 'file_mau_dang_ky' %}?loai=chuyen-nganh&amp;demo=1" class="font-semibold text-blue-700 hover:underline">Thực tập chuyên ngành</a>
+            </p>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">
+                <span class="material-symbols-outlined text-base">preview</span>
+                <span>Đọc file và xem trước</span>
+            </button>
+        </div>
+    </form>
+
+    <details class="group bg-white rounded-2xl border border-slate-200 shadow-xs" {% if mo_thu_cong %}open{% endif %}>
+        <summary class="cursor-pointer list-none p-5 text-sm font-semibold text-slate-700 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base transition-transform group-open:rotate-90">chevron_right</span>
+            Tạo đợt thủ công (dự phòng khi chưa có file đăng ký học phần)
+        </summary>
+    <form method="post" class="p-5 sm:p-6 pt-0 space-y-6">
         {% csrf_token %}
         <div class="grid gap-4 md:grid-cols-2">
             <label class="block text-sm">
@@ -108,6 +162,7 @@
             </button>
         </div>
     </form>
+    </details>
     {% endif %}
 </div>
 

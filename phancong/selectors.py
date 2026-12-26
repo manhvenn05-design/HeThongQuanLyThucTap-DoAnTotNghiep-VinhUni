@@ -230,6 +230,10 @@ def lay_du_lieu_dashboard_sprint2(
             "cho_xac_nhan": so_cho_xac_nhan,
             "da_dong_y": so_dong_y,
             "bi_tu_choi": len(sinh_vien_bi_tu_choi),
+            "chua_co_diem": sum(
+                1 for hs in danh_sach_sinh_vien_tong
+                if getattr(hs, "diem_dau_vao", None) is None or hs.diem_dau_vao.diem_tb_he4 is None
+            ),
         },
         "counts": {
             "tat_ca": tong_chua_gan,

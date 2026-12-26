@@ -243,6 +243,20 @@
     </div>
     {% endif %}
 
+    {% if kpi.chua_co_diem and ban_phan_cong.trang_thai != 'DA_CONG_BO' %}
+    <!-- NHẮC ĐỒNG BỘ ĐIỂM ĐẦU VÀO (file đăng ký học phần không có điểm TB) -->
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-amber-900"><strong>{{ kpi.chua_co_diem }}/{{ kpi.tong_sinh_vien }}</strong> sinh viên chưa có điểm đầu vào. Gợi ý phân bổ xếp sinh viên theo điểm, nên đồng bộ điểm từ USMART trước khi chạy.</p>
+        <form method="POST" action="{% url 'sync_usmart' dot_id=dot.id %}" onsubmit="return confirm('Đồng bộ điểm TB tích lũy từ USMART cho sinh viên trong đợt?');">
+            {% csrf_token %}
+            <input type="hidden" name="tro_ve" value="phancong">
+            <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">
+                <span class="material-symbols-outlined text-base">sync</span><span>Đồng bộ USMART</span>
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
     {% if sinh_vien_bi_tu_choi %}
     <!-- CẢNH BÁO: GIẢNG VIÊN TỪ CHỐI TIẾP NHẬN -->
     <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 shadow-2xs space-y-2">
@@ -333,7 +347,7 @@
 
                     <!-- Nút mở modal ghép GV -->
                     {% if ban_phan_cong.trang_thai != 'DA_CONG_BO' %}
-                    <button type="button" onclick="openAssignModal('{{ hs.id }}', '{{ hs.sinh_vien.nguoi_dung.ho_ten }} ({{ hs.sinh_vien.ma_sinh_vien }})')" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-900 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition shadow-2xs">
+                    <button type="button" onclick="openAssignModal('{{ hs.id }}', '{{ hs.sinh_vien.nguoi_dung.ho_ten }} ({{ hs.sinh_vien.ma_sinh_vien }})', '{{ hs.phan_cong_bi_tu_choi.giang_vien_id|default:'' }}')" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-900 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition shadow-2xs">
                         <span>Phân công</span>
                         <span class="material-symbols-outlined text-sm">arrow_forward</span>
                     </button>
@@ -515,7 +529,7 @@
                 <select name="giang_vien_id" id="modalGiangVienSelect" required class="w-full text-sm py-2.5 px-3 bg-white border border-slate-300 rounded-xl focus:border-slate-800 focus:ring-0">
                     <option value="">-- Chọn giảng viên còn chỉ tiêu --</option>
                     {% for card in danh_sach_gv_cards %}
-                    <option value="{{ card.giang_vien.id }}" {% if card.con_lai == 0 %}disabled{% endif %}>
+                    <option value="{{ card.giang_vien.id }}" data-day="{% if card.con_lai == 0 %}1{% endif %}" {% if card.con_lai == 0 %}disabled{% endif %}>
                         {{ card.giang_vien.hoc_vi|default:"" }} {{ card.giang_vien.nguoi_dung.ho_ten }} 
                         ({{ card.giang_vien.bo_mon.ten_bo_mon|default:"Bộ môn" }}) 
                         - Hiện có {{ card.so_luong_hien_tai }}/{{ card.so_toi_da }} sinh viên {% if card.con_lai == 0 %}[ĐÃ ĐẦY TẢI]{% endif %}
@@ -523,6 +537,7 @@
                     {% endfor %}
                 </select>
                 <p class="text-[11px] text-slate-400 mt-1 italic">Hệ thống sẽ ghi nhận đây là lượt gán thủ công của Trưởng khoa.</p>
+                <p id="modalVuotHanMuc" class="hidden text-[11px] text-amber-700 mt-1">Sinh viên này bị giảng viên từ chối: được chọn cả giảng viên đã đủ hạn mức (ghi nhận là vượt hạn mức). Không chọn lại giảng viên đã từ chối.</p>
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -540,9 +555,17 @@
 
 {% block extra_js %}
 <script>
-    function openAssignModal(hoSoId, studentName) {
+    function openAssignModal(hoSoId, studentName, gvTuChoiId) {
         document.getElementById('modalHoSoId').value = hoSoId;
         document.getElementById('modalStudentName').innerText = studentName;
+        // Sinh viên bị từ chối được giao cho giảng viên đã đủ hạn mức; chỉ khóa giảng viên đã từ chối.
+        const select = document.getElementById('modalGiangVienSelect');
+        select.value = '';
+        select.querySelectorAll('option[value]').forEach(function (opt) {
+            if (!opt.value) return;
+            opt.disabled = gvTuChoiId ? opt.value === gvTuChoiId : opt.dataset.day === '1';
+        });
+        document.getElementById('modalVuotHanMuc').classList.toggle('hidden', !gvTuChoiId);
         document.getElementById('assignModal').classList.remove('hidden');
     }
 

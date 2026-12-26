@@ -227,18 +227,23 @@ def _phan_bo_bo_sung_sau_khi_gui(dot_obj, ban_phan_cong_obj, danh_sach_gv, nguoi
     thu_tu_gv = {gv.id: idx for idx, gv in enumerate(danh_sach_gv)}
 
     ket_qua = []
+    vuot_han_muc = []
     for hs in can_phan_bo:
-        ung_vien = [
-            gv for gv in danh_sach_gv
-            if tai_hien_tai[gv.id] < max_sv and gv.id != gv_da_tu_choi.get(hs.id)
-        ]
+        khong_phai_gv_tu_choi = [gv for gv in danh_sach_gv if gv.id != gv_da_tu_choi.get(hs.id)]
+        ung_vien = [gv for gv in khong_phai_gv_tu_choi if tai_hien_tai[gv.id] < max_sv]
+        if not ung_vien and hs.id in gv_da_tu_choi:
+            # Số giảng viên cố định, hạn mức chia sát: sinh viên bị từ chối được giao cho giảng viên
+            # đang ít sinh viên nhất dù vượt hạn mức (quyết định nghiệp vụ 2026-12-14).
+            ung_vien = khong_phai_gv_tu_choi
         if not ung_vien:
             raise ValueError(
                 f"Không còn giảng viên phù hợp còn chỉ tiêu cho sinh viên {hs.sinh_vien.ma_sinh_vien}. "
-                "Hãy tăng chỉ tiêu hoặc gán thủ công."
+                "Hãy gán thủ công."
             )
         gv = min(ung_vien, key=lambda g: (tai_hien_tai[g.id], thu_tu_gv[g.id]))
         tai_hien_tai[gv.id] += 1
+        if tai_hien_tai[gv.id] > max_sv:
+            vuot_han_muc.append(f"{hs.sinh_vien.ma_sinh_vien} → {gv.nguoi_dung.ho_ten} ({tai_hien_tai[gv.id]}/{max_sv})")
         ket_qua.append((hs, gv))
 
     gv_nhan = {}
@@ -259,7 +264,8 @@ def _phan_bo_bo_sung_sau_khi_gui(dot_obj, ban_phan_cong_obj, danh_sach_gv, nguoi
         hanh_dong="PHAN_BO_BO_SUNG_GVHD",
         doi_tuong_loai="ban_phan_cong",
         doi_tuong_id=ban_phan_cong_obj.id,
-        mo_ta=f"Phân bổ lại {len(ket_qua)} sinh viên chưa có GVHD và gửi {len(gv_nhan)} giảng viên xác nhận.",
+        mo_ta=f"Phân bổ lại {len(ket_qua)} sinh viên chưa có GVHD và gửi {len(gv_nhan)} giảng viên xác nhận."
+              + (f" Vượt hạn mức do phân công lại sau từ chối: {'; '.join(vuot_han_muc)}." if vuot_han_muc else ""),
         dia_chi_ip=ip_address,
         thoi_gian=timezone.now(),
     )
@@ -287,9 +293,12 @@ def gan_sinh_vien_thu_cong(ban_phan_cong_obj, ho_so_id, giang_vien_id, nguoi_thu
     if dong_cu and dong_cu.trang_thai != PhanCongHuongDanTrangThai.TU_CHOI and dong_cu.giang_vien_id == gv.id:
         raise ValueError(f"Sinh viên này đã được phân công cho {gv.nguoi_dung.ho_ten}.")
 
-    # Kiểm tra hạn mức (không tính dòng đã từ chối)
+    # Kiểm tra hạn mức (không tính dòng đã từ chối). Phân công lại sinh viên bị từ chối được phép vượt
+    # hạn mức, vì số giảng viên cố định và hạn mức chia sát (quyết định nghiệp vụ 2026-12-14).
     so_luong_hien_tai = _dong_dang_hieu_luc(ban_phan_cong_obj).filter(giang_vien=gv).count()
-    if so_luong_hien_tai >= dot_obj.so_sv_toi_da_moi_gv:
+    phan_cong_lai_sau_tu_choi = bool(dong_cu and dong_cu.trang_thai == PhanCongHuongDanTrangThai.TU_CHOI)
+    vuot_han_muc = so_luong_hien_tai >= dot_obj.so_sv_toi_da_moi_gv
+    if vuot_han_muc and not phan_cong_lai_sau_tu_choi:
         raise ValueError(f"Giảng viên {gv.nguoi_dung.ho_ten} đã đạt hạn mức tối đa ({so_luong_hien_tai}/{dot_obj.so_sv_toi_da_moi_gv})!")
 
     da_gui = ban_phan_cong_obj.trang_thai == BanPhanCongTrangThai.DA_GUI
@@ -314,7 +323,9 @@ def gan_sinh_vien_thu_cong(ban_phan_cong_obj, ho_so_id, giang_vien_id, nguoi_thu
         doi_tuong_loai="phan_cong_huong_dan",
         doi_tuong_id=pc.id,
         mo_ta=f"Gán hồ sơ SV {hs.sinh_vien.ma_sinh_vien} cho GV {gv.nguoi_dung.ho_ten}"
-              + (" (gửi ngay để giảng viên xác nhận)" if da_gui else ""),
+              + (" (gửi ngay để giảng viên xác nhận)" if da_gui else "")
+              + (f" — vượt hạn mức ({so_luong_hien_tai + 1}/{dot_obj.so_sv_toi_da_moi_gv}) do phân công lại sau từ chối"
+                 if vuot_han_muc else ""),
         dia_chi_ip=ip_address,
         thoi_gian=timezone.now()
     )

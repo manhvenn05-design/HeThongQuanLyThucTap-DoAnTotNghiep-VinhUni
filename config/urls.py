@@ -23,6 +23,8 @@ from organization.views import giangvien_portal_view, sinhvien_portal_view
 from accounts.views import login_view, logout_view, doi_mat_khau_view
 from dots.views import (
     cap_nhat_lich_moc_view, switch_dot_view, tao_dot_view, update_batch_preset_view, update_dot_weights_view,
+    file_mau_dang_ky_view, tao_dot_tu_file_huy_view, tao_dot_tu_file_view, tao_dot_tu_file_xac_nhan_view,
+    tao_dot_tu_file_xem_truoc_view,
 )
 from hoso.views import (
     sprint1_dashboard,
@@ -46,6 +48,11 @@ urlpatterns = [
     path('sprint1/', sprint1_dashboard, name='sprint1_dashboard'),
     path('dots/switch/<int:dot_id>/', switch_dot_view, name='switch_dot'),
     path('dot/tao-moi/', tao_dot_view, name='tao_dot'),
+    path('dot/tao-tu-file/', tao_dot_tu_file_view, name='tao_dot_tu_file'),
+    path('dot/tao-tu-file/xem-truoc/', tao_dot_tu_file_xem_truoc_view, name='tao_dot_tu_file_xem_truoc'),
+    path('dot/tao-tu-file/xac-nhan/', tao_dot_tu_file_xac_nhan_view, name='tao_dot_tu_file_xac_nhan'),
+    path('dot/tao-tu-file/huy/', tao_dot_tu_file_huy_view, name='tao_dot_tu_file_huy'),
+    path('dot/file-mau-dang-ky/', file_mau_dang_ky_view, name='file_mau_dang_ky'),
     path('dot/<int:dot_id>/config-preset/', update_batch_preset_view, name='update_batch_preset'),
     path('dot/<int:dot_id>/update-weights/', update_dot_weights_view, name='update_dot_weights'),
     path('dot/<int:dot_id>/cap-nhat-moc/', cap_nhat_lich_moc_view, name='cap_nhat_lich_moc'),
