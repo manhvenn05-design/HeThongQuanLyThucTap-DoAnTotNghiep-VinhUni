@@ -16,7 +16,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
-| Kiểm thử | Toàn bộ hồi quy đạt **241/241** test (2026-12-26, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Kiểm thử | Toàn bộ hồi quy đạt **243/243** test (2026-12-26, sau gộp giao diện Duy, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Một migration `dots/0004_doi_nhan_loai_dot` chỉ đổi nhãn choices (sqlmigrate: no-op, không đổi dữ liệu). SQLite nghiệp vụ không được dùng làm test data |
 
 ## Chuẩn bị demo localhost — 2026-12-11 (Claude Code, chưa commit)
@@ -131,6 +131,7 @@ Trước phát hành cần rà giao diện Sprint 4–6 và quản trị trên t
 - Đã kiểm tra `manage.py check` và cú pháp JavaScript, cùng các thao tác chính trên localhost. Chưa chạy toàn bộ bộ test Django hoặc đo FPS trên máy khác. Không thay đổi model, migration hoặc dữ liệu SQLite.
 - 2026-12-26: đã gộp nhánh `duy` (fork, `f3543f7`) cùng nhánh `manh` (tạo đợt từ file) trên `tich-hop/manh-duy`; mục README “Xem bản giao diện của Duy” được bỏ vì không còn đúng sau khi gộp.
 - 2026-12-26: sau gộp, toàn bộ 241/241 test đạt; người dùng đã tự xem giao diện trên trình duyệt. Người dùng chốt: dùng ảnh tin tức lấy từ trang của trường/khoa là chấp nhận được (có ghi nguồn).
+- 2026-12-26: rà lại sau gộp: JS của Duy bọc IIFE, không trùng tên toàn cục với template; lịch sinh viên khớp mã loại mốc và tham số step/sub. Sửa thanh 6 bước ở `sprint1/dashboard.html` (trước viết cứng "Chuẩn bị – Đang tiến hành") thành tính từ trạng thái đợt qua `hoso.views._cac_buoc_vong_doi`. Còn tồn (UX): trang chủ không có lối vào hệ thống cho người đã đăng nhập; bảng màu Tailwind `blue` bị đổi sang đỏ trầm nên nút chính và thông báo lỗi `red` cùng tông.
 - Repo nhóm từ chối quyền push của tài khoản `ToiLaNguyenDuyz` (HTTP 403). Đã push nhánh `duy` lên fork `ToiLaNguyenDuyz/HeThongQuanLyThucTap-DoAnTotNghiep-VinhUni` và mở pull request nháp #1 về `manhvenn05-design:main`; chưa merge.
 
 ## Quy trình bàn giao giữa hai AI
