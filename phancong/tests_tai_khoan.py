@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 
 from accounts.models import nguoi_dung
+from accounts.tests_captcha import lay_ma_captcha
 from core.constants import BanPhanCongTrangThai, NguoiDungTrangThai
 from hethong.models import nhat_ky_he_thong
 from hoso.models import ho_so
@@ -80,7 +81,9 @@ class TaiKhoanSinhVienSauCongBoTestCase(_Sprint2DuLieuMau):
         ma_da_doi = "21110001"
         # Sinh viên 1 đăng nhập và tự đổi mật khẩu
         c = self.client_class()
-        c.post(reverse("login"), {"username": ma_da_doi, "password": lan1[ma_da_doi][0]})
+        c.post(reverse("login"), {
+            "username": ma_da_doi, "password": lan1[ma_da_doi][0], "ma_captcha": lay_ma_captcha(c),
+        })
         resp = c.post(reverse("doi_mat_khau"), {
             "old_password": lan1[ma_da_doi][0],
             "new_password1": "MatKhauRieng#2026",
@@ -124,7 +127,9 @@ class TaiKhoanSinhVienSauCongBoTestCase(_Sprint2DuLieuMau):
         _, mk = self._tai_file()
         ma = "21110005"
         c = self.client_class()
-        resp = c.post(reverse("login"), {"username": ma, "password": mk[ma][0]})
+        resp = c.post(reverse("login"), {
+            "username": ma, "password": mk[ma][0], "ma_captcha": lay_ma_captcha(c),
+        })
         self.assertRedirects(resp, reverse("doi_mat_khau"), fetch_redirect_response=False)
 
         # Mọi trang khác bị chuyển về trang đổi mật khẩu

@@ -125,7 +125,7 @@
                     </form>
 
                     <!-- Nút Mở modal từ chối -->
-                    <button type="button" onclick="openRejectModal('{{ pc.id }}', '{{ pc.ho_so.sinh_vien.nguoi_dung.ho_ten }}')" class="px-3 py-1.5 border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold rounded-lg transition">
+                    <button type="button" onclick="openRejectModal('{{ pc.id }}', '{{ pc.ho_so.sinh_vien.nguoi_dung.ho_ten|escapejs }}')" class="px-3 py-1.5 border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold rounded-lg transition">
                         Từ chối
                     </button>
 

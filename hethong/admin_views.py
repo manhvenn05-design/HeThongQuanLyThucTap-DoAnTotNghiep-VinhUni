@@ -52,7 +52,7 @@ def danh_sach_tai_khoan_view(request):
 
 @role_required("admin")
 def tao_tai_khoan_view(request):
-    form = TaoNguoiDungForm(request.POST or None)
+    form = TaoNguoiDungForm(request.POST or None, session=request.session)
     if request.method == "POST" and form.is_valid():
         try:
             identity = tao_tai_khoan_quan_tri(

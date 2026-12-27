@@ -1,11 +1,14 @@
 """
 Dịch vụ xử lý file Excel danh sách sinh viên và đồng bộ điểm USMART (UC04, UC05, UC06).
 """
-import os
+from pathlib import Path
+from uuid import uuid4
+
 import openpyxl
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.text import get_valid_filename
 from core.constants import (
     LanNhapTrangThai,
     DongNhapTrangThai,
@@ -33,11 +36,11 @@ def boc_tach_file_excel(dot_obj, nguoi_tai, file_obj):
     Tải và bóc tách file Excel danh sách sinh viên do Phòng Đào tạo gửi (UC04, UC05).
     Tạo bản ghi xem trước, chưa nạp chính thức vào ho_so.
     """
-    # 1. Lưu file ra đĩa
-    upload_dir = os.path.join(settings.BASE_DIR, "media", "excel_imports")
-    os.makedirs(upload_dir, exist_ok=True)
-    filename = f"{timezone.now().strftime('%Y%m%d_%H%M%S')}_{file_obj.name}"
-    file_path = os.path.join(upload_dir, filename)
+    # 1. Lưu file vào vùng riêng tư: danh sách sinh viên không được phục vụ qua MEDIA_URL.
+    upload_dir = Path(settings.PRIVATE_MEDIA_ROOT) / "excel_imports"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"{timezone.now():%Y%m%d_%H%M%S}_{uuid4().hex[:8]}_{get_valid_filename(file_obj.name)}"
+    file_path = str(upload_dir / filename)
 
     with open(file_path, "wb+") as destination:
         for chunk in file_obj.chunks():

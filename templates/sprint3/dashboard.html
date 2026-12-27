@@ -181,7 +181,7 @@
 
                     <!-- Quyền hạn của Trưởng khoa: Hậu kiểm & Lưu ý chuyên môn (Không duyệt thay GV) -->
                     <div class="flex xl:flex-col gap-2 shrink-0 pt-2 xl:pt-0 whitespace-nowrap">
-                        <button type="button" onclick="openReviewModal('{{ item.ten_sv }}', '{{ item.gvhd }}', '{{ item.ten_de_tai|escapejs }}')" 
+                        <button type="button" onclick="openReviewModal('{{ item.ten_sv|escapejs }}', '{{ item.gvhd|escapejs }}', '{{ item.ten_de_tai|escapejs }}')" 
                                 class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer">
                             <span class="material-symbols-outlined text-base text-blue-700">visibility</span>
                             <span>Xem chi tiết hồ sơ</span>

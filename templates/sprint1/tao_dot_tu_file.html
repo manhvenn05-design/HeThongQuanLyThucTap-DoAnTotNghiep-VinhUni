@@ -132,7 +132,7 @@
         </form>
         {% if kq.tao_duoc and not han_muc.loi %}
         <form method="post" action="{% url 'tao_dot_tu_file_xac_nhan' %}" class="flex flex-wrap items-end gap-3"
-              onsubmit="return confirm('Tạo đợt {{ hp.ma_dot }} với {{ kq.so_hop_le }} sinh viên và chuyển sang giai đoạn Phân công?');">
+              onsubmit="return confirm('Tạo đợt {{ hp.ma_dot|escapejs }} với {{ kq.so_hop_le }} sinh viên và chuyển sang giai đoạn Phân công?');">
             {% csrf_token %}
             <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">
                 <span class="material-symbols-outlined text-base">rocket_launch</span>

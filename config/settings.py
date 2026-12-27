@@ -19,7 +19,9 @@ SECRET_KEY = os.getenv('SECRET_KEY', '').strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').strip().lower() in {'1', 'true', 'yes', 'on'}
-if not SECRET_KEY or SECRET_KEY.lower() in {'your-secret-key-here', 'change-me'}:
+# Các giá trị mẫu có trong tài liệu và .env.example: ai cũng biết nên không được dùng khi triển khai.
+SECRET_KEY_MAU = {'your-secret-key-here', 'change-me', 'generate-a-private-random-key'}
+if not SECRET_KEY or SECRET_KEY.lower() in SECRET_KEY_MAU:
     if not DEBUG:
         raise ImproperlyConfigured("SECRET_KEY must be set to a private value when DEBUG is disabled.")
     SECRET_KEY = 'insecure-development-only-key-do-not-use-in-production'
@@ -108,6 +110,10 @@ DATABASES = {
 XAC_MINH_TY_LE = 0.10
 
 
+# Nhập sai mật khẩu liên tiếp đủ số lần này thì khóa tài khoản; chỉ quản trị viên mở lại được.
+SO_LAN_DANG_NHAP_SAI_TOI_DA = 6
+
+
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -148,6 +154,9 @@ MINH_CHUNG_MAX_UPLOAD_BYTES = int(os.getenv('MINH_CHUNG_MAX_UPLOAD_BYTES', str(2
 MINH_CHUNG_ALLOWED_EXTENSIONS = {
     '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.zip', '.png', '.jpg', '.jpeg', '.sql', '.txt'
 }
+
+# File Excel danh sách sinh viên Trưởng khoa tải lên.
+EXCEL_IMPORT_MAX_UPLOAD_BYTES = int(os.getenv('EXCEL_IMPORT_MAX_UPLOAD_BYTES', str(5 * 1024 * 1024)))
 
 # Tệp minh họa đề tài sinh viên gửi kèm đề xuất (ảnh, tài liệu, video ngắn). Video dài nên gửi liên kết HTTPS.
 DE_TAI_TEP_MAX_UPLOAD_BYTES = int(os.getenv('DE_TAI_TEP_MAX_UPLOAD_BYTES', str(25 * 1024 * 1024)))

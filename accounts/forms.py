@@ -2,6 +2,7 @@
 from django import forms
 from django.contrib.auth.models import User
 
+from accounts.captcha_services import kiem_tra_captcha
 from accounts.models import nguoi_dung
 from core.constants import LoaiNguoiDung, MaVaiTro, NguoiDungTrangThai
 from organization.models import khoa
@@ -14,6 +15,21 @@ class TaoNguoiDungForm(forms.Form):
     loai_nguoi_dung = forms.ChoiceField(
         label="Nhóm người dùng", choices=LoaiNguoiDung.choices,
     )
+    ma_captcha = forms.CharField(label="Mã xác nhận", max_length=10)
+
+    def __init__(self, *args, session, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.session = session
+
+    def clean_ma_captcha(self):
+        if not kiem_tra_captcha(self.session, self.cleaned_data["ma_captcha"]):
+            raise forms.ValidationError("Mã xác nhận không đúng hoặc đã hết hạn. Vui lòng nhập mã trong ảnh mới.")
+        return ""
+
+    def clean(self):
+        cleaned = super().clean()
+        cleaned.pop("ma_captcha", None)  # chỉ để xác nhận, không phải dữ liệu tài khoản
+        return cleaned
 
     def clean_ma_dinh_danh_cong(self):
         value = self.cleaned_data["ma_dinh_danh_cong"].strip()

@@ -32,6 +32,8 @@ AUDIT_ACTION_LABELS = {
     "NOP_BAO_CAO_CUOI": "Nộp báo cáo cuối",
     "TAO_DANH_TINH_NGUOI_DUNG": "Tạo tài khoản",
     "MO_KHOA_TAI_KHOAN": "Mở khóa tài khoản",
+    "DANG_NHAP_SAI": "Nhập sai mật khẩu",
+    "KHOA_DO_DANG_NHAP_SAI": "Tự khóa do nhập sai mật khẩu",
     "CAP_NHAT_TRANG_THAI_TAI_KHOAN": "Cập nhật trạng thái tài khoản",
     "GAN_VAI_TRO": "Gán vai trò",
     "CAP_NHAT_HIEU_LUC_VAI_TRO": "Cập nhật thời hạn vai trò",
@@ -50,6 +52,7 @@ AUDIT_ACTION_LABELS = {
 }
 AUDIT_OBJECT_LABELS = {
     "nguoi_dung": "Tài khoản",
+    "auth_user": "Tài khoản",
     "khoa": "Khoa",
     "bo_mon": "Bộ môn",
     "dot": "Đợt thực tập",

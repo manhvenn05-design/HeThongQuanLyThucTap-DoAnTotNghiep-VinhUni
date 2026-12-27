@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.conf import settings
 from django.contrib import messages
 from django.utils import timezone
 from accounts.decorators import role_required
@@ -121,6 +122,11 @@ def upload_excel_view(request, dot_id):
 
         if not file_excel.name.endswith(('.xlsx', '.xls')):
             messages.error(request, "Định dạng file không hợp lệ! Vui lòng chỉ tải lên file Excel (.xlsx, .xls)")
+            return redirect("sprint1_dashboard_dot", dot_id=dot_id)
+
+        gioi_han = settings.EXCEL_IMPORT_MAX_UPLOAD_BYTES
+        if file_excel.size > gioi_han:
+            messages.error(request, f"File quá lớn (tối đa {gioi_han // (1024 * 1024)} MB).")
             return redirect("sprint1_dashboard_dot", dot_id=dot_id)
 
         try:

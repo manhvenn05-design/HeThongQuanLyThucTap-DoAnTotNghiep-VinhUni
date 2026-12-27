@@ -2,19 +2,32 @@
 Tầng Views cho app accounts.
 Tuân thủ mô hình View mỏng: chỉ tiếp nhận request, gọi Selector/Service và render template.
 """
+from django.conf import settings
+from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from accounts.captcha_services import kiem_tra_captcha, tao_captcha
+from accounts.khoa_dang_nhap_services import xu_ly_dang_nhap_sai
 from accounts.mat_khau_services import hoan_tat_doi_mat_khau
 from accounts.selectors import get_nguoi_dung_for_user
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 from accounts.selectors import get_user_role
 from accounts.services import xac_thuc_nguoi_dung_da_nang, ghi_nhan_dang_nhap_thanh_cong
 
 
+@require_GET
+@never_cache
+def captcha_view(request):
+    """Ảnh captcha mới cho phiên hiện tại; mỗi lần tải ảnh thì mã trước đó hết hiệu lực."""
+    return HttpResponse(tao_captcha(request.session), content_type="image/png")
+
+
+@never_cache
 def login_view(request):
     """
     Trang đăng nhập tối giản, trang trọng và chuẩn mực học thuật.
@@ -22,10 +35,18 @@ def login_view(request):
     Luôn hiển thị màn hình đăng nhập để người dùng chủ động chọn vai trò khi khởi động.
     """
     error_message = None
+    identifier = ''
 
     if request.method == 'POST':
         identifier = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
+
+        # Kiểm tra captcha trước khi động tới mật khẩu.
+        if not kiem_tra_captcha(request.session, request.POST.get('ma_captcha', '')):
+            return render(request, 'accounts/login.html', {
+                'error_message': "Mã xác nhận không đúng hoặc đã hết hạn. Vui lòng nhập mã trong ảnh mới.",
+                'identifier': identifier,
+            })
 
         user = xac_thuc_nguoi_dung_da_nang(request, identifier, password)
 
@@ -36,7 +57,9 @@ def login_view(request):
                 role = get_user_role(user)
                 if not role:
                     error_message = "Tài khoản chưa được cấp vai trò sử dụng hệ thống. Vui lòng liên hệ quản trị viên."
-                    return render(request, 'accounts/login.html', {'error_message': error_message})
+                    return render(request, 'accounts/login.html', {
+                        'error_message': error_message, 'identifier': identifier,
+                    })
                 login(request, user)
                 ghi_nhan_dang_nhap_thanh_cong(user)
                 request.session['current_role'] = role
@@ -62,11 +85,17 @@ def login_view(request):
                     return redirect('quantri')
                 else:
                     return redirect('sprint1_dashboard')
+        elif xu_ly_dang_nhap_sai(identifier, ip_address=request.META.get('REMOTE_ADDR')):
+            error_message = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên để mở khóa."
         else:
-            error_message = "Mã tài khoản hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại."
+            error_message = (
+                "Mã tài khoản hoặc mật khẩu không chính xác. "
+                f"Tài khoản sẽ bị khóa nếu nhập sai mật khẩu {settings.SO_LAN_DANG_NHAP_SAI_TOI_DA} lần liên tiếp."
+            )
 
     return render(request, 'accounts/login.html', {
         'error_message': error_message,
+        'identifier': identifier,
     })
 
 

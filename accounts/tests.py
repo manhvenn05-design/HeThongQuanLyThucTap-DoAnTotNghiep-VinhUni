@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from accounts.models import nguoi_dung, nguoi_dung_vai_tro, vai_tro
 from accounts.selectors import get_user_role, get_user_roles
+from accounts.tests_captcha import lay_ma_captcha
 from core.constants import LoaiNguoiDung, MaVaiTro, NguoiDungTrangThai
 from organization.models import khoa
 
@@ -68,7 +69,7 @@ class AccountRoleResolutionTests(TestCase):
 
         response = self.client.post(
             f"{reverse('login')}?next=https://outside.example/",
-            {"username": user.username, "password": "test-password"},
+            {"username": user.username, "password": "test-password", "ma_captcha": lay_ma_captcha(self.client)},
         )
 
         self.assertEqual(response.status_code, 302)

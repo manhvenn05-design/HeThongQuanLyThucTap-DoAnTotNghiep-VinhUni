@@ -19,6 +19,18 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Kiểm thử | Toàn bộ hồi quy đạt **243/243** test (2026-12-26, sau gộp giao diện Duy, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Một migration `dots/0004_doi_nhan_loai_dot` chỉ đổi nhãn choices (sqlmigrate: no-op, không đổi dữ liệu). SQLite nghiệp vụ không được dùng làm test data |
 
+## Captcha và sửa lỗi bảo mật — 2026-12-26 (nhánh `duc`, chưa commit)
+
+- `accounts/captcha_services.py`: ảnh PNG nhiễu 5 ký tự (Pillow), đáp án nằm trong session máy chủ, hạn 5 phút, dùng một lần. Route `/captcha/`; mẫu dùng chung `templates/accounts/_captcha.html`.
+- Áp dụng cho `/login/` và `/quantri/tai-khoan/tao/`. `/admin/login/` chuyển về `/login/` để không còn lối đăng nhập thứ hai thiếu captcha; form đăng nhập giữ lại `?next=`.
+- Thêm phụ thuộc `Pillow`: sau khi lấy code phải chạy lại `pip install -r requirements.txt`. Không có migration.
+- Test đăng nhập qua `/login/` cần gửi `ma_captcha`, dùng `accounts.tests_captcha.lay_ma_captcha(client)`.
+- **Khóa tài khoản (người dùng chốt):** sai mật khẩu 6 lần liên tiếp (`SO_LAN_DANG_NHAP_SAI_TOI_DA`) → `KHOA`, chỉ quản trị viên mở được. `accounts/khoa_dang_nhap_services.py` đếm từ `nhat_ky_he_thong`, không có migration. Áp dụng cả quản trị viên và superuser; cứu hộ bằng `manage.py mo_khoa_tai_khoan <mã>`. `/admin/login/` không nhận POST.
+- **XSS:** biến trong `onclick`/`onsubmit` phải qua `|escapejs` (HTML-escape không đủ); `core/tests_bao_mat.py` quét mọi template và báo lỗi nếu thiếu.
+- **File Excel danh sách sinh viên** lưu ở `PRIVATE_MEDIA_ROOT/excel_imports/` thay cho `media/excel_imports/`, tối đa 5 MB. Máy nào còn file cũ trong `media/excel_imports/` thì nên xóa.
+- **`SECRET_KEY`** mẫu trong `.env.example` bị từ chối khi `DEBUG=False`.
+- Chưa làm (mức thấp): CSP, rút ngắn thời hạn phiên, chặn công thức trong file Excel xuất ra.
+
 ## Chuẩn bị demo localhost — 2026-12-11 (Claude Code, chưa commit)
 
 Lỗi đã sửa (phát hiện bằng E2E Sprint 1→6 qua Django Client trên SQLite tạm, cả luồng thực tập/phản biện và đồ án/hội đồng):

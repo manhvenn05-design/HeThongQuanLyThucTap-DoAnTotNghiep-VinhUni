@@ -58,6 +58,8 @@ Những lần chạy sau, nếu code mới có migration, `runserver` tự cập
 ### Bước 5: Đăng nhập
 Mở **`http://127.0.0.1:8000/`** (trang chủ công khai), bấm Đăng nhập hoặc vào thẳng **`http://127.0.0.1:8000/login/`**. Tài khoản demo (mật khẩu chung `Demo@2026`): `CB_TK01` (Trưởng khoa), `CB_GV01`–`CB_GV05` (giảng viên), `QT01` (quản trị). Sinh viên được đưa vào bằng bước nhập Excel trên giao diện Trưởng khoa (file mẫu ở `demo_data/`), xem [`docs/HUONG_DAN_DEMO.md`](docs/HUONG_DAN_DEMO.md).
 
+Đăng nhập cần nhập mã captcha trong ảnh. Nhập sai mật khẩu 6 lần liên tiếp thì tài khoản bị khóa; quản trị viên mở lại ở **Tài khoản & vai trò** (chuyển trạng thái về *Đang hoạt động*). Nếu chính `QT01` bị khóa, chạy `python manage.py mo_khoa_tai_khoan QT01`.
+
 Muốn làm lại database từ đầu: tắt server, xóa `dev.sqlite3`, chạy lại `python manage.py runserver`.
 
 ### Quy tắc database (đã được code tự bảo vệ)

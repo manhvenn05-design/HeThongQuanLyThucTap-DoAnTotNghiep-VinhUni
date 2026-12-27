@@ -132,7 +132,8 @@ def cap_nhat_trang_thai_tai_khoan(
     nguoi_dung_obj.trang_thai = trang_thai_moi
     nguoi_dung_obj.save(update_fields=["trang_thai"])
     linked_user = User.objects.filter(username__iexact=nguoi_dung_obj.ma_dinh_danh_cong).first()
-    if linked_user and not linked_user.is_superuser:
+    # Không khóa superuser tại đây, nhưng phải mở lại được khi superuser bị khóa do nhập sai mật khẩu.
+    if linked_user and (not linked_user.is_superuser or trang_thai_moi == NguoiDungTrangThai.HOAT_DONG):
         linked_user.is_active = trang_thai_moi == NguoiDungTrangThai.HOAT_DONG
         linked_user.save(update_fields=["is_active"])
     action = (

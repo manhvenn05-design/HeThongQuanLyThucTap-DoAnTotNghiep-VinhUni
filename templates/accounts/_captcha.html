@@ -1,0 +1,18 @@
+{% load static %}
+{# Ảnh captcha + ô nhập, dùng chung cho đăng nhập và tạo tài khoản. Tham số: label_class, input_class. #}
+<div data-captcha>
+    <label for="id_ma_captcha" class="{{ label_class }}">Mã xác nhận</label>
+    <div class="flex items-center gap-2 mb-2">
+        <img src="{% url 'captcha' %}" width="200" height="64" data-captcha-image
+             alt="Ảnh mã xác nhận gồm 5 chữ cái và chữ số"
+             class="rounded-lg border border-slate-300 bg-white">
+        <button type="button" data-captcha-refresh title="Đổi mã khác" aria-label="Đổi mã khác"
+                class="p-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 cursor-pointer">
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">refresh</span>
+        </button>
+    </div>
+    <input type="text" id="id_ma_captcha" name="ma_captcha" required maxlength="10"
+           autocomplete="off" autocapitalize="characters" spellcheck="false"
+           placeholder="Nhập các ký tự trong ảnh" class="{{ input_class }}">
+</div>
+<script src="{% static 'js/captcha.js' %}?v=1" defer></script>

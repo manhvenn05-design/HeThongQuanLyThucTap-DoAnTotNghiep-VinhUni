@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import nguoi_dung, nguoi_dung_vai_tro, vai_tro
+from accounts.tests_captcha import lay_ma_captcha
 from core.constants import LoaiNguoiDung, MaVaiTro, NguoiDungTrangThai
 from hethong.models import nhat_ky_he_thong
 from organization.models import bo_mon, khoa
@@ -39,6 +40,7 @@ class QuanTriUc28To30Tests(TestCase):
             "ho_ten": "Sinh viên thử nghiệm",
             "email": "sv1@example.test",
             "loai_nguoi_dung": LoaiNguoiDung.SINH_VIEN,
+            "ma_captcha": lay_ma_captcha(self.client),
         })
         self.assertRedirects(response, reverse("quantri_accounts"))
         identity = nguoi_dung.objects.get(ma_dinh_danh_cong="SV_TEST_1")
@@ -56,8 +58,10 @@ class QuanTriUc28To30Tests(TestCase):
         response = self.client.post(reverse("quantri_account_create"), {
             "ma_dinh_danh_cong": "sv_dup", "ho_ten": "Tên mới",
             "email": "new@example.test", "loai_nguoi_dung": LoaiNguoiDung.SINH_VIEN,
+            "ma_captcha": lay_ma_captcha(self.client),
         })
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["form"].errors), ["ma_dinh_danh_cong"])
         self.assertEqual(nguoi_dung.objects.filter(ma_dinh_danh_cong__iexact="sv_dup").count(), 1)
 
     def test_status_change_syncs_django_authentication(self):

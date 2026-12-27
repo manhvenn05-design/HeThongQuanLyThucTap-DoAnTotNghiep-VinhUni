@@ -2,7 +2,9 @@
 URL configuration for config project.
 """
 from django.contrib import admin
+from django.contrib.admin.views.decorators import staff_member_required
 from django.urls import path, include
+from django.views.decorators.http import require_safe
 from django.conf import settings
 from django.conf.urls.static import static
 from hethong.views import quantri_view
@@ -20,7 +22,7 @@ from hethong.admin_views import (
     trang_thai_khoa_view,
 )
 from organization.views import giangvien_portal_view, sinhvien_portal_view
-from accounts.views import login_view, logout_view, doi_mat_khau_view
+from accounts.views import captcha_view, login_view, logout_view, doi_mat_khau_view
 from core.views import home_view, news_list_view, news_detail_view
 from dots.views import (
     cap_nhat_lich_moc_view, switch_dot_view, tao_dot_view, update_batch_preset_view, update_dot_weights_view,
@@ -36,6 +38,10 @@ from hoso.views import (
     advance_phase_view,
 )
 
+# Django Admin dùng chung trang đăng nhập ở /login/ và không nhận mật khẩu qua form riêng, để không còn
+# lối vào thứ hai thiếu captcha và thiếu khóa tài khoản.
+admin.site.login = require_safe(staff_member_required(admin.site.login, login_url=settings.LOGIN_URL))
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     
@@ -44,6 +50,7 @@ urlpatterns = [
     path('tin-tuc/', news_list_view, name='news_list'),
     path('tin-tuc/<slug:slug>/', news_detail_view, name='news_detail'),
     path('login/', login_view, name='login'),
+    path('captcha/', captcha_view, name='captcha'),
     path('logout/', logout_view, name='logout'),
     path('doi-mat-khau/', doi_mat_khau_view, name='doi_mat_khau'),
 
