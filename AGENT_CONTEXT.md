@@ -16,10 +16,10 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 | Giai đoạn đang làm | UC01–31 đã có code; bản local qua check/test/smoke test. Còn xem giao diện trực quan khi browser khả dụng |
 | Sprint 5 | UC19–24/31 đã được đối chiếu và triển khai bằng dữ liệu thật: báo cáo cuối, phiếu chấm, phân công phản biện/hội đồng và xác minh nơi thực tập. Regression mới nhất toàn dự án đạt 144/144 |
 | Sprint 6 | UC25–27 đã có preview, chốt nguyên tử, snapshot, dashboard Trưởng khoa và cổng kết quả đúng chủ hồ sơ. Chặn điểm/trọng số không hợp lệ và không hiện điểm cuối một phần |
-| Kiểm thử | Toàn bộ hồi quy đạt **243/243** test (2026-12-26, sau gộp giao diện Duy, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
+| Kiểm thử | Toàn bộ hồi quy đạt **273/273** test (2027-01-02, sau gộp bảo mật của Đức, database test cô lập); `manage.py check` sạch; `makemigrations --check --dry-run` báo `No changes detected` |
 | Database | Một migration `dots/0004_doi_nhan_loai_dot` chỉ đổi nhãn choices (sqlmigrate: no-op, không đổi dữ liệu). SQLite nghiệp vụ không được dùng làm test data |
 
-## Captcha và sửa lỗi bảo mật — 2026-12-26 (nhánh `duc`, chưa commit)
+## Captcha và sửa lỗi bảo mật — 2026-12-26 (Đức, commit `6db06a3`, gộp vào `main` 2027-01-02)
 
 - `accounts/captcha_services.py`: ảnh PNG nhiễu 5 ký tự (Pillow), đáp án nằm trong session máy chủ, hạn 5 phút, dùng một lần. Route `/captcha/`; mẫu dùng chung `templates/accounts/_captcha.html`.
 - Áp dụng cho `/login/` và `/quantri/tai-khoan/tao/`. `/admin/login/` chuyển về `/login/` để không còn lối đăng nhập thứ hai thiếu captcha; form đăng nhập giữ lại `?next=`.
@@ -30,6 +30,7 @@ Tài liệu ngắn này ghi trạng thái làm việc gần nhất cho Antigravi
 - **File Excel danh sách sinh viên** lưu ở `PRIVATE_MEDIA_ROOT/excel_imports/` thay cho `media/excel_imports/`, tối đa 5 MB. Máy nào còn file cũ trong `media/excel_imports/` thì nên xóa.
 - **`SECRET_KEY`** mẫu trong `.env.example` bị từ chối khi `DEBUG=False`.
 - Chưa làm (mức thấp): CSP, rút ngắn thời hạn phiên, chặn công thức trong file Excel xuất ra.
+- 2027-01-02: người dùng chọn giữ captcha ảnh của Đức. Bản Cloudflare Turnstile của agent (commit `9577c1a`, chưa từng push) bị bỏ, chỉ còn ở nhánh cục bộ `luu/captcha-turnstile` để tham khảo. Agent rà PR #3 và chạy lại 273/273 test trên venv riêng; bỏ `my.txt` (ghi chú cá nhân lọt vào commit). Còn tồn: khóa tài khoản là vĩnh viễn nên có thể bị cố ý khóa người khác (mỗi lần thử phải qua captcha); thông báo "đã bị khóa" cho biết tài khoản tồn tại.
 
 ## Chuẩn bị demo localhost — 2026-12-11 (Claude Code, chưa commit)
 
